@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Organigrama;
 
 use App\Models\Organigrama\Cargo;
 use App\Models\Organigrama\Departamento;

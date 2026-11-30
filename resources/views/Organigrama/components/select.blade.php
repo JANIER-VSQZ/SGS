@@ -15,15 +15,15 @@
                 placeholder="{{ $placeholder }}" autocomplete="off" spellcheck="false" role="combobox"
                 aria-autocomplete="list" aria-expanded="false" aria-controls="{{ $name }}-opciones"
                 aria-invalid="{{ $errors->has($name) ? 'true' : 'false' }}" aria-describedby="{{ $name }}-help">
-            <x-organigrama::icon name="chevron-down" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <div class="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-white p-1 shadow-lg" data-combobox-menu hidden>
+            <x-organigrama::icon name="chevron-down" class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <div class="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-lg" data-combobox-menu hidden>
                 <ul id="{{ $name }}-opciones" role="listbox" aria-label="{{ $label }}"></ul>
-                <p class="px-3 py-2 text-sm text-muted" role="status" data-combobox-empty hidden>Sin coincidencias</p>
+                <p class="px-3 py-2 text-sm text-muted-foreground" role="status" data-combobox-empty hidden>Sin coincidencias</p>
             </div>
         </div>
     @endif
     <div id="{{ $name }}-help" class="mt-1 text-xs leading-relaxed">
-        @error($name)<p class="text-red-700">{{ $message }}</p>@enderror
-        @if($hint)<p class="text-muted">{{ $hint }}</p>@endif
+        @error($name)<p class="text-destructive">{{ $message }}</p>@enderror
+        @if($hint)<p class="text-muted-foreground">{{ $hint }}</p>@endif
     </div>
 </div>

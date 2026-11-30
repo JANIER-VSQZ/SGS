@@ -7,9 +7,9 @@ use App\Http\Requests\Organigrama\CambiarEstadoRequest;
 use App\Http\Requests\Organigrama\ListadoRequest;
 use App\Http\Requests\Organigrama\PuestoRequest;
 use App\Models\Organigrama\Puesto;
-use App\Services\ListadosAdministrativos;
-use App\Services\OpcionesAdministrativas;
-use App\Services\RegistroOrganizacionalService;
+use App\Services\Organigrama\ListadosAdministrativos;
+use App\Services\Organigrama\OpcionesAdministrativas;
+use App\Services\Organigrama\RegistroOrganizacionalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 

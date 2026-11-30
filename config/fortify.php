@@ -75,6 +75,10 @@ return [
 
     'home' => '/dashboard',
 
+    'redirects' => [
+        'logout' => '/login',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Fortify Routes Prefix / Subdomain
@@ -150,7 +154,7 @@ return [
             'confirmPassword' => false,
             // 'window' => 0
         ]),
-        Features::registration()
+        Features::registration(),
     ],
 
 ];

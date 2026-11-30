@@ -12,7 +12,6 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.tsx',
-                'resources/css/Organigrama/app.css',
                 'resources/js/Organigrama/app.js',
             ],
             refresh: true,

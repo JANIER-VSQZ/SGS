@@ -8,7 +8,7 @@
                     <td>
                         @if($mostrar === 'puesto')
                             <a class="text-link" href="{{ route('organigrama.puestos.show', $asignacion->puesto) }}">{{ $asignacion->puesto->cargo->nombre }}</a>
-                            <p class="mt-1 text-muted">{{ $asignacion->puesto->departamento->nombre }}</p>
+                            <p class="mt-1 text-muted-foreground">{{ $asignacion->puesto->departamento->nombre }}</p>
                         @else
                             <a class="text-link" href="{{ route('organigrama.empleados.show', $asignacion->empleado) }}">{{ $asignacion->empleado->nombre_completo }}</a>
                         @endif

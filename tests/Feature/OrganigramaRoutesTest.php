@@ -34,26 +34,32 @@ test('an administrator can sign in and open the organigrama administration panel
         ->assertSee(route('organigrama.empleados.index'));
 });
 
-test('organigrama uses the project permissions for the administrative graph and employee photos', function () {
+test('only allowed roles can access the administrative graph and employee photos', function (string $rol) {
     $this->seed([AccessControlSeeder::class, ModuloSeeder::class]);
     Storage::fake('local')->put('empleados/foto.jpg', 'photo');
     $asignacion = Asignacion::factory()->create();
     $asignacion->empleado->update(['fotografia' => 'empleados/foto.jpg']);
     $administrador = User::factory()->create();
-    $administrador->roles()->attach(Role::where('nombre', 'administrador')->firstOrFail());
+    $administrador->roles()->attach(Role::where('nombre', $rol)->firstOrFail());
     $lector = User::factory()->create();
     $rolLector = Role::where('nombre', 'solo_lectura')->firstOrFail();
-    $rolLector->permissions()->attach(Permission::where('nombre', 'organigrama.ver')->firstOrFail());
     $lector->roles()->attach($rolLector);
 
-    $url = route('organigrama.index', ['puesto_id' => $asignacion->puesto_id]);
+    $estructura = route('organigrama.estructura', ['puesto_id' => $asignacion->puesto_id]);
 
-    $this->actingAs($administrador)->get($url)
+    $this->actingAs($administrador)->get($estructura)
         ->assertOk()
         ->assertViewHas('publico', false)
         ->assertViewHas('nodoEnfocado.fotografia_url', route('organigrama.empleados.fotografia', $asignacion->empleado));
 
-    $this->actingAs($lector)->get($url)
+    $this->get(route('organigrama.dashboard'))->assertOk();
+
+    $this->get(route('organigrama.index'))
+        ->assertOk()
+        ->assertViewHas('publico', true)
+        ->assertDontSee('data-graph-export', false);
+
+    $this->actingAs($lector)->get(route('organigrama.index'))
         ->assertOk()
         ->assertViewHas('publico', true)
         ->assertViewHas('datos.nodos.0.fotografia_url', fn ($fotografia) => $fotografia === null)
@@ -64,6 +70,38 @@ test('organigrama uses the project permissions for the administrative graph and 
         ->where('modulos.1.url', route('organigrama.index')));
 
     $this->get(route('organigrama.dashboard'))->assertForbidden();
+    $this->get($estructura)->assertForbidden();
+})->with(['administrador', 'comunicaciones']);
+
+test('guests must sign in to view the organigrama', function () {
+    $this->get(route('organigrama.index'))->assertRedirect(route('login'));
+});
+
+test('login and organigrama use the same dark appearance preference', function () {
+    $this->withUnencryptedCookie('appearance', 'dark')->get(route('login'))
+        ->assertOk()
+        ->assertSee('data-appearance="dark"', false)
+        ->assertSee('class="dark"', false);
+
+    $this->actingAs(User::factory()->create())->get(route('organigrama.index'))
+        ->assertOk()
+        ->assertSee('data-appearance="dark"', false)
+        ->assertSee('class="dark"', false);
+});
+
+test('management permissions alone do not allow an unrelated role to edit organigrama', function () {
+    $this->seed([AccessControlSeeder::class, ModuloSeeder::class]);
+    $usuario = User::factory()->create();
+    $rol = Role::where('nombre', 'solicitante')->firstOrFail();
+    $rol->permissions()->attach(Permission::whereIn('nombre', ['organigrama.ver', 'empleados.gestionar'])->pluck('id'));
+    $usuario->roles()->attach($rol);
+
+    $this->actingAs($usuario)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->has('modulos', 2)
+        ->where('modulos.1.url', route('organigrama.index')));
+
+    $this->get(route('organigrama.dashboard'))->assertForbidden();
+    $this->post(route('organigrama.empleados.store'))->assertForbidden();
 });
 
 test('an inactive administrator is redirected to sign in before accessing organigrama', function () {

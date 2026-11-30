@@ -4,18 +4,31 @@ namespace App\Http\Controllers\Organigrama;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organigrama\OrganigramaRequest;
-use App\Services\GeneradorOrganigramaService;
-use App\Services\OpcionesAdministrativas;
-use Illuminate\Http\JsonResponse;
+use App\Services\Organigrama\GeneradorOrganigramaService;
+use App\Services\Organigrama\OpcionesAdministrativas;
 use Illuminate\View\View;
 
 class OrganigramaController extends Controller
 {
     public function index(OrganigramaRequest $request, GeneradorOrganigramaService $generador, OpcionesAdministrativas $opciones): View
     {
-        $publico = $request->user()->cannot('empleados.gestionar');
-        $filtros = $request->validated();
-        $datos = $this->generarDatos($generador, $filtros, $publico);
+        return $this->mostrar($request->validated(), $generador, $opciones, publico: true);
+    }
+
+    public function estructura(OrganigramaRequest $request, GeneradorOrganigramaService $generador, OpcionesAdministrativas $opciones): View
+    {
+        return $this->mostrar($request->validated(), $generador, $opciones, publico: false);
+    }
+
+    private function mostrar(array $filtros, GeneradorOrganigramaService $generador, OpcionesAdministrativas $opciones, bool $publico): View
+    {
+        $datos = $generador->generar(
+            $filtros['fecha'] ?? today()->toDateString(),
+            isset($filtros['departamento_id']) ? (int) $filtros['departamento_id'] : null,
+            isset($filtros['nivel']) ? (int) $filtros['nivel'] : null,
+            ! $publico && isset($filtros['puesto_id']) ? (int) $filtros['puesto_id'] : null,
+            publico: $publico,
+        );
         $nodoEnfocado = isset($filtros['puesto_id'])
             ? collect($datos['nodos'])->firstWhere('puesto_id', (int) $filtros['puesto_id'])
             : null;
@@ -28,24 +41,5 @@ class OrganigramaController extends Controller
             'datos' => $datos, 'niveles' => $niveles->sortKeys(), 'nodoEnfocado' => $nodoEnfocado,
             'filtros' => $filtros, 'departamentos' => $opciones->departamentos(), 'publico' => $publico,
         ]);
-    }
-
-    public function datos(OrganigramaRequest $request, GeneradorOrganigramaService $generador): JsonResponse
-    {
-        $publico = $request->user()->cannot('empleados.gestionar');
-
-        return response()->json($this->generarDatos($generador, $request->validated(), $publico))
-            ->header('Cache-Control', 'private, no-store');
-    }
-
-    private function generarDatos(GeneradorOrganigramaService $generador, array $filtros, bool $publico): array
-    {
-        return $generador->generar(
-            $filtros['fecha'] ?? today()->toDateString(),
-            isset($filtros['departamento_id']) ? (int) $filtros['departamento_id'] : null,
-            isset($filtros['nivel']) ? (int) $filtros['nivel'] : null,
-            ! $publico && isset($filtros['puesto_id']) ? (int) $filtros['puesto_id'] : null,
-            publico: $publico,
-        );
     }
 }

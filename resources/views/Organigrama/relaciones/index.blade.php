@@ -5,15 +5,15 @@
         <div class="mt-4 flex gap-2"><button class="button-primary" type="submit">Consultar</button><a class="button-secondary" href="{{ route('organigrama.jerarquias.index') }}">Limpiar filtros</a></div>
     </form>
     <section class="panel overflow-hidden" aria-label="Relaciones registradas">
-        <div class="border-b border-border px-5 py-4 text-sm text-muted">{{ $relaciones->total() }} relaciones encontradas</div>
+        <div class="border-b border-border px-5 py-4 text-sm text-muted-foreground">{{ $relaciones->total() }} relaciones encontradas</div>
         <div class="table-scroll" tabindex="0" aria-label="Listado de relaciones">
             <table class="data-table"><thead><tr><th scope="col">Superior</th><th scope="col">Subordinado</th><th scope="col">Supervisión</th><th scope="col">Período</th><th scope="col">Vigencia</th><th scope="col">Acciones</th></tr></thead>
                 <tbody>@forelse($relaciones as $relacion)
                     <tr>
-                        <td><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->superior) }}">{{ $relacion->superior->cargo->nombre }}</a><p class="mt-1 text-xs text-muted">{{ $relacion->superior->departamento->nombre }}</p></td>
-                        <td><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->subordinado) }}">{{ $relacion->subordinado->cargo->nombre }}</a><p class="mt-1 text-xs text-muted">{{ $relacion->subordinado->departamento->nombre }}</p></td>
+                        <td><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->superior) }}">{{ $relacion->superior->cargo->nombre }}</a><p class="mt-1 text-xs text-muted-foreground">{{ $relacion->superior->departamento->nombre }}</p></td>
+                        <td><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->subordinado) }}">{{ $relacion->subordinado->cargo->nombre }}</a><p class="mt-1 text-xs text-muted-foreground">{{ $relacion->subordinado->departamento->nombre }}</p></td>
                         <td>{{ $relacion->tipo->etiqueta() }}</td>
-                        <td class="whitespace-nowrap">{{ $relacion->fecha_inicio->format('d/m/Y') }}<span class="block text-xs text-muted">Hasta {{ $relacion->cerrada_en?->format('d/m/Y H:i') ?? $relacion->fecha_fin?->format('d/m/Y') ?? 'sin finalizar' }}</span></td>
+                        <td class="whitespace-nowrap">{{ $relacion->fecha_inicio->format('d/m/Y') }}<span class="block text-xs text-muted-foreground">Hasta {{ $relacion->cerrada_en?->format('d/m/Y H:i') ?? $relacion->fecha_fin?->format('d/m/Y') ?? 'sin finalizar' }}</span></td>
                         <td><x-organigrama::validity-badge :inicio="$relacion->fecha_inicio" :fin="$relacion->ultimoDiaVigente()" :fecha="$filtros['fecha'] ?? null" /></td>
                         <td><div class="flex gap-3"><a class="text-link" href="{{ route('organigrama.jerarquias.show', $relacion) }}">Ver</a><a class="text-link" href="{{ route('organigrama.jerarquias.edit', $relacion) }}">Editar</a></div></td>
                     </tr>

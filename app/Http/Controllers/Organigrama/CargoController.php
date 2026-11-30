@@ -7,8 +7,8 @@ use App\Http\Requests\Organigrama\CambiarEstadoRequest;
 use App\Http\Requests\Organigrama\CargoRequest;
 use App\Http\Requests\Organigrama\ListadoRequest;
 use App\Models\Organigrama\Cargo;
-use App\Services\ListadosAdministrativos;
-use App\Services\RegistroOrganizacionalService;
+use App\Services\Organigrama\ListadosAdministrativos;
+use App\Services\Organigrama\RegistroOrganizacionalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 

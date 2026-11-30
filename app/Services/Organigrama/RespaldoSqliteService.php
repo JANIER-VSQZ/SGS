@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Organigrama;
 
 use App\Support\ArchivoRespaldo;
 use App\Support\BaseSqlite;

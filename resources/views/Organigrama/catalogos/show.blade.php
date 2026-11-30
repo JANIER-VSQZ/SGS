@@ -13,8 +13,8 @@
     </section>
 
     <section class="mt-7" aria-labelledby="puestos-titulo">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="puestos-titulo" class="text-lg font-semibold text-dark">Puestos asociados</h2><a class="button-secondary" href="{{ route('organigrama.puestos.create') }}">Registrar puesto</a></div>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="puestos-titulo" class="text-lg font-semibold text-foreground">Puestos asociados</h2><a class="button-secondary" href="{{ route('organigrama.puestos.create') }}">Registrar puesto</a></div>
         <div class="panel overflow-hidden">@include('organigrama::partials.puestos-table', ['puestos' => $puestos])</div>
     </section>
-    <p class="mt-4 text-xs text-muted">Para desactivar este {{ $singular }}, primero deben desactivarse sus puestos activos.</p>
+    <p class="mt-4 text-xs text-muted-foreground">Para desactivar este {{ $singular }}, primero deben desactivarse sus puestos activos.</p>
 </x-organigrama::layout>

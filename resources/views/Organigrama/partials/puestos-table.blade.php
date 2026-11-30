@@ -8,7 +8,7 @@
                     <td><a href="{{ route('organigrama.departamentos.show', $puesto->departamento) }}" class="text-link">{{ $puesto->departamento->nombre }}</a></td>
                     <td>
                         @if($puesto->asignacionVigente)<a class="text-link" href="{{ route('organigrama.empleados.show', $puesto->asignacionVigente->empleado) }}">{{ $puesto->asignacionVigente->empleado->nombre_completo }}</a>
-                        @else<span class="text-muted">{{ $puesto->estado->value === 'activo' ? 'Vacante' : 'Sin ocupante' }}</span>@endif
+                        @else<span class="text-muted-foreground">{{ $puesto->estado->value === 'activo' ? 'Vacante' : 'Sin ocupante' }}</span>@endif
                     </td>
                     <td><x-organigrama::state-badge :state="$puesto->estado" /></td>
                     <td><div class="flex gap-3"><a class="text-link" href="{{ route('organigrama.puestos.show', $puesto) }}">Ver</a><a class="text-link" href="{{ route('organigrama.puestos.edit', $puesto) }}">Editar</a></div></td>

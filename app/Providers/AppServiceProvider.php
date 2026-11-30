@@ -30,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
         View::addNamespace('organigrama', resource_path('views/Organigrama'));
         Blade::anonymousComponentPath(resource_path('views/Organigrama/components'), 'organigrama');
 
+        Gate::define('organigrama.administrar', fn (User $user): bool => $user->is_active
+            && $user->roles()->whereIn('roles.nombre', ['administrador', 'comunicaciones'])->exists());
+
         foreach (config('access.permissions', []) as $permission) {
 
             Gate::define(

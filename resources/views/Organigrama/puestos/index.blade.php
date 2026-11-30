@@ -13,7 +13,7 @@
         <div class="mt-4 flex gap-2"><button type="submit" class="button-primary">Buscar</button><a class="button-secondary" href="{{ route('organigrama.puestos.index') }}">Limpiar filtros</a></div>
     </form>
     <section class="panel overflow-hidden" aria-label="Puestos registrados">
-        <div class="border-b border-border px-5 py-4 text-sm text-muted">{{ $puestos->total() }} puestos encontrados</div>
+        <div class="border-b border-border px-5 py-4 text-sm text-muted-foreground">{{ $puestos->total() }} puestos encontrados</div>
         @include('organigrama::partials.puestos-table', ['puestos' => $puestos])
     </section>
 </x-organigrama::layout>

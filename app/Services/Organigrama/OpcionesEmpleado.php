@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Organigrama;
 
 use App\Models\Organigrama\DepartamentoGeografico;
 use App\Models\Organigrama\Municipio;

@@ -1,6 +1,8 @@
 import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
-import { crearElementos, ESTILOS_GRAFO, normalizarBusqueda, ZOOM_VISTA_REDUCIDA } from './organigrama-core';
+import { subscribeAppearance } from '../lib/appearance';
+import { temaGrafico } from './colores';
+import { crearElementos, estilosGrafo, imagenesNodo, normalizarBusqueda, ZOOM_VISTA_REDUCIDA } from './organigrama-core';
 import { actualizarRutasCompactas, distribuirOrganigrama } from './organigrama-layout';
 
 cytoscape.use(dagre);
@@ -29,18 +31,18 @@ function detailField(label, value) {
 
 function relationsSection(title, relations) {
     const section = element('section', 'mt-6 border-t border-border pt-5');
-    section.append(element('h3', 'text-sm font-semibold text-dark', `${title} (${relations.length})`));
+    section.append(element('h3', 'text-sm font-semibold text-foreground', `${title} (${relations.length})`));
     if (!relations.length) {
-        section.append(element('p', 'mt-2 text-xs text-muted', 'Sin relaciones vigentes en la fecha consultada.'));
+        section.append(element('p', 'mt-2 text-xs text-muted-foreground', 'Sin relaciones vigentes en la fecha consultada.'));
         return section;
     }
     const list = element('ul', 'mt-3 space-y-4');
     for (const relation of relations) {
         const row = element('li', 'text-sm');
-        row.append(relation.url ? link(relation.cargo, relation.url) : element('span', 'font-semibold text-dark', relation.cargo));
-        if (relation.empleado) row.append(element('p', 'mt-1 text-sm text-dark', relation.empleado));
-        row.append(element('p', 'mt-1 text-xs leading-relaxed text-muted', `${relation.departamento} · ${relation.tipo}`));
-        if (!relation.visible) row.append(element('p', 'mt-1 text-xs text-dark', 'Fuera de la vista actual'));
+        row.append(relation.url ? link(relation.cargo, relation.url) : element('span', 'font-semibold text-foreground', relation.cargo));
+        if (relation.empleado) row.append(element('p', 'mt-1 text-sm text-foreground', relation.empleado));
+        row.append(element('p', 'mt-1 text-xs leading-relaxed text-muted-foreground', `${relation.departamento} · ${relation.tipo}`));
+        if (!relation.visible) row.append(element('p', 'mt-1 text-xs text-foreground', 'Fuera de la vista actual'));
         list.append(row);
     }
     section.append(list);
@@ -50,7 +52,7 @@ function relationsSection(title, relations) {
 function showDetails(container, node, referenceDate) {
     const fragment = document.createDocumentFragment();
     fragment.append(element('p', 'eyebrow text-green-ink', 'DETALLE DEL PUESTO'));
-    fragment.append(element('h2', 'mt-2 text-lg font-bold break-words text-dark', node.cargo));
+    fragment.append(element('h2', 'mt-2 text-lg font-bold break-words text-foreground', node.cargo));
 
     const person = element('div', 'mt-5 flex items-center gap-3 rounded-xl bg-background p-3');
     if (node.fotografia_url) {
@@ -60,11 +62,11 @@ function showDetails(container, node, referenceDate) {
         person.append(photo);
     }
     const personText = element('div', 'min-w-0');
-    personText.append(element('p', 'text-xs text-muted', node.vacante ? 'Sin ocupante en esta fecha' : 'Ocupante en esta fecha'));
+    personText.append(element('p', 'text-xs text-muted-foreground', node.vacante ? 'Sin ocupante en esta fecha' : 'Ocupante en esta fecha'));
     personText.append(node.empleado_url
         ? link(node.empleado, node.empleado_url, 'text-link mt-1 block break-words text-sm')
-        : element('p', 'mt-1 text-sm font-semibold break-words text-dark', node.empleado ?? 'Vacante'));
-    if (node.empleado_estado_actual === 'inactivo') personText.append(element('p', 'mt-1 text-xs text-muted', 'Empleado actualmente inactivo'));
+        : element('p', 'mt-1 text-sm font-semibold break-words text-foreground', node.empleado ?? 'Vacante'));
+    if (node.empleado_estado_actual === 'inactivo') personText.append(element('p', 'mt-1 text-xs text-muted-foreground', 'Empleado actualmente inactivo'));
     person.append(personText);
     fragment.append(person);
 
@@ -118,8 +120,9 @@ export function iniciarOrganigrama(root) {
     };
     canvas.addEventListener('wheel', desplazarConRueda, { capture: true, passive: false });
 
+    const tema = temaGrafico();
     const cy = cytoscape({
-        container: canvas, elements: crearElementos(datos), style: ESTILOS_GRAFO,
+        container: canvas, elements: crearElementos(datos, tema), style: estilosGrafo(tema),
         layout: { name: 'preset' }, minZoom: 0.02, maxZoom: 2.5,
         selectionType: 'single', boxSelectionEnabled: false,
         autoungrabify: root.hasAttribute('data-organigrama-publico'),
@@ -127,6 +130,14 @@ export function iniciarOrganigrama(root) {
         // Supermuestreo en pantallas estándar; respetar la densidad de pantallas HiDPI.
         pixelRatio: Math.max(2, window.devicePixelRatio || 1),
     });
+    const cancelarTema = subscribeAppearance(() => {
+        const nuevoTema = temaGrafico();
+        cy.batch(() => {
+            cy.style(estilosGrafo(nuevoTema));
+            cy.nodes().forEach(nodo => nodo.data(imagenesNodo(nodo.data(), nuevoTema)));
+        });
+    });
+    cy.one('destroy', cancelarTema);
     // Component API for consumers such as the forthcoming PDF export.
     root.organigrama = { cy, datos };
     let matches = [];
@@ -311,7 +322,8 @@ export function iniciarOrganigrama(root) {
     }
     graphStatus.textContent = 'Selecciona un puesto para consultar su información. Las flechas van del superior al subordinado.';
     root.dataset.graphReady = 'true';
-    root.querySelector('[data-graph-export]').disabled = false;
+    const exportButton = root.querySelector('[data-graph-export]');
+    if (exportButton) exportButton.disabled = false;
     // Resizing the canvas must preserve manually positioned nodes, including
     // when the details panel opens or closes. Relayout is an explicit action.
     const observer = new ResizeObserver(() => cy.resize());

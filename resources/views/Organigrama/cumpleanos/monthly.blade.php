@@ -19,11 +19,11 @@
                     @if($datos['departamento'])<input type="hidden" name="departamento_id" value="{{ $datos['departamento']['id'] }}">@endif
                     <label for="mes-calendario" class="sr-only">Cambiar mes</label>
                     <select id="mes-calendario" name="mes" data-calendar-month-select>
-                        @foreach(\App\Services\CumpleanosService::MESES as $numero => $nombre)
+                        @foreach(\App\Services\Organigrama\CumpleanosService::MESES as $numero => $nombre)
                             <option value="{{ $numero }}" @selected($numero === $datos['mes'])>{{ $nombre }}</option>
                         @endforeach
                     </select>
-                    <span class="text-xs text-muted">{{ $datos['anio'] }}</span>
+                    <span class="text-xs text-muted-foreground">{{ $datos['anio'] }}</span>
                     <noscript><button type="submit" class="text-link text-xs">Ir</button></noscript>
                 </form>
                 @if($siguiente)<a class="calendar-nav-button" href="{{ $siguiente }}" aria-label="Período siguiente"><x-organigrama::icon name="arrow" class="size-4" /></a>@endif
@@ -56,7 +56,7 @@
 
         <div class="calendar-month-agenda">
             <div class="calendar-section-heading">
-                <h3><x-organigrama::icon name="people" class="size-4 text-green-dark" /><span>Celebraciones en {{ $nombreMes }} <span class="text-muted">({{ $eventosMes->count() }})</span></span></h3>
+                <h3><x-organigrama::icon name="people" class="size-4 text-green-dark" /><span>Celebraciones en {{ $nombreMes }} <span class="text-muted-foreground">({{ $eventosMes->count() }})</span></span></h3>
                 @if($eventosMes->count() > 4)<button type="button" class="calendar-text-button" data-calendar-toggle-list aria-expanded="false" aria-controls="celebraciones-del-mes"><span data-calendar-list-label>Ver todos</span><x-organigrama::icon name="arrow" class="size-3.5" /></button>@endif
             </div>
             <ul id="celebraciones-del-mes" class="calendar-agenda-list" data-calendar-month-list>
@@ -66,7 +66,7 @@
                             <x-organigrama::calendar-avatar :evento="$evento" />
                             <span class="calendar-person-copy"><span class="calendar-person-name">{{ $evento['nombre'] }}{{ $evento['ajustado'] ? ' *' : '' }}</span><x-organigrama::calendar-event-type :evento="$evento" /></span>
                             <span class="calendar-row-date">{{ $evento['dia'] }} {{ mb_strtolower(mb_substr($mesActual['nombre'], 0, 3)) }}</span>
-                            <x-organigrama::icon name="arrow" class="size-3.5 text-muted" />
+                            <x-organigrama::icon name="arrow" class="size-3.5 text-muted-foreground" />
                         </a>
                     </li>
                 @empty
@@ -81,7 +81,7 @@
             <div class="calendar-celebration-banner">
                 <div class="relative z-10 min-w-0">
                     <p class="mb-1 text-sm font-semibold text-green-ink">Celebraciones del</p>
-                    <h2 class="text-3xl font-bold tracking-tight text-dark" data-calendar-day-title aria-live="polite" aria-atomic="true">{{ $diaInicial }} de {{ $nombreMes }}</h2>
+                    <h2 class="text-3xl font-bold tracking-tight text-foreground" data-calendar-day-title aria-live="polite" aria-atomic="true">{{ $diaInicial }} de {{ $nombreMes }}</h2>
                     <div class="mt-3 flex flex-wrap gap-2" aria-live="polite" aria-atomic="true">
                         <span class="calendar-count" data-day-birthdays @if(!$eventosIniciales->where('tipo', 'cumpleanos')->count()) hidden @endif>{{ $eventosIniciales->where('tipo', 'cumpleanos')->count() }} cumpleaños</span>
                         <span class="calendar-count is-anniversary" data-day-anniversaries @if(!$eventosIniciales->where('tipo', 'aniversario')->count()) hidden @endif>{{ $eventosIniciales->where('tipo', 'aniversario')->count() }} aniversarios laborales</span>
@@ -114,8 +114,8 @@
                 @endforeach
                 <div class="calendar-empty-day" data-day-empty @if($eventosIniciales->isNotEmpty()) hidden @endif>
                     <span class="calendar-empty-icon"><x-organigrama::icon name="calendar" class="size-6" /></span>
-                    <p class="font-semibold text-dark">No hay celebraciones este día</p>
-                    <p class="mt-1 text-sm text-muted">Elige una fecha marcada para ver a quién celebramos.</p>
+                    <p class="font-semibold text-foreground">No hay celebraciones este día</p>
+                    <p class="mt-1 text-sm text-muted-foreground">Elige una fecha marcada para ver a quién celebramos.</p>
                 </div>
             </div>
         </div>
@@ -126,15 +126,15 @@
                 <label class="sr-only" for="proximas-celebraciones-rango">Período de próximas celebraciones</label>
                 <select id="proximas-celebraciones-rango" class="calendar-range-select" data-upcoming-range><option value="30">30 días</option><option value="7">7 días</option></select>
             </div>
-            <p class="mb-3 text-xs text-muted" data-upcoming-description>En los próximos 30 días, a partir de hoy.</p>
+            <p class="mb-3 text-xs text-muted-foreground" data-upcoming-description>En los próximos 30 días, a partir de hoy.</p>
             <ul class="calendar-upcoming-list">
                 @foreach($datos['proximos'] as $evento)
                     <li data-upcoming-event="{{ $evento['en_dias'] }}">
                         <a class="calendar-person-row" href="{{ $evento['url'] }}">
-                            <span class="calendar-date-tile"><strong>{{ $evento['dia'] }}</strong><span>{{ mb_strtoupper(mb_substr(\App\Services\CumpleanosService::MESES[$evento['mes']], 0, 3)) }}</span></span>
+                            <span class="calendar-date-tile"><strong>{{ $evento['dia'] }}</strong><span>{{ mb_strtoupper(mb_substr(\App\Services\Organigrama\CumpleanosService::MESES[$evento['mes']], 0, 3)) }}</span></span>
                             <x-organigrama::calendar-avatar :evento="$evento" />
                             <span class="calendar-person-copy"><span class="calendar-person-name">{{ $evento['nombre'] }}</span><x-organigrama::calendar-event-type :evento="$evento" /><span class="calendar-person-department">{{ $evento['en_dias'] === 0 ? 'Hoy' : ($evento['en_dias'] === 1 ? 'Mañana' : 'En '.$evento['en_dias'].' días') }}</span></span>
-                            <x-organigrama::icon name="arrow" class="size-4 text-muted" />
+                            <x-organigrama::icon name="arrow" class="size-4 text-muted-foreground" />
                         </a>
                     </li>
                 @endforeach

@@ -11,7 +11,7 @@
         <div class="mt-4 flex gap-2"><button type="submit" class="button-primary">Consultar</button><a class="button-secondary" href="{{ route('organigrama.asignaciones.index') }}">Limpiar filtros</a></div>
     </form>
     <section class="panel overflow-hidden" aria-label="Asignaciones registradas">
-        <div class="border-b border-border px-5 py-4 text-sm text-muted">{{ $asignaciones->total() }} asignaciones encontradas</div>
+        <div class="border-b border-border px-5 py-4 text-sm text-muted-foreground">{{ $asignaciones->total() }} asignaciones encontradas</div>
         <div class="table-scroll" tabindex="0" aria-label="Listado de asignaciones">
             <table class="data-table">
                 <thead><tr><th scope="col">Empleado</th><th scope="col">Puesto / departamento</th><th scope="col">Período</th><th scope="col">Principal</th><th scope="col">Vigencia</th><th scope="col">Acciones</th></tr></thead>
@@ -19,8 +19,8 @@
                     @forelse($asignaciones as $asignacion)
                         <tr>
                             <td><a class="text-link" href="{{ route('organigrama.empleados.show', $asignacion->empleado) }}">{{ $asignacion->empleado->nombre_completo }}</a></td>
-                            <td><a class="text-link" href="{{ route('organigrama.puestos.show', $asignacion->puesto) }}">{{ $asignacion->puesto->cargo->nombre }}</a><p class="mt-1 text-xs text-muted">{{ $asignacion->puesto->departamento->nombre }}</p></td>
-                            <td class="whitespace-nowrap">{{ $asignacion->fecha_inicio->format('d/m/Y') }}<span class="block text-xs text-muted">Hasta {{ $asignacion->cerrada_en?->format('d/m/Y H:i') ?? $asignacion->fecha_fin?->format('d/m/Y') ?? 'sin finalizar' }}</span></td>
+                            <td><a class="text-link" href="{{ route('organigrama.puestos.show', $asignacion->puesto) }}">{{ $asignacion->puesto->cargo->nombre }}</a><p class="mt-1 text-xs text-muted-foreground">{{ $asignacion->puesto->departamento->nombre }}</p></td>
+                            <td class="whitespace-nowrap">{{ $asignacion->fecha_inicio->format('d/m/Y') }}<span class="block text-xs text-muted-foreground">Hasta {{ $asignacion->cerrada_en?->format('d/m/Y H:i') ?? $asignacion->fecha_fin?->format('d/m/Y') ?? 'sin finalizar' }}</span></td>
                             <td>{{ $asignacion->es_principal ? 'Sí' : 'No' }}</td>
                             <td><x-organigrama::validity-badge :inicio="$asignacion->fecha_inicio" :fin="$asignacion->ultimoDiaVigente()" :fecha="$filtros['fecha'] ?? null" /></td>
                             <td><div class="flex gap-3"><a class="text-link" href="{{ route('organigrama.asignaciones.show', $asignacion) }}">Ver</a><a class="text-link" href="{{ route('organigrama.asignaciones.edit', $asignacion) }}">Editar</a></div></td>

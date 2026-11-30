@@ -2,6 +2,16 @@ import { iniciarExportaciones } from './exportaciones';
 import { iniciarCalendarioMensual } from './calendario';
 import { iniciarCombobox } from './combobox';
 import { iniciarFormularioEmpleado } from './empleado-form';
+import { getAppearance, initializeTheme, isAppearance, subscribeAppearance, updateAppearance } from '../lib/appearance';
+
+initializeTheme();
+document.querySelectorAll('[data-appearance-select]').forEach((select) => {
+    select.value = getAppearance();
+    subscribeAppearance(() => { select.value = getAppearance(); });
+    select.addEventListener('change', () => {
+        if (isAppearance(select.value)) updateAppearance(select.value);
+    });
+});
 
 iniciarExportaciones();
 document.querySelectorAll('[data-combobox]').forEach(iniciarCombobox);

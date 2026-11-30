@@ -22,8 +22,11 @@ class MenuService
 
         return Modulo::query()
             ->where('activo', true)
-            ->whereIn('permission_id', $permisos->pluck('id')->unique())
-            ->when(! $permisos->contains('nombre', 'organigrama.ver'), fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama'))
+            ->where(fn (Builder $query) => $query
+                ->whereIn('permission_id', $permisos->pluck('id')->unique())
+                ->orWhere('ruta', 'organigrama.index'))
+            ->when($user->cannot('organigrama.administrar'), fn (Builder $query) => $query
+                ->where(fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama')->orWhere('ruta', 'organigrama.index')))
             ->orderBy('orden')
             ->get()
             ->filter(fn ($modulo) => Route::has($modulo->ruta))

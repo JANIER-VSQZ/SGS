@@ -7,7 +7,7 @@ use App\Models\Organigrama\Cargo;
 use App\Models\Organigrama\Departamento;
 use App\Models\Organigrama\Empleado;
 use App\Models\Organigrama\Puesto;
-use App\Services\CumpleanosService;
+use App\Services\Organigrama\CumpleanosService;
 use Illuminate\View\View;
 
 class DashboardController extends Controller

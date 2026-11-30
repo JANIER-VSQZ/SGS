@@ -7,10 +7,10 @@ use App\Http\Requests\Organigrama\AsignacionRequest;
 use App\Http\Requests\Organigrama\EstructuraListadoRequest;
 use App\Http\Requests\Organigrama\FinalizarVigenciaRequest;
 use App\Models\Organigrama\Asignacion;
-use App\Services\AsignacionService;
-use App\Services\ListadosEstructura;
-use App\Services\OpcionesAdministrativas;
-use App\Services\VigenciaService;
+use App\Services\Organigrama\AsignacionService;
+use App\Services\Organigrama\ListadosEstructura;
+use App\Services\Organigrama\OpcionesAdministrativas;
+use App\Services\Organigrama\VigenciaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 

@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import AppearanceToggleTab from '@/components/appearance-tabs';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -88,7 +89,6 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                             <div className="text-center text-sm text-muted-foreground">
                                 ¿No tienes una cuenta?{' '}
-
                                 <Link
                                     href="/register"
                                     className="underline underline-offset-4"
@@ -101,8 +101,12 @@ export default function Login({ status, canResetPassword }: Props) {
                 )}
             </Form>
 
+            <div className="flex justify-center">
+                <AppearanceToggleTab />
+            </div>
+
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-ink">
                     {status}
                 </div>
             )}

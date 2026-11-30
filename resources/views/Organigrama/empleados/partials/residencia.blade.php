@@ -27,7 +27,7 @@
                         @selected(is_scalar($seleccion) && (string) $seleccion === (string) $opcion->id)>{{ $opcion->nombre }}</option>
                 @endforeach
             </select>
-            <p id="{{ $idCampo }}-error" class="mt-1 text-xs text-red-700">@error($claveCampo){{ $message }}@enderror</p>
+            <p id="{{ $idCampo }}-error" class="mt-1 text-xs text-destructive">@error($claveCampo){{ $message }}@enderror</p>
         </div>
     @endforeach
 </div>

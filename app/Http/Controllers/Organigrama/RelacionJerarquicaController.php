@@ -8,10 +8,10 @@ use App\Http\Requests\Organigrama\EstructuraListadoRequest;
 use App\Http\Requests\Organigrama\FinalizarVigenciaRequest;
 use App\Http\Requests\Organigrama\RelacionJerarquicaRequest;
 use App\Models\Organigrama\RelacionJerarquica;
-use App\Services\ListadosEstructura;
-use App\Services\OpcionesAdministrativas;
-use App\Services\RelacionJerarquicaService;
-use App\Services\VigenciaService;
+use App\Services\Organigrama\ListadosEstructura;
+use App\Services\Organigrama\OpcionesAdministrativas;
+use App\Services\Organigrama\RelacionJerarquicaService;
+use App\Services\Organigrama\VigenciaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 

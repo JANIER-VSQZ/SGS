@@ -7,7 +7,7 @@
     </x-organigrama::page-header>
 
     <section class="panel p-5 sm:p-7" aria-labelledby="perfil-titulo">
-        <div class="mb-6 flex items-center gap-4"><x-organigrama::avatar :empleado="$empleado" class="size-20 text-xl" /><div><h2 id="perfil-titulo" class="mb-2 text-lg font-semibold text-dark">Información personal</h2><x-organigrama::state-badge :state="$empleado->estado" /></div></div>
+        <div class="mb-6 flex items-center gap-4"><x-organigrama::avatar :empleado="$empleado" class="size-20 text-xl" /><div><h2 id="perfil-titulo" class="mb-2 text-lg font-semibold text-foreground">Información personal</h2><x-organigrama::state-badge :state="$empleado->estado" /></div></div>
         <dl class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <div><dt class="detail-label">Fecha de nacimiento</dt><dd class="detail-value">{{ $empleado->fecha_nacimiento?->format('d/m/Y') ?? 'No registrada' }}</dd></div>
             <div><dt class="detail-label">Fecha de ingreso</dt><dd class="detail-value">{{ $empleado->fecha_ingreso?->format('d/m/Y') ?? 'No registrada' }}</dd></div>
@@ -24,37 +24,37 @@
 
     <div class="mt-7 grid gap-7 lg:grid-cols-2">
         <section class="panel p-5 sm:p-6" aria-labelledby="correos-titulo">
-            <h2 id="correos-titulo" class="mb-4 text-lg font-semibold text-dark">Correos electrónicos</h2>
+            <h2 id="correos-titulo" class="mb-4 text-lg font-semibold text-foreground">Correos electrónicos</h2>
             <ul class="space-y-3">
                 @forelse($empleado->correos->sortByDesc('es_principal') as $correo)
                     <li class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0">
                         <a class="break-all text-link" href="mailto:{{ $correo->correo }}">{{ $correo->correo }}</a>
-                        <span class="text-xs text-muted">{{ ucfirst($correo->tipo) }}{{ $correo->es_principal ? ' · Principal' : '' }}</span>
+                        <span class="text-xs text-muted-foreground">{{ ucfirst($correo->tipo) }}{{ $correo->es_principal ? ' · Principal' : '' }}</span>
                     </li>
-                @empty<li class="text-sm text-muted">No hay correos registrados.</li>@endforelse
+                @empty<li class="text-sm text-muted-foreground">No hay correos registrados.</li>@endforelse
             </ul>
         </section>
 
         <section class="panel p-5 sm:p-6" aria-labelledby="telefonos-titulo">
-            <h2 id="telefonos-titulo" class="mb-4 text-lg font-semibold text-dark">Teléfonos</h2>
+            <h2 id="telefonos-titulo" class="mb-4 text-lg font-semibold text-foreground">Teléfonos</h2>
             <ul class="space-y-3">
                 @forelse($empleado->telefonos->sortByDesc('es_principal') as $telefono)
                     <li class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0">
                         <a class="text-link" href="tel:{{ preg_replace('/[^+0-9]/', '', $telefono->numero) }}">{{ $telefono->numero }}</a>
-                        @if($telefono->es_principal)<span class="text-xs text-muted">Principal</span>@endif
+                        @if($telefono->es_principal)<span class="text-xs text-muted-foreground">Principal</span>@endif
                     </li>
-                @empty<li class="text-sm text-muted">No hay teléfonos registrados.</li>@endforelse
+                @empty<li class="text-sm text-muted-foreground">No hay teléfonos registrados.</li>@endforelse
             </ul>
         </section>
     </div>
 
     <section class="mt-7" aria-labelledby="emergencia-titulo">
-        <h2 id="emergencia-titulo" class="mb-4 text-lg font-semibold text-dark">Contactos de emergencia</h2>
+        <h2 id="emergencia-titulo" class="mb-4 text-lg font-semibold text-foreground">Contactos de emergencia</h2>
         <div class="grid gap-4 md:grid-cols-2">
             @forelse($empleado->contactosEmergencia as $contacto)
                 <article class="panel p-5">
-                    <p class="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">Prioridad {{ $contacto->prioridad }}</p>
-                    <h3 class="text-base font-semibold text-dark">{{ $contacto->nombres }} {{ $contacto->apellidos }}</h3>
+                    <p class="mb-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prioridad {{ $contacto->prioridad }}</p>
+                    <h3 class="text-base font-semibold text-foreground">{{ $contacto->nombres }} {{ $contacto->apellidos }}</h3>
                     <dl class="mt-4 grid gap-3 sm:grid-cols-2">
                         <div><dt class="detail-label">Parentesco</dt><dd class="detail-value">{{ $contacto->parentesco->nombre }}</dd></div>
                         <div>
@@ -67,7 +67,7 @@
                                         @foreach($contacto->telefonos as $telefono)
                                             <li>
                                                 <a class="text-link" href="tel:{{ preg_replace('/[^+0-9]/', '', $telefono->numero) }}">{{ $telefono->numero }}</a>
-                                                @if($telefono->es_principal)<span class="text-xs text-muted">· Principal</span>@endif
+                                                @if($telefono->es_principal)<span class="text-xs text-muted-foreground">· Principal</span>@endif
                                             </li>
                                         @endforeach
                                     </ul>
@@ -79,18 +79,18 @@
                     </dl>
                 </article>
             @empty
-                <div class="panel p-5 text-sm text-muted">No hay contactos de emergencia registrados.</div>
+                <div class="panel p-5 text-sm text-muted-foreground">No hay contactos de emergencia registrados.</div>
             @endforelse
         </div>
     </section>
 
     <section class="mt-7" aria-labelledby="puestos-vigentes">
-        <h2 id="puestos-vigentes" class="mb-4 text-lg font-semibold text-dark">Puestos vigentes</h2>
+        <h2 id="puestos-vigentes" class="mb-4 text-lg font-semibold text-foreground">Puestos vigentes</h2>
         <div class="panel overflow-hidden"><x-organigrama::assignments-table :asignaciones="$empleado->asignacionesVigentes" /></div>
     </section>
     @if($superiores->isNotEmpty() || $subordinados->isNotEmpty())
         <section class="panel mt-7 p-5 sm:p-6" aria-labelledby="supervision-titulo">
-            <h2 id="supervision-titulo" class="mb-4 text-lg font-semibold text-dark">Relaciones de supervisión</h2>
+            <h2 id="supervision-titulo" class="mb-4 text-lg font-semibold text-foreground">Relaciones de supervisión</h2>
             <div class="grid gap-5 sm:grid-cols-2">
                 @foreach(['Superiores' => $superiores, 'Subordinados' => $subordinados] as $titulo => $personas)
                     @if($personas->isNotEmpty())
@@ -108,8 +108,8 @@
         </section>
     @endif
     <section class="mt-7" aria-labelledby="historial-titulo">
-        <h2 id="historial-titulo" class="mb-4 text-lg font-semibold text-dark">Historial de asignaciones</h2>
+        <h2 id="historial-titulo" class="mb-4 text-lg font-semibold text-foreground">Historial de asignaciones</h2>
         <div class="panel overflow-hidden"><x-organigrama::assignments-table :asignaciones="$historial" />{{ $historial->links() }}</div>
     </section>
-    <p class="mt-4 text-xs leading-relaxed text-muted">Para desactivar al empleado se deben finalizar primero sus asignaciones vigentes o futuras.</p>
+    <p class="mt-4 text-xs leading-relaxed text-muted-foreground">Para desactivar al empleado se deben finalizar primero sus asignaciones vigentes o futuras.</p>
 </x-organigrama::layout>

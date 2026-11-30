@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Organigrama;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organigrama\CumpleanosRequest;
-use App\Services\CumpleanosService;
-use App\Services\OpcionesAdministrativas;
+use App\Services\Organigrama\CumpleanosService;
+use App\Services\Organigrama\OpcionesAdministrativas;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;

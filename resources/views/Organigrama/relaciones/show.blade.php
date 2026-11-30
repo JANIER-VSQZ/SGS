@@ -3,7 +3,7 @@
     <section class="panel p-5 sm:p-7" aria-label="Datos de relación">
         <dl class="grid gap-6 sm:grid-cols-3">
             @foreach(['superior' => 'Puesto superior', 'subordinado' => 'Puesto subordinado'] as $campo => $label)
-                <div><dt class="detail-label">{{ $label }}</dt><dd class="detail-value"><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->{$campo}) }}">{{ $relacion->{$campo}->cargo->nombre }}</a><p class="mt-1 text-xs text-muted">{{ $relacion->{$campo}->departamento->nombre }}</p></dd></div>
+                <div><dt class="detail-label">{{ $label }}</dt><dd class="detail-value"><a class="text-link" href="{{ route('organigrama.puestos.show', $relacion->{$campo}) }}">{{ $relacion->{$campo}->cargo->nombre }}</a><p class="mt-1 text-xs text-muted-foreground">{{ $relacion->{$campo}->departamento->nombre }}</p></dd></div>
             @endforeach
             <div><dt class="detail-label">Supervisión</dt><dd class="detail-value">{{ $relacion->tipo->etiqueta() }}</dd></div>
             <div><dt class="detail-label">Fecha de inicio</dt><dd class="detail-value">{{ $relacion->fecha_inicio->format('d/m/Y') }}</dd></div>

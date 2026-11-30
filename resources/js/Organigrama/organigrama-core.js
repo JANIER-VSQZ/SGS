@@ -1,4 +1,4 @@
-import { COLORES_RELACIONES, TEMA } from './colores.js';
+import { coloresRelaciones, TEMA } from './colores.js';
 import { normalizarBusqueda } from './busqueda.js';
 
 export { normalizarBusqueda };
@@ -18,15 +18,6 @@ export const ZOOM_VISTA_REDUCIDA = 0.4;
 const ESCALA_SVG = 4;
 
 
-const PALETA = [
-    TEMA.greenDark,
-    TEMA.primary,
-    TEMA.secondary,
-    TEMA.dark,
-    TEMA.greenLight,
-    TEMA.yellowLight,
-];
-
 function recortar(value, limit) {
     const characters = Array.from(String(value ?? ''));
     return characters.length > limit ? characters.slice(0, limit - 1).join('') + '…' : characters.join('');
@@ -38,35 +29,36 @@ export function inicialesEmpleado(nombre) {
     return initials.toLocaleUpperCase('es');
 }
 
-export function avatarSvg(nombre) {
+function avatarSvg(nombre, tema) {
     const safe = inicialesEmpleado(nombre).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character]);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${48 * ESCALA_SVG}" height="${48 * ESCALA_SVG}" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="${nombre ? TEMA.greenSelected : TEMA.yellowSoft}"/><text x="24" y="25" dominant-baseline="middle" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="17" font-weight="600" fill="${TEMA.greenInk}">${safe}</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${48 * ESCALA_SVG}" height="${48 * ESCALA_SVG}" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="${nombre ? tema.greenSelected : tema.yellowSoft}"/><text x="24" y="25" dominant-baseline="middle" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="17" font-weight="600" fill="${tema.greenInk}">${safe}</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
 
 
-function colorDepartamento(departamento) {
+function colorDepartamento(departamento, tema) {
+    const paleta = [tema.greenDark, tema.primary, tema.secondary, tema.dark, tema.greenLight, tema.yellowLight];
     const nombre = String(departamento ?? '');
     const indice = [...nombre].reduce(
         (suma, letra) => suma + letra.codePointAt(0),
         0
     );
 
-    return PALETA[indice % PALETA.length];
+    return paleta[indice % paleta.length];
 }
 
 // Apariencia compartida por las tarjetas en pantalla y la exportación PDF.
-export function aparienciaNodo(nodo) {
+export function aparienciaNodo(nodo, tema = TEMA) {
     const inactivo = nodo.estado_actual === 'inactivo';
     return {
-        colorDepartamento: colorDepartamento(nodo.departamento),
-        fondo: nodo.vacante ? TEMA.yellowSoft : TEMA.white,
-        borde: inactivo ? TEMA.muted : nodo.vacante ? TEMA.yellowLight : TEMA.border,
+        colorDepartamento: colorDepartamento(nodo.departamento, tema),
+        fondo: nodo.vacante ? tema.yellowSoft : tema.white,
+        borde: inactivo ? tema.muted : nodo.vacante ? tema.yellowLight : tema.border,
         bordeDiscontinuo: nodo.vacante || inactivo,
         estado: nodo.vacante ? 'VACANTE' : inactivo ? 'INACTIVO' : nodo.estado_actual === 'activo' ? 'ACTIVO' : '',
-        fondoEstado: nodo.vacante ? TEMA.yellowSoft : inactivo ? TEMA.background : TEMA.greenSoft,
-        textoEstado: nodo.vacante ? TEMA.dark : inactivo ? TEMA.muted : TEMA.greenInk,
+        fondoEstado: nodo.vacante ? tema.yellowSoft : inactivo ? tema.background : tema.greenSoft,
+        textoEstado: nodo.vacante ? tema.dark : inactivo ? tema.muted : tema.greenInk,
     };
 }
 
@@ -80,15 +72,15 @@ function escaparSvg(valor) {
         .replaceAll("'", '&apos;');
 }
 
-function crearFranjaSvg(nodo) {
+function crearFranjaSvg(nodo, tema) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO_NODO * ESCALA_SVG}" height="${ALTO_NODO * ESCALA_SVG}" viewBox="0 0 ${ANCHO_NODO} ${ALTO_NODO}">
-        <rect width="${ANCHO_NODO}" height="6" fill="${colorDepartamento(nodo.departamento)}" />
+        <rect width="${ANCHO_NODO}" height="6" fill="${colorDepartamento(nodo.departamento, tema)}" />
     </svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-function crearTarjetaSvg(nodo) {
-    const { colorDepartamento: color, estado, fondoEstado, textoEstado } = aparienciaNodo(nodo);
+function crearTarjetaSvg(nodo, tema) {
+    const { colorDepartamento: color, estado, fondoEstado, textoEstado } = aparienciaNodo(nodo, tema);
 
     const cargo = escaparSvg(recortar(nodo.cargo, 38));
     const empleado = escaparSvg(
@@ -99,7 +91,7 @@ function crearTarjetaSvg(nodo) {
     );
     const etiquetaEstado = estado ? `
         <line x1="16" y1="112" x2="304" y2="112"
-              stroke="${TEMA.border}" stroke-width="1" />
+              stroke="${tema.border}" stroke-width="1" />
         <rect x="222" y="122"
               width="82" height="20" rx="10"
               fill="${fondoEstado}" />
@@ -124,23 +116,23 @@ function crearTarjetaSvg(nodo) {
         <text x="16" y="30"
               font-family="Segoe UI, Arial, sans-serif"
               font-size="14" font-weight="600"
-              fill="${TEMA.dark}">${cargo}</text>
+              fill="${tema.dark}">${cargo}</text>
 
         <!-- Fondo del avatar -->
         <rect x="16" y="50" width="48" height="48"
-              rx="9" fill="${TEMA.border}" />
+              rx="9" fill="${tema.border}" />
 
         <!-- Nombre del empleado -->
         <text x="78" y="68"
               font-family="Segoe UI, Arial, sans-serif"
               font-size="13" font-weight="600"
-              fill="${TEMA.dark}">${empleado}</text>
+              fill="${tema.dark}">${empleado}</text>
 
         <!-- Departamento -->
         <text x="78" y="88"
               font-family="Segoe UI, Arial, sans-serif"
               font-size="11"
-              fill="${TEMA.muted}">${departamento}</text>
+              fill="${tema.muted}">${departamento}</text>
 
         <!-- Estado -->
         ${etiquetaEstado}
@@ -152,7 +144,15 @@ function crearTarjetaSvg(nodo) {
 
 
 
-export function crearElementos(datos) {
+export function imagenesNodo(nodo, tema) {
+    return {
+        tarjetaSvg: crearTarjetaSvg(nodo, tema),
+        franjaSvg: crearFranjaSvg(nodo, tema),
+        imagen: nodo.fotografia_url || avatarSvg(nodo.empleado, tema),
+    };
+}
+
+export function crearElementos(datos, tema) {
     return [
         ...datos.nodos.map(nodo => ({
             group: 'nodes',
@@ -162,13 +162,7 @@ export function crearElementos(datos) {
                 label: `${recortar(nodo.cargo, 46)}\n${recortar(nodo.empleado ?? 'Vacante', 44)}\n${recortar(nodo.departamento, 42)}${nodo.estado_actual === 'inactivo' ? '\nInactivo hoy' : ''}`,
                 etiquetaReducida: `${recortar(nodo.cargo, 38)}\n${recortar(nodo.empleado ?? 'Puesto vacante', 44)}`,
 
-                // Nuevo diseño SVG
-                tarjetaSvg: crearTarjetaSvg(nodo),
-                franjaSvg: crearFranjaSvg(nodo),
-
-                // Fotografía o avatar predeterminado
-                imagen: nodo.fotografia_url ||
-                    avatarSvg(nodo.empleado),
+                ...imagenesNodo(nodo, tema),
 
                 // Mantener funcionalidad de búsqueda
                 busqueda: normalizarBusqueda(
@@ -192,100 +186,104 @@ export function crearElementos(datos) {
 }
 
 
-export const ESTILOS_GRAFO = [
+export function estilosGrafo(tema) {
+    const relaciones = coloresRelaciones(tema);
 
-    {
-        selector: 'node',
-        style: {
-            'shape': 'round-rectangle',
-            'width': ANCHO_NODO,
-            'height': ALTO_NODO,
-            'background-color': TEMA.white,
+    return [
 
-            'border-width': 1.5,
-            'border-color': TEMA.border,
-            'background-image': ele => [
-                ele.data('tarjetaSvg'),
-                ele.data('imagen'),
-            ],
+        {
+            selector: 'node',
+            style: {
+                'shape': 'round-rectangle',
+                'width': ANCHO_NODO,
+                'height': ALTO_NODO,
+                'background-color': tema.white,
+
+                'border-width': 1.5,
+                'border-color': tema.border,
+                'background-image': ele => [
+                    ele.data('tarjetaSvg'),
+                    ele.data('imagen'),
+                ],
 
 
-            'background-fit': ['none', 'none'],
-            'background-repeat': ['no-repeat', 'no-repeat'],
-            'background-width': ['100%', '48px'],
-            'background-height': ['100%', '64px'],
-            'background-position-x': ['50%', '16px'],
-            'background-position-y': ['50%', '40px'],
+                'background-fit': ['none', 'none'],
+                'background-repeat': ['no-repeat', 'no-repeat'],
+                'background-width': ['100%', '48px'],
+                'background-height': ['100%', '64px'],
+                'background-position-x': ['50%', '16px'],
+                'background-position-y': ['50%', '40px'],
 
-            'background-image-crossorigin': [
-                'anonymous',
-                'anonymous',
-            ],
+                'background-image-crossorigin': [
+                    'anonymous',
+                    'anonymous',
+                ],
 
-            'label': '',
-            'overlay-opacity': 0,
-            'transition-property':
-                'border-color, border-width, background-color',
-            'transition-duration': '180ms',
-        }
-    },
-
-    {
-        selector: 'node.vista-reducida',
-        style: {
-            'background-image': 'data(franjaSvg)',
-            'label': 'data(etiquetaReducida)',
-            'font-family': 'Segoe UI, Arial, sans-serif',
-            'font-size': 25,
-            'font-weight': 600,
-            'line-height': 1.25,
-            'color': TEMA.dark,
-            'text-valign': 'center',
-            'text-halign': 'center',
-            'text-justification': 'center',
-            'text-wrap': 'wrap',
-            'text-overflow-wrap': 'anywhere',
-            'text-max-width': ANCHO_NODO - 32,
+                'label': '',
+                'overlay-opacity': 0,
+                'transition-property':
+                    'border-color, border-width, background-color',
+                'transition-duration': '180ms',
+            }
         },
-    },
 
-    { selector: 'node.vacante', style: { 'background-color': TEMA.yellowSoft, 'border-color': TEMA.yellowLight, 'border-style': 'dashed' } },
-    { selector: 'node.inactivo', style: { 'border-style': 'dashed', 'border-color': TEMA.muted } },
-    { selector: 'node.coincidencia', style: { 'border-width': 3, 'border-color': TEMA.primary } },
-    {
-        selector: 'node.resaltado', style: {
-            'border-width': 2.5, 'border-color': TEMA.greenDark, 'background-color': TEMA.greenSoft,
-            'underlay-color': TEMA.greenLight, 'underlay-opacity': 0.18,
-            'underlay-padding': 7, 'underlay-shape': 'round-rectangle',
-        }
-    },
-    { selector: 'node.enfocado', style: { 'border-width': 3.5, 'border-color': TEMA.greenDark, 'background-color': TEMA.greenSelected, 'underlay-opacity': 0.3 } },
-    { selector: 'node.resaltado.vacante', style: { 'border-color': TEMA.primary, 'background-color': TEMA.yellowSoft, 'underlay-color': TEMA.yellowLight } },
-    { selector: 'node:selected', style: { 'border-width': 3.5, 'border-color': TEMA.greenDark, 'background-color': TEMA.greenSoft } },
-    {
-        selector: 'edge', style: {
-            'width': 1.8, 'curve-style': 'bezier', 'target-arrow-shape': 'triangle',
-            'line-color': COLORES_RELACIONES.directa, 'target-arrow-color': COLORES_RELACIONES.directa, 'arrow-scale': 1,
-            'opacity': 0.75, 'overlay-opacity': 0,
-        }
-    },
-    { selector: 'edge[tipo = "funcional"]', style: { 'line-style': 'dashed', 'line-color': COLORES_RELACIONES.funcional, 'target-arrow-color': COLORES_RELACIONES.funcional } },
-    { selector: 'edge[tipo = "proyecto"]', style: { 'line-style': 'dotted', 'line-color': COLORES_RELACIONES.proyecto, 'target-arrow-color': COLORES_RELACIONES.proyecto } },
-    {
-        selector: 'edge.compacta', style: {
-            'curve-style': 'segments', 'edge-distances': 'node-position',
-            'segment-weights': 'data(pesosSegmentos)', 'segment-distances': 'data(distanciasSegmentos)',
-            'source-endpoint': '0% 50%', 'target-endpoint': '0% -50%',
-        }
-    },
-    { selector: 'edge.compacta.ascendente', style: { 'source-endpoint': '0% -50%', 'target-endpoint': '0% 50%' } },
-    { selector: 'edge.compacta.lateral', style: { 'source-endpoint': '0% -50%', 'target-endpoint': '0% -50%' } },
-    { selector: 'edge.destacada', style: { 'width': 3, 'opacity': 1 } },
-    { selector: '.atenuado', style: { 'opacity': 1 } },
-    {
-        selector: 'edge.hover', style: {
-            'label': 'data(etiqueta)', 'font-size': 11, 'color': TEMA.dark,
-            'text-background-color': TEMA.white, 'text-background-opacity': 1, 'text-background-padding': 5,
-        }
-    },
-];
+        {
+            selector: 'node.vista-reducida',
+            style: {
+                'background-image': 'data(franjaSvg)',
+                'label': 'data(etiquetaReducida)',
+                'font-family': 'Segoe UI, Arial, sans-serif',
+                'font-size': 25,
+                'font-weight': 600,
+                'line-height': 1.25,
+                'color': tema.dark,
+                'text-valign': 'center',
+                'text-halign': 'center',
+                'text-justification': 'center',
+                'text-wrap': 'wrap',
+                'text-overflow-wrap': 'anywhere',
+                'text-max-width': ANCHO_NODO - 32,
+            },
+        },
+
+        { selector: 'node.vacante', style: { 'background-color': tema.yellowSoft, 'border-color': tema.yellowLight, 'border-style': 'dashed' } },
+        { selector: 'node.inactivo', style: { 'border-style': 'dashed', 'border-color': tema.muted } },
+        { selector: 'node.coincidencia', style: { 'border-width': 3, 'border-color': tema.primary } },
+        {
+            selector: 'node.resaltado', style: {
+                'border-width': 2.5, 'border-color': tema.greenDark, 'background-color': tema.greenSoft,
+                'underlay-color': tema.greenLight, 'underlay-opacity': 0.18,
+                'underlay-padding': 7, 'underlay-shape': 'round-rectangle',
+            }
+        },
+        { selector: 'node.enfocado', style: { 'border-width': 3.5, 'border-color': tema.greenDark, 'background-color': tema.greenSelected, 'underlay-opacity': 0.3 } },
+        { selector: 'node.resaltado.vacante', style: { 'border-color': tema.primary, 'background-color': tema.yellowSoft, 'underlay-color': tema.yellowLight } },
+        { selector: 'node:selected', style: { 'border-width': 3.5, 'border-color': tema.greenDark, 'background-color': tema.greenSoft } },
+        {
+            selector: 'edge', style: {
+                'width': 1.8, 'curve-style': 'bezier', 'target-arrow-shape': 'triangle',
+                'line-color': relaciones.directa, 'target-arrow-color': relaciones.directa, 'arrow-scale': 1,
+                'opacity': 0.75, 'overlay-opacity': 0,
+            }
+        },
+        { selector: 'edge[tipo = "funcional"]', style: { 'line-style': 'dashed', 'line-color': relaciones.funcional, 'target-arrow-color': relaciones.funcional } },
+        { selector: 'edge[tipo = "proyecto"]', style: { 'line-style': 'dotted', 'line-color': relaciones.proyecto, 'target-arrow-color': relaciones.proyecto } },
+        {
+            selector: 'edge.compacta', style: {
+                'curve-style': 'segments', 'edge-distances': 'node-position',
+                'segment-weights': 'data(pesosSegmentos)', 'segment-distances': 'data(distanciasSegmentos)',
+                'source-endpoint': '0% 50%', 'target-endpoint': '0% -50%',
+            }
+        },
+        { selector: 'edge.compacta.ascendente', style: { 'source-endpoint': '0% -50%', 'target-endpoint': '0% 50%' } },
+        { selector: 'edge.compacta.lateral', style: { 'source-endpoint': '0% -50%', 'target-endpoint': '0% -50%' } },
+        { selector: 'edge.destacada', style: { 'width': 3, 'opacity': 1 } },
+        { selector: '.atenuado', style: { 'opacity': 1 } },
+        {
+            selector: 'edge.hover', style: {
+                'label': 'data(etiqueta)', 'font-size': 11, 'color': tema.dark,
+                'text-background-color': tema.white, 'text-background-opacity': 1, 'text-background-padding': 5,
+            }
+        },
+    ];
+}

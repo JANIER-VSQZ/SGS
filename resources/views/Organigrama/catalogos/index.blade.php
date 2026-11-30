@@ -13,7 +13,7 @@
     </form>
 
     <section class="panel overflow-hidden" aria-label="{{ $titulo }} registrados">
-        <div class="border-b border-border px-5 py-4 text-sm text-muted">{{ $registros->total() }} registros encontrados</div>
+        <div class="border-b border-border px-5 py-4 text-sm text-muted-foreground">{{ $registros->total() }} registros encontrados</div>
         <div class="table-scroll" tabindex="0" aria-label="Listado de {{ $recurso }}">
             <table class="data-table">
                 <thead><tr><th scope="col">Nombre</th><th scope="col">Puestos asociados</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>

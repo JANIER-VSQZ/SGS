@@ -13,7 +13,7 @@
             @if(!$editando)
                 <x-organigrama::select name="estado" label="Estado inicial" :options="['activo' => 'Activo', 'inactivo' => 'Inactivo']" value="activo" required placeholder="Seleccione un estado" />
             @else
-                <div><p class="form-label">Estado actual</p><x-organigrama::state-badge :state="$registro->estado" /><p class="mt-2 text-xs text-muted">Puedes cambiarlo desde la ficha del {{ $singular }}.</p></div>
+                <div><p class="form-label">Estado actual</p><x-organigrama::state-badge :state="$registro->estado" /><p class="mt-2 text-xs text-muted-foreground">Puedes cambiarlo desde la ficha del {{ $singular }}.</p></div>
             @endif
         </div>
         <x-organigrama::textarea name="descripcion" label="Descripción (opcional)" :value="$registro->descripcion" maxlength="10000" class="mt-5" />
