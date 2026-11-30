@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Modulo extends Model
+{
+    protected $table = 'Modulos';
+
+    protected $fillable = [
+        'nombre',
+        'ruta',
+        'grupo',
+        'icono',
+        'permission_id',
+        'orden',
+        'activo',
+    ];
+
+    protected function casts():array{
+        return[
+            'activo' => 'boolean',
+        ];
+    }
+
+    public function permission(): BelongsTo{
+        return $this->belongsTo(Permission::class);
+    }
+}
