@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers\Organigrama;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Organigrama\CambiarEstadoRequest;
+use App\Http\Requests\Organigrama\EmpleadoRequest;
+use App\Http\Requests\Organigrama\ListadoRequest;
+use App\Models\Organigrama\Empleado;
+use App\Services\EmpleadoService;
+use App\Services\ListadosAdministrativos;
+use App\Services\OpcionesAdministrativas;
+use App\Services\OpcionesEmpleado;
+use App\Services\RegistroOrganizacionalService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class EmpleadoController extends Controller
+{
+    public function index(ListadoRequest $request, ListadosAdministrativos $listados, OpcionesAdministrativas $opciones): View
+    {
+        $filtros = $request->validated();
+
+        return view('organigrama::empleados.index', [
+            'empleados' => $listados->empleados($filtros)->paginate(15)->withQueryString(),
+            'filtros' => $filtros, 'departamentos' => $opciones->departamentos(), 'puestos' => $opciones->puestos(),
+        ]);
+    }
+
+    public function create(OpcionesEmpleado $opciones): View
+    {
+        return view('organigrama::empleados.form', ['empleado' => new Empleado, ...$opciones->paraFormulario()]);
+    }
+
+    public function store(EmpleadoRequest $request, EmpleadoService $service): RedirectResponse
+    {
+        $empleado = $service->guardar(new Empleado, $request->safe()->except(['fotografia', 'eliminar_fotografia']), $request->file('fotografia'));
+
+        return to_route('organigrama.empleados.show', $empleado)->with('success', 'Empleado registrado correctamente.');
+    }
+
+    public function show(Empleado $empleado): View
+    {
+        $empleado->load([
+            'municipioResidencia.departamentoGeografico', 'sede.municipio.departamentoGeografico', 'tipoVinculacion',
+            'correos', 'telefonos', 'contactosEmergencia.parentesco', 'contactosEmergencia.municipioResidencia.departamentoGeografico',
+            'contactosEmergencia.telefonos',
+            'asignacionesVigentes.puesto.cargo', 'asignacionesVigentes.puesto.departamento',
+        ]);
+
+        return view('organigrama::empleados.show', [
+            'empleado' => $empleado,
+            'superiores' => $this->personalRelacionado($empleado, 'relacionesComoSuperior', 'puesto_subordinado_id'),
+            'subordinados' => $this->personalRelacionado($empleado, 'relacionesComoSubordinado', 'puesto_superior_id'),
+            'historial' => $empleado->asignaciones()->with(['puesto.cargo', 'puesto.departamento'])
+                ->orderByDesc('fecha_inicio')->orderByDesc('id')->paginate(10, ['*'], 'historial')->withQueryString(),
+        ]);
+    }
+
+    /** @return Collection<int, Empleado> */
+    private function personalRelacionado(Empleado $empleado, string $relacion, string $columnaPuesto): Collection
+    {
+        $puestos = $empleado->asignacionesVigentes->pluck('puesto_id')->unique();
+        if ($puestos->isEmpty()) {
+            return new Collection;
+        }
+
+        return Empleado::query()->whereKeyNot($empleado->getKey())
+            ->whereHas("asignacionesVigentes.puesto.{$relacion}", fn (Builder $query) => $query
+                ->vigentes()->whereIn($columnaPuesto, $puestos))
+            ->orderBy('nombres')->orderBy('apellidos')->orderBy('id')
+            ->get(['id', 'nombres', 'apellidos']);
+    }
+
+    public function edit(Empleado $empleado, OpcionesEmpleado $opciones): View
+    {
+        $empleado->load(['correos', 'telefonos', 'contactosEmergencia.telefonos']);
+
+        return view('organigrama::empleados.form', ['empleado' => $empleado, ...$opciones->paraFormulario()]);
+    }
+
+    public function update(EmpleadoRequest $request, Empleado $empleado, EmpleadoService $service): RedirectResponse
+    {
+        $service->guardar($empleado, $request->safe()->except(['fotografia', 'eliminar_fotografia']),
+            $request->file('fotografia'), $request->boolean('eliminar_fotografia'));
+
+        return to_route('organigrama.empleados.show', $empleado)->with('success', 'Información del empleado actualizada.');
+    }
+
+    public function estado(CambiarEstadoRequest $request, Empleado $empleado, RegistroOrganizacionalService $service): RedirectResponse
+    {
+        $service->guardar($empleado, $request->validated());
+
+        return to_route('organigrama.empleados.show', $empleado)->with('success', $empleado->estado->value === 'inactivo'
+            ? 'Empleado desactivado.' : 'Empleado reactivado.');
+    }
+}

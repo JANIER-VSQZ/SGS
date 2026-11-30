@@ -1,0 +1,1 @@
+<x-organigrama::error-page code="413" title="El archivo es demasiado grande" description="La solicitud supera el tamaño permitido por PHP. Selecciona una fotografía de hasta 2 MB y vuelve a abrir el formulario." />

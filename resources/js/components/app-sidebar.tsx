@@ -1,5 +1,13 @@
-import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { Link, usePage } from '@inertiajs/react';
+import {
+    BookOpen,
+    FolderGit2,
+    LayoutDashboard,
+    LayoutGrid,
+    Network,
+    Users,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -37,7 +45,22 @@ const footerNavItems: NavItem[] = [
     },
 ];
 
+const moduleIcons: Record<string, LucideIcon> = {
+    LayoutDashboard,
+    Network,
+    Users,
+};
+
 export function AppSidebar() {
+    const { modulos } = usePage().props;
+    const organigramaItems = modulos
+        .filter((modulo) => modulo.grupo === 'Organigrama')
+        .map((modulo) => ({
+            title: modulo.nombre,
+            href: modulo.url,
+            icon: modulo.icono ? moduleIcons[modulo.icono] : null,
+        }));
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -54,6 +77,13 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {organigramaItems.length > 0 && (
+                    <NavMain
+                        items={organigramaItems}
+                        label="Organigrama"
+                        fullPage
+                    />
+                )}
             </SidebarContent>
 
             <SidebarFooter>

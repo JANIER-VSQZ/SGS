@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Organigrama\DepartamentoGeografico;
+use App\Models\Organigrama\Municipio;
+use App\Models\Organigrama\Parentesco;
+use App\Models\Organigrama\Sede;
+use App\Models\Organigrama\TipoVinculacion;
+
+class OpcionesEmpleado
+{
+    public function paraFormulario(): array
+    {
+        return [
+            'departamentosGeograficos' => DepartamentoGeografico::orderBy('nombre')->get(),
+            'municipios' => Municipio::orderBy('nombre')->get(),
+            'sedes' => Sede::with('municipio')->orderBy('nombre')->get(),
+            'tiposVinculacion' => TipoVinculacion::orderBy('nombre')->get(),
+            'parentescos' => Parentesco::orderBy('nombre')->get(),
+        ];
+    }
+}

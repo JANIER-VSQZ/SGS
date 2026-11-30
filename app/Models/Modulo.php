@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Modulo extends Model
 {
-    protected $table = 'Modulos';
+    protected $table = 'modulos';
 
     protected $fillable = [
         'nombre',
@@ -19,13 +19,15 @@ class Modulo extends Model
         'activo',
     ];
 
-    protected function casts():array{
-        return[
+    protected function casts(): array
+    {
+        return [
             'activo' => 'boolean',
         ];
     }
 
-    public function permission(): BelongsTo{
+    public function permission(): BelongsTo
+    {
         return $this->belongsTo(Permission::class);
     }
 }

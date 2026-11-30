@@ -12,3 +12,10 @@ export type NavItem = {
     icon?: LucideIcon | null;
     isActive?: boolean;
 };
+
+export type Modulo = {
+    nombre: string;
+    grupo: string;
+    icono: string | null;
+    url: string;
+};
