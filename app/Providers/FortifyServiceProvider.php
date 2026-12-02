@@ -2,9 +2,14 @@
 
 namespace App\Providers;
 
+use App\Actions\fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -12,9 +17,6 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
-use App\Actions\fortify\CreateNewUser;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -35,19 +37,23 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
 
+        Event::listen(Login::class, function (): void {
+            session()->forget('url.intended');
+        });
+
         Fortify::authenticateUsing(function (Request $request) {
 
-        $user = User::where('email', $request->email)->first();
+            $user = User::where('email', $request->email)->first();
 
-        if (
-            $user &&
-            $user->is_active &&
-            Hash::check($request->password, $user->password)
-        ) {
-            if (Hash::needsRehash($user->password)) {
-                $user->password = Hash::make($request->password);
-                $user->save();
-            }
+            if (
+                $user &&
+                $user->is_active &&
+                Hash::check($request->password, $user->password)
+            ) {
+                if (Hash::needsRehash($user->password)) {
+                    $user->password = Hash::make($request->password);
+                    $user->save();
+                }
 
                 return $user;
             }
@@ -85,8 +91,7 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () =>
-            Inertia::render('auth/register')
+        Fortify::registerView(fn () => Inertia::render('auth/register')
         );
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));

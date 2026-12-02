@@ -19,7 +19,7 @@ test('an administrator can sign in and open the organigrama administration panel
     $this->post(route('login.store'), [
         'email' => $administrador->email,
         'password' => 'password',
-    ])->assertRedirect(route('organigrama.dashboard'));
+    ])->assertRedirect(route('dashboard'));
 
     $this->assertAuthenticatedAs($administrador);
 
@@ -32,6 +32,24 @@ test('an administrator can sign in and open the organigrama administration panel
         ->assertOk()
         ->assertViewIs('organigrama::dashboard')
         ->assertSee(route('organigrama.empleados.index'));
+});
+
+test('a reader who requests the employee list before signing in lands on the main dashboard', function () {
+    $this->seed(AccessControlSeeder::class);
+    $lector = User::factory()->create();
+    $lector->roles()->attach(Role::where('nombre', 'solo_lectura')->firstOrFail());
+
+    $empleados = route('organigrama.empleados.index');
+    $this->get($empleados)->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'email' => $lector->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($lector);
+    $this->get(route('dashboard'))->assertOk();
+    $this->get($empleados)->assertForbidden();
 });
 
 test('only allowed roles can access the administrative graph and employee photos', function (string $rol) {
