@@ -6,6 +6,8 @@ use App\Models\Organigrama\Empleado;
 use App\Rules\Organigrama\NombrePersonaValido;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Validator;
 
 class EmpleadoRequest extends RegistroRequest
@@ -53,8 +55,11 @@ class EmpleadoRequest extends RegistroRequest
         }
     }
 
+    /** @return array<string, list<string|NombrePersonaValido|Exists|Enum>> */
     public function rules(): array
     {
+        $empleado = $this->route('empleado');
+
         return [
             'nombres' => ['bail', 'required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
             'apellidos' => ['bail', 'required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
@@ -82,7 +87,7 @@ class EmpleadoRequest extends RegistroRequest
             'contactos_emergencia' => ['sometimes', 'array', 'max:2'],
             'contactos_emergencia.*' => ['array:id,parentesco_id,nombres,apellidos,departamento_geografico_id,municipio_residencia_id,telefonos,observaciones'],
             'contactos_emergencia.*.id' => ['bail', 'sometimes', 'integer', 'distinct', Rule::exists('contactos_emergencia', 'id')
-                ->where('empleado_id', $this->route('empleado')?->getKey())],
+                ->where('empleado_id', $empleado instanceof Empleado ? $empleado->getKey() : null)],
             'contactos_emergencia.*.parentesco_id' => ['required', 'integer', 'exists:parentescos,id'],
             'contactos_emergencia.*.nombres' => ['required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
             'contactos_emergencia.*.apellidos' => ['required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
@@ -101,13 +106,14 @@ class EmpleadoRequest extends RegistroRequest
         ];
     }
 
+    /** @return list<\Closure(Validator): void> */
     public function after(): array
     {
         return [function (Validator $validator): void {
             $this->validarResidencia($validator);
 
             foreach (['correos', 'telefonos'] as $campo) {
-                $principales = collect($this->input($campo, []))
+                $principales = collect((array) $this->input($campo, []))
                     ->filter(fn ($dato) => is_array($dato) && filter_var($dato['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN))
                     ->count();
                 if ($principales > 1) {

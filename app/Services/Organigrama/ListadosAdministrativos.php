@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class ListadosAdministrativos
 {
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<Empleado>
+     */
     public function empleados(array $filtros): Builder
     {
         $query = Empleado::with(['correos' => fn (HasMany $correos) => $correos->orderByDesc('es_principal')->orderBy('id'),
@@ -41,6 +45,10 @@ class ListadosAdministrativos
         return $query->orderBy('apellidos')->orderBy('nombres')->orderBy('id');
     }
 
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<Departamento>
+     */
     public function departamentos(array $filtros): Builder
     {
         $query = Departamento::withCount('puestos');
@@ -54,6 +62,10 @@ class ListadosAdministrativos
         return $query->orderBy('nombre')->orderBy('id');
     }
 
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<Cargo>
+     */
     public function cargos(array $filtros): Builder
     {
         $query = Cargo::withCount('puestos');
@@ -66,6 +78,10 @@ class ListadosAdministrativos
         return $query->orderBy('nombre')->orderBy('id');
     }
 
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<Puesto>
+     */
     public function puestos(array $filtros): Builder
     {
         $query = Puesto::with(['cargo', 'departamento', 'asignacionVigente.empleado']);
@@ -89,6 +105,10 @@ class ListadosAdministrativos
         return $query->orderBy('codigo')->orderBy('id');
     }
 
+    /**
+     * @param  Builder<Empleado>|Builder<Departamento>|Builder<Cargo>|Builder<Puesto>  $query
+     * @param  array<string, mixed>  $filtros
+     */
     private function estado(Builder $query, array $filtros): void
     {
         if (! empty($filtros['estado'])) {
@@ -96,6 +116,7 @@ class ListadosAdministrativos
         }
     }
 
+    /** @param array<string, mixed> $filtros */
     private function patron(array $filtros): ?string
     {
         $texto = trim($filtros['q'] ?? '');

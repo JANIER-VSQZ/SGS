@@ -20,6 +20,7 @@ class OrganigramaController extends Controller
         return $this->mostrar($request->validated(), $generador, $opciones, publico: false);
     }
 
+    /** @param array<string, mixed> $filtros */
     private function mostrar(array $filtros, GeneradorOrganigramaService $generador, OpcionesAdministrativas $opciones, bool $publico): View
     {
         $datos = $generador->generar(

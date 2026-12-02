@@ -12,21 +12,25 @@ class ContactoEmergencia extends Model
 
     protected $fillable = ['parentesco_id', 'nombres', 'apellidos', 'municipio_residencia_id', 'prioridad', 'observaciones'];
 
+    /** @return BelongsTo<Empleado, $this> */
     public function empleado(): BelongsTo
     {
         return $this->belongsTo(Empleado::class, 'empleado_id');
     }
 
+    /** @return BelongsTo<Parentesco, $this> */
     public function parentesco(): BelongsTo
     {
         return $this->belongsTo(Parentesco::class);
     }
 
+    /** @return BelongsTo<Municipio, $this> */
     public function municipioResidencia(): BelongsTo
     {
         return $this->belongsTo(Municipio::class, 'municipio_residencia_id');
     }
 
+    /** @return HasMany<TelefonoContacto, $this> */
     public function telefonos(): HasMany
     {
         return $this->hasMany(TelefonoContacto::class, 'contacto_emergencia_id')

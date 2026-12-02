@@ -85,6 +85,7 @@ class RelacionJerarquicaController extends Controller
         ]);
     }
 
+    /** @return array<string, string> */
     private function tipos(): array
     {
         return collect(TipoRelacion::cases())->mapWithKeys(fn (TipoRelacion $tipo) => [$tipo->value => $tipo->etiqueta()])->all();

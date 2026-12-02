@@ -4,6 +4,7 @@ namespace App\Support;
 
 use RuntimeException;
 use SQLite3;
+use SQLite3Result;
 
 final class BaseSqlite
 {
@@ -18,24 +19,25 @@ final class BaseSqlite
         return $db;
     }
 
+    /** @return array{tablas: array<string, int>, esquema: string, fotografias: list<string>} */
     public static function inspeccionar(string $archivo): array
     {
         $db = self::lectura($archivo);
         try {
-            if ($db->querySingle('PRAGMA quick_check') !== 'ok' || $db->query('PRAGMA foreign_key_check')->fetchArray(SQLITE3_ASSOC) !== false) {
+            if ($db->querySingle('PRAGMA quick_check') !== 'ok' || self::consultar($db, 'PRAGMA foreign_key_check')->fetchArray(SQLITE3_ASSOC) !== false) {
                 throw new RuntimeException('La base SQLite tiene errores de integridad o claves foráneas.');
             }
             $tablas = [];
             foreach (self::TABLAS as $tabla) {
-                $tablas[$tabla] = $db->querySingle('SELECT COUNT(*) FROM "'.$tabla.'"');
+                $tablas[$tabla] = (int) $db->querySingle('SELECT COUNT(*) FROM "'.$tabla.'"');
             }
             $esquema = [];
-            $resultado = $db->query("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name");
+            $resultado = self::consultar($db, "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name");
             while ($fila = $resultado->fetchArray(SQLITE3_ASSOC)) {
                 $esquema[] = $fila;
             }
             $fotos = [];
-            $resultado = $db->query("SELECT DISTINCT fotografia FROM empleados WHERE fotografia IS NOT NULL AND fotografia != '' ORDER BY fotografia");
+            $resultado = self::consultar($db, "SELECT DISTINCT fotografia FROM empleados WHERE fotografia IS NOT NULL AND fotografia != '' ORDER BY fotografia");
             while ($fila = $resultado->fetchArray(SQLITE3_ASSOC)) {
                 $fotos[] = $fila['fotografia'];
             }
@@ -44,6 +46,16 @@ final class BaseSqlite
         } finally {
             $db->close();
         }
+    }
+
+    private static function consultar(SQLite3 $db, string $consulta): SQLite3Result
+    {
+        $resultado = $db->query($consulta);
+        if ($resultado === false) {
+            throw new RuntimeException('No se pudo consultar la base SQLite del respaldo.');
+        }
+
+        return $resultado;
     }
 
     /** SQLite's backup transaction also includes committed pages in WAL. */

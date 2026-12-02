@@ -16,11 +16,13 @@ class Sede extends Model
         return ['estado' => EstadoRegistro::class];
     }
 
+    /** @return BelongsTo<Municipio, $this> */
     public function municipio(): BelongsTo
     {
         return $this->belongsTo(Municipio::class);
     }
 
+    /** @return HasMany<Empleado, $this> */
     public function empleados(): HasMany
     {
         return $this->hasMany(Empleado::class);

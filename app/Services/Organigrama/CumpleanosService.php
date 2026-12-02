@@ -10,10 +10,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @phpstan-type Evento array{id: int, nombre: string, fecha: string, tipo: string, anios: int|null, etiqueta: string, mes: int, dia: int, ajustado: bool, departamentos: list<string>, url: string, fotografia_url: string|null, en_dias?: int}
+ * @phpstan-type Dia array{fecha: string, dia: int, del_mes: bool, hoy: bool, eventos: list<Evento>}
+ * @phpstan-type Mes array{numero: int, nombre: string, dias: list<Dia>, eventos: list<Evento>}
+ */
 class CumpleanosService
 {
     public const MESES = [1 => 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
+    /** @return array{anio: int, mes: int, vista: string, referencia: string, departamento: array<string, mixed>|null, meses: list<Mes>, total: int, totales: array{cumpleanos: int, aniversarios: int}, proximos: list<Evento>} */
     public function calendario(int $anio, int $mes, string $vista, ?int $departamentoId = null): array
     {
         $hoy = CarbonImmutable::today();
@@ -29,9 +35,9 @@ class CumpleanosService
             for ($i = 0; $i < 42; $i++) {
                 $dia = $primero->addDays($i);
                 $dias[] = ['fecha' => $dia->toDateString(), 'dia' => $dia->day, 'del_mes' => $dia->month === $numero,
-                    'hoy' => $dia->isSameDay($hoy), 'eventos' => $dia->month === $numero ? ($porDia[$dia->day] ?? collect())->all() : []];
+                    'hoy' => $dia->isSameDay($hoy), 'eventos' => $dia->month === $numero ? array_values(($porDia[$dia->day] ?? null)?->all() ?? []) : []];
             }
-            $meses[] = ['numero' => $numero, 'nombre' => self::MESES[$numero], 'dias' => $dias, 'eventos' => $eventos->all()];
+            $meses[] = ['numero' => $numero, 'nombre' => self::MESES[$numero], 'dias' => $dias, 'eventos' => array_values($eventos->all())];
         }
 
         $eventosVisibles = collect($meses)->flatMap(fn ($m) => $m['eventos']);
@@ -43,6 +49,7 @@ class CumpleanosService
             'proximos' => $this->proximosDesde($personas, $hoy, true)];
     }
 
+    /** @return list<Evento> */
     public function proximos(?int $departamentoId = null): array
     {
         $hoy = CarbonImmutable::today();
@@ -50,6 +57,7 @@ class CumpleanosService
         return $this->proximosDesde($this->personas($departamentoId, $hoy), $hoy);
     }
 
+    /** @return Collection<int, Empleado> */
     private function personas(?int $departamentoId, CarbonImmutable $hoy): Collection
     {
         return Empleado::activos()
@@ -59,6 +67,7 @@ class CumpleanosService
             ->orderBy('apellidos')->orderBy('nombres')->orderBy('id')->get(['id', 'nombres', 'apellidos', 'fecha_nacimiento', 'fecha_ingreso', 'fotografia']);
     }
 
+    /** @return list<Evento> */
     private function eventos(Empleado $empleado, int $anio, bool $incluirAniversarios = true): array
     {
         $eventos = [];
@@ -72,6 +81,10 @@ class CumpleanosService
         return $eventos;
     }
 
+    /**
+     * @param  'cumpleanos'|'aniversario'  $tipo
+     * @return Evento
+     */
     private function evento(Empleado $empleado, CarbonImmutable $origen, int $anio, string $tipo): array
     {
         $ajustado = $origen->month === 2 && $origen->day === 29 && ! CarbonImmutable::create($anio, 1, 1)->isLeapYear();
@@ -84,19 +97,23 @@ class CumpleanosService
         return ['id' => $empleado->id, 'nombre' => $empleado->nombre_completo, 'fecha' => $fecha->toDateString(),
             'tipo' => $tipo, 'anios' => $anios, 'etiqueta' => $tipo === 'aniversario' ? 'Aniversario laboral · '.$anios.($anios === 1 ? ' año' : ' años') : 'Cumpleaños',
             'mes' => $fecha->month, 'dia' => $fecha->day, 'ajustado' => $ajustado,
-            'departamentos' => $empleado->asignaciones->map(fn ($a) => $a->puesto->departamento->nombre)->unique()->sort()->values()->all(),
+            'departamentos' => array_values($empleado->asignaciones->map(fn ($a) => $a->puesto->departamento->nombre)->unique()->sort()->all()),
             'url' => route('organigrama.empleados.show', $empleado), 'fotografia_url' => $fotografia];
     }
 
+    /**
+     * @param  Collection<int, Empleado>  $personas
+     * @return list<Evento>
+     */
     private function proximosDesde(Collection $personas, CarbonImmutable $hoy, bool $incluirAniversarios = false): array
     {
-        return $personas->flatMap(fn (Empleado $e) => array_merge(
+        return array_values($personas->flatMap(fn (Empleado $e) => array_merge(
             $this->eventos($e, $hoy->year, $incluirAniversarios),
             $this->eventos($e, $hoy->year + 1, $incluirAniversarios)
         ))->filter(fn ($evento) => $evento['fecha'] >= $hoy->toDateString())->map(function (array $evento) use ($hoy) {
             $evento['en_dias'] = (int) $hoy->diffInDays(CarbonImmutable::parse($evento['fecha']));
 
             return $evento;
-        })->where('en_dias', '<=', 30)->sortBy(['fecha', 'nombre', 'tipo', 'id'])->values()->all();
+        })->where('en_dias', '<=', 30)->sortBy(['fecha', 'nombre', 'tipo', 'id'])->all());
     }
 }

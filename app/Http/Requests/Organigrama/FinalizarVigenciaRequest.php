@@ -11,6 +11,7 @@ class FinalizarVigenciaRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, list<string>> */
     public function rules(): array
     {
         return ['fecha_fin' => ['required', 'date_format:Y-m-d', 'after_or_equal:0001-01-01']];

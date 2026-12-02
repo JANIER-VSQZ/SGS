@@ -12,6 +12,7 @@ use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
+    /** @param array<string, mixed> $input */
     public function create(array $input): User
     {
         Validator::make($input, [

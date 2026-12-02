@@ -17,6 +17,7 @@ final readonly class PeriodoVigencia
         $this->fin = $datos['fecha_fin'];
     }
 
+    /** @return array<string, list<string>> */
     public static function reglas(): array
     {
         return [

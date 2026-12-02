@@ -13,11 +13,13 @@ class Municipio extends Model
 
     protected $fillable = ['departamento_id', 'nombre'];
 
+    /** @return BelongsTo<DepartamentoGeografico, $this> */
     public function departamentoGeografico(): BelongsTo
     {
         return $this->belongsTo(DepartamentoGeografico::class, 'departamento_id');
     }
 
+    /** @return HasMany<Empleado, $this> */
     public function empleados(): HasMany
     {
         return $this->hasMany(Empleado::class, 'municipio_residencia_id');

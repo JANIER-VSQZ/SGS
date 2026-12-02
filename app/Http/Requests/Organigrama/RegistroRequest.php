@@ -5,6 +5,7 @@ namespace App\Http\Requests\Organigrama;
 use App\Enums\EstadoRegistro;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 
 abstract class RegistroRequest extends FormRequest
 {
@@ -46,6 +47,7 @@ abstract class RegistroRequest extends FormRequest
         $this->merge($datos);
     }
 
+    /** @return list<string|Enum> */
     protected function reglasEstado(): array
     {
         // Existing states change through the explicit, confirmed PATCH action.

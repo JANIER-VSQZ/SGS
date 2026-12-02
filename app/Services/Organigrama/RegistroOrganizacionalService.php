@@ -14,6 +14,7 @@ class RegistroOrganizacionalService
 {
     public function __construct(private GeneradorCodigoUnico $codigos) {}
 
+    /** @param array<string, mixed> $datos */
     public function guardar(Empleado|Departamento|Cargo|Puesto $registro, array $datos): Empleado|Departamento|Cargo|Puesto
     {
         return DB::transaction(function () use ($registro, $datos) {

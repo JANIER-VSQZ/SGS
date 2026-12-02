@@ -16,6 +16,7 @@ class TelefonoContacto extends Model
         return ['es_principal' => 'boolean'];
     }
 
+    /** @return BelongsTo<ContactoEmergencia, $this> */
     public function contacto(): BelongsTo
     {
         return $this->belongsTo(ContactoEmergencia::class, 'contacto_emergencia_id');

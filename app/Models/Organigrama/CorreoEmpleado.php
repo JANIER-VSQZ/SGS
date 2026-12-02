@@ -16,6 +16,7 @@ class CorreoEmpleado extends Model
         return ['es_principal' => 'boolean'];
     }
 
+    /** @return BelongsTo<Empleado, $this> */
     public function empleado(): BelongsTo
     {
         return $this->belongsTo(Empleado::class, 'empleado_id');

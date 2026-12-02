@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Organigrama;
 
 use App\Rules\Organigrama\NombreDepartamentoValido;
+use Illuminate\Validation\Rules\Enum;
 
 class CargoRequest extends RegistroRequest
 {
+    /** @return array<string, list<string|NombreDepartamentoValido|Enum>> */
     public function rules(): array
     {
         return [

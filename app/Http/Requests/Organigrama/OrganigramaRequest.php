@@ -4,6 +4,7 @@ namespace App\Http\Requests\Organigrama;
 
 class OrganigramaRequest extends ListadoRequest
 {
+    /** @return array<string, list<string>> */
     public function rules(): array
     {
         return [

@@ -26,6 +26,7 @@ class Modulo extends Model
         ];
     }
 
+    /** @return BelongsTo<Permission, $this> */
     public function permission(): BelongsTo
     {
         return $this->belongsTo(Permission::class);

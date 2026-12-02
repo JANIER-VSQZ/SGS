@@ -13,11 +13,13 @@ class Permission extends Model
         'descripcion',
     ];
 
+    /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
     }
 
+    /** @return HasMany<Modulo, $this> */
     public function modulos(): HasMany
     {
         return $this->hasMany(Modulo::class);

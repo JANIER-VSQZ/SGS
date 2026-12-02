@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListadosEstructura
 {
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<Asignacion>
+     */
     public function asignaciones(array $filtros): Builder
     {
         $query = Asignacion::with(['empleado', 'puesto.cargo', 'puesto.departamento']);
@@ -21,6 +25,10 @@ class ListadosEstructura
         return $query->orderByDesc('fecha_inicio')->orderByDesc('id');
     }
 
+    /**
+     * @param  array<string, mixed>  $filtros
+     * @return Builder<RelacionJerarquica>
+     */
     public function relaciones(array $filtros): Builder
     {
         $query = RelacionJerarquica::with(['superior.cargo', 'superior.departamento', 'subordinado.cargo', 'subordinado.departamento']);
@@ -35,6 +43,10 @@ class ListadosEstructura
         return $query->orderByDesc('fecha_inicio')->orderByDesc('id');
     }
 
+    /**
+     * @param  Builder<Asignacion>|Builder<RelacionJerarquica>  $query
+     * @param  array<string, mixed>  $filtros
+     */
     private function vigencia(Builder $query, array $filtros): void
     {
         $fecha = $filtros['fecha'] ?? today()->toDateString();

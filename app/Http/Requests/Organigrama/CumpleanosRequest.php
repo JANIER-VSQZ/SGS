@@ -3,9 +3,11 @@
 namespace App\Http\Requests\Organigrama;
 
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\In;
 
 class CumpleanosRequest extends ListadoRequest
 {
+    /** @return array<string, list<string|In>> */
     public function rules(): array
     {
         return [

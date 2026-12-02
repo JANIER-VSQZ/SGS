@@ -17,6 +17,7 @@ class TipoVinculacion extends Model
         return ['estado' => EstadoRegistro::class];
     }
 
+    /** @return HasMany<Empleado, $this> */
     public function empleados(): HasMany
     {
         return $this->hasMany(Empleado::class, 'tipo_vinculacion_id');

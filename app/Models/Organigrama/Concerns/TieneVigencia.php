@@ -6,7 +6,6 @@ use App\Casts\Fecha;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Expression;
 
 trait TieneVigencia
 {
@@ -15,50 +14,54 @@ trait TieneVigencia
         return $this->cerrada_en?->startOfDay()->subDay() ?? $this->fecha_fin;
     }
 
+    /** @param Builder<static> $query */
     public function scopeVigentesEn(Builder $query, DateTimeInterface|string $fecha): void
     {
         $dia = (new Fecha)->set($this, 'fecha', $fecha, []);
 
-        $query->where($query->qualifyColumn('fecha_inicio'), '<=', $dia)
-            ->pendientesEn($dia);
+        $query->where($query->qualifyColumn('fecha_inicio'), '<=', $dia);
+        $this->scopePendientesEn($query, $dia);
     }
 
+    /** @param Builder<static> $query */
     public function scopeVigentes(Builder $query): void
     {
-        $query->vigentesEn(today());
+        $this->scopeVigentesEn($query, today());
     }
 
+    /** @param Builder<static> $query */
     public function scopeCoincidentesCon(Builder $query, string $inicio, ?string $fin): void
     {
         $columnaInicio = $query->qualifyColumn('fecha_inicio');
-        $columnaFin = $this->columnaFinVigencia($query);
+        $columnaFin = $query->qualifyColumn('fecha_fin');
+        $cierre = $query->qualifyColumn('cerrada_en');
 
-        $query->where($columnaInicio, '<=', $fin ?? '9999-12-31')
-            ->pendientesEn($inicio)
-            ->where(fn (Builder $periodo) => $periodo->whereNull($columnaFin)->orWhereColumn($columnaFin, '>=', $columnaInicio));
+        $query->where($columnaInicio, '<=', $fin ?? '9999-12-31');
+        $this->scopePendientesEn($query, $inicio);
+
+        $query->where(fn (Builder $periodo) => $periodo->whereNull($columnaFin)
+            ->orWhereColumn($columnaFin, '>', $columnaInicio)
+            ->orWhere(fn (Builder $sinCierre) => $sinCierre->whereNull($cierre)->whereColumn($columnaFin, $columnaInicio)));
     }
 
+    /** @param Builder<static> $query */
     public function scopePendientesEn(Builder $query, string $fecha): void
     {
-        $fin = $this->columnaFinVigencia($query);
-        $query->where(fn (Builder $periodo) => $periodo->whereNull($fin)->orWhere($fin, '>=', $fecha));
+        $fin = $query->qualifyColumn('fecha_fin');
+        $cierre = $query->qualifyColumn('cerrada_en');
+
+        $query->where(fn (Builder $periodo) => $periodo->whereNull($fin)
+            ->orWhere($fin, '>', $fecha)
+            ->orWhere(fn (Builder $sinCierre) => $sinCierre->whereNull($cierre)->where($fin, $fecha)));
     }
 
+    /** @param Builder<static> $query */
     public function scopeFinalizadasEn(Builder $query, string $fecha): void
     {
-        $query->where($this->columnaFinVigencia($query), '<', $fecha);
-    }
+        $fin = $query->qualifyColumn('fecha_fin');
+        $cierre = $query->qualifyColumn('cerrada_en');
 
-    protected function columnaFinVigencia(Builder $query): Expression
-    {
-        $grammar = $query->getQuery()->getGrammar();
-        $fin = $grammar->wrap($query->qualifyColumn('fecha_fin'));
-        $cierre = $grammar->wrap($query->qualifyColumn('cerrada_en'));
-        $restarDia = match ($query->getQuery()->getConnection()->getDriverName()) {
-            'mysql' => "DATE_SUB({$fin}, INTERVAL 1 DAY)",
-            default => "date({$fin}, '-1 day')",
-        };
-
-        return new Expression("CASE WHEN {$cierre} IS NULL THEN {$fin} ELSE {$restarDia} END");
+        $query->where(fn (Builder $periodo) => $periodo->where($fin, '<', $fecha)
+            ->orWhere(fn (Builder $cerrado) => $cerrado->whereNotNull($cierre)->where($fin, $fecha)));
     }
 }

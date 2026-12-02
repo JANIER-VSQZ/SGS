@@ -59,7 +59,11 @@ class EmpleadoController extends Controller
         ]);
     }
 
-    /** @return Collection<int, Empleado> */
+    /**
+     * @param  'relacionesComoSuperior'|'relacionesComoSubordinado'  $relacion
+     * @param  'puesto_superior_id'|'puesto_subordinado_id'  $columnaPuesto
+     * @return Collection<int, Empleado>
+     */
     private function personalRelacionado(Empleado $empleado, string $relacion, string $columnaPuesto): Collection
     {
         $puestos = $empleado->asignacionesVigentes->pluck('puesto_id')->unique();
@@ -69,7 +73,7 @@ class EmpleadoController extends Controller
 
         return Empleado::query()->whereKeyNot($empleado->getKey())
             ->whereHas("asignacionesVigentes.puesto.{$relacion}", fn (Builder $query) => $query
-                ->vigentes()->whereIn($columnaPuesto, $puestos))
+                ->scopes('vigentes')->whereIn($columnaPuesto, $puestos))
             ->orderBy('nombres')->orderBy('apellidos')->orderBy('id')
             ->get(['id', 'nombres', 'apellidos']);
     }

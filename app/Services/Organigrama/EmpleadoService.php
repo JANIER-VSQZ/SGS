@@ -15,6 +15,7 @@ class EmpleadoService
 {
     public function __construct(private RegistroOrganizacionalService $registros) {}
 
+    /** @param array<string, mixed> $datos */
     public function guardar(Empleado $empleado, array $datos, ?UploadedFile $foto = null, bool $eliminarFoto = false): Empleado
     {
         $correos = $datos['correos'] ?? [];
@@ -86,6 +87,7 @@ class EmpleadoService
         return $empleado;
     }
 
+    /** @param array<array-key, array{id?: int|string, telefonos?: array<array-key, array{numero: string, es_principal?: bool|int|string}>, ...}> $contactos */
     private function guardarContactos(Empleado $empleado, array $contactos): void
     {
         $actuales = $empleado->contactosEmergencia()->get()->keyBy('id');
@@ -102,10 +104,9 @@ class EmpleadoService
         // Compactar las prioridades en orden ascendente evita colisiones con el índice único.
         $ordenados = $actuales->keys()->intersect($porEditar->keys())
             ->map(fn ($id) => $porEditar->get($id))
-            ->concat($enviados->reject(fn ($contacto) => isset($contacto['id'])))
-            ->values();
+            ->concat($enviados->reject(fn ($contacto) => isset($contacto['id'])));
 
-        foreach ($ordenados as $indice => $datos) {
+        foreach (array_values($ordenados->all()) as $indice => $datos) {
             $contacto = $actuales->get($datos['id'] ?? 0) ?? $empleado->contactosEmergencia()->make();
             $contacto->fill(Arr::except($datos, ['id', 'telefonos', 'departamento_geografico_id']));
             $contacto->prioridad = $indice + 1;

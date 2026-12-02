@@ -62,6 +62,7 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class);
@@ -87,6 +88,7 @@ class User extends Authenticatable
             ->exists();
     }
 
+    /** @return BelongsTo<Empleado, $this> */
     public function empleado(): BelongsTo
     {
         return $this->belongsTo(Empleado::class);

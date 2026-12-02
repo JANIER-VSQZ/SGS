@@ -11,6 +11,7 @@ use ZipArchive;
 
 class RespaldoSqliteService
 {
+    /** @return array{archivo: string, manifiesto: array<string, mixed>} */
     public function crear(?string $destino = null): array
     {
         $origen = $this->baseActual();
@@ -80,6 +81,7 @@ class RespaldoSqliteService
         return ['archivo' => $archivo, 'manifiesto' => $manifest];
     }
 
+    /** @return array<string, mixed> */
     public function verificar(string $archivo): array
     {
         $this->extensiones();
@@ -87,6 +89,7 @@ class RespaldoSqliteService
         return ArchivoRespaldo::abrir($archivo)->manifiesto;
     }
 
+    /** @return array{seguridad: string, manifiesto: array<string, mixed>} */
     public function restaurar(string $archivo): array
     {
         if (! app()->isDownForMaintenance()) {
@@ -140,7 +143,12 @@ class RespaldoSqliteService
             throw new RuntimeException('No se puede respaldar o restaurar dentro de otra transacción.');
         }
 
-        return realpath($db->getDatabaseName());
+        $ruta = realpath($db->getDatabaseName());
+        if ($ruta === false) {
+            throw new RuntimeException('No se pudo resolver la ruta de la base SQLite.');
+        }
+
+        return $ruta;
     }
 
     private function extensiones(): void
@@ -162,7 +170,7 @@ class RespaldoSqliteService
             return null;
         }
         $real = realpath($path);
-        if (! is_file($path) || is_link($path) || $real === false || $raiz === false || ! str_starts_with($real, $raiz.DIRECTORY_SEPARATOR)) {
+        if (! is_file($path) || $real === false || $raiz === false || ! str_starts_with($real, $raiz.DIRECTORY_SEPARATOR)) {
             throw new RuntimeException('Una fotografía no pertenece al almacenamiento privado local.');
         }
 

@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Actions\fortify\CreateNewUser;
+use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;

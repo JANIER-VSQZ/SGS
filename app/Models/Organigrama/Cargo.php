@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property EstadoRegistro $estado
+ */
 #[Fillable(['nombre', 'descripcion', 'estado'])]
 #[UseFactory(CargoFactory::class)]
 class Cargo extends Model
@@ -27,6 +30,7 @@ class Cargo extends Model
         return ['estado' => EstadoRegistro::class];
     }
 
+    /** @return HasMany<Puesto, $this> */
     public function puestos(): HasMany
     {
         return $this->hasMany(Puesto::class, 'cargo_id');

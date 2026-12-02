@@ -20,7 +20,7 @@ class VigenciaService
                 throw ValidationException::withMessages(['fecha_fin' => 'La finalización no puede extender un período ya cerrado. Utilice editar para corregir sus fechas.']);
             }
 
-            $momento = now();
+            $momento = now()->toImmutable();
             if ($fecha === $momento->toDateString()) {
                 $registro->cerrada_en ??= $momento;
             } elseif ($registro->fecha_fin?->toDateString() !== $fecha) {

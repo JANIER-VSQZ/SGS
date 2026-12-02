@@ -10,8 +10,10 @@ final class ArchivoRespaldo
 {
     public readonly string $temporal;
 
+    /** @var array<string, mixed> */
     public array $manifiesto = [];
 
+    /** @var array<string, string> */
     public array $archivos = [];
 
     public function __construct()
@@ -20,7 +22,12 @@ final class ArchivoRespaldo
         if (! is_dir($raiz) && ! mkdir($raiz, 0700, true) && ! is_dir($raiz)) {
             throw new RuntimeException('No se pudo crear la carpeta temporal de respaldo.');
         }
-        $this->temporal = realpath($raiz).DIRECTORY_SEPARATOR.bin2hex(random_bytes(12));
+        $directorio = realpath($raiz);
+        if ($directorio === false) {
+            throw new RuntimeException('No se pudo resolver la carpeta temporal de respaldo.');
+        }
+
+        $this->temporal = $directorio.DIRECTORY_SEPARATOR.bin2hex(random_bytes(12));
         if (! mkdir($this->temporal, 0700)) {
             throw new RuntimeException('No se pudo preparar el respaldo temporal.');
         }
@@ -47,7 +54,12 @@ final class ArchivoRespaldo
             if (! $stat || $stat['size'] > 4 * 1024 * 1024) {
                 throw new RuntimeException('El manifiesto del respaldo falta o tiene un tamaño inválido.');
             }
-            $manifest = json_decode($zip->getFromName('manifest.json'), true, 64, JSON_THROW_ON_ERROR);
+            $contenido = $zip->getFromName('manifest.json');
+            if ($contenido === false) {
+                throw new RuntimeException('No se pudo leer el manifiesto del respaldo.');
+            }
+
+            $manifest = json_decode($contenido, true, 64, JSON_THROW_ON_ERROR);
             if (($manifest['formato'] ?? null) !== 'organigrama-respaldo' || ($manifest['version'] ?? null) !== 1
                 || ! is_array($manifest['archivos'] ?? null) || ! isset($manifest['archivos']['database.sqlite'])
                 || ! is_array($manifest['fotografias_faltantes'] ?? null)) {
@@ -56,7 +68,7 @@ final class ArchivoRespaldo
             $nombres = [];
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $nombre = $zip->getNameIndex($i);
-                if (isset($nombres[$nombre]) || ($nombre !== 'manifest.json' && ! isset($manifest['archivos'][$nombre]))) {
+                if ($nombre === false || isset($nombres[$nombre]) || ($nombre !== 'manifest.json' && ! isset($manifest['archivos'][$nombre]))) {
                     throw new RuntimeException('El ZIP contiene archivos duplicados o ajenos al manifiesto.');
                 }
                 $nombres[$nombre] = true;
@@ -116,7 +128,7 @@ final class ArchivoRespaldo
 
     public function __destruct()
     {
-        if (! isset($this->temporal) || ! is_dir($this->temporal)) {
+        if (! is_dir($this->temporal)) {
             return;
         }
         // Only this newly created flat directory is removed, never an archive

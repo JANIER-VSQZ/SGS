@@ -11,6 +11,7 @@ class DepartamentoGeografico extends Model
 
     protected $fillable = ['nombre'];
 
+    /** @return HasMany<Municipio, $this> */
     public function municipios(): HasMany
     {
         return $this->hasMany(Municipio::class, 'departamento_id');

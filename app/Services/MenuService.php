@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 class MenuService
 {
+    /** @return list<array{nombre: string, grupo: string, icono: string|null, url: string}> */
     public function obtenerModulos(User $user): array
     {
         if (! $user->is_active) {
@@ -20,7 +21,7 @@ class MenuService
             ->get()
             ->flatMap->permissions;
 
-        return Modulo::query()
+        return array_values(Modulo::query()
             ->where('activo', true)
             ->where(fn (Builder $query) => $query
                 ->whereIn('permission_id', $permisos->pluck('id')->unique())
@@ -36,7 +37,6 @@ class MenuService
                 'icono' => $modulo->icono,
                 'url' => route($modulo->ruta),
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 }

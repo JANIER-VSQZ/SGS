@@ -34,11 +34,8 @@ return new class extends Migration
 
     private function recrearTriggers(bool $conCierreInmediato): void
     {
-        $fin = fn (string $alias): string => $conCierreInmediato
-            ? "COALESCE(CASE WHEN {$alias}.cerrada_en IS NULL THEN {$alias}.fecha_fin ELSE date({$alias}.fecha_fin, '-1 day') END, '9999-12-31')"
-            : "COALESCE({$alias}.fecha_fin, '9999-12-31')";
-        $finNuevo = $fin('NEW');
-        $finExistente = $fin('existente');
+        $finNuevo = $this->finVigencia('NEW', $conCierreInmediato);
+        $finExistente = $this->finVigencia('existente', $conCierreInmediato);
         $coinciden = "existente.fecha_inicio <= {$finNuevo} AND NEW.fecha_inicio <= {$finExistente}";
 
         if ($conCierreInmediato) {
@@ -88,6 +85,21 @@ return new class extends Migration
         }
     }
 
+    /**
+     * @param  'NEW'|'existente'  $alias
+     * @return literal-string
+     */
+    private function finVigencia(string $alias, bool $conCierreInmediato): string
+    {
+        return $conCierreInmediato
+            ? "COALESCE(CASE WHEN {$alias}.cerrada_en IS NULL THEN {$alias}.fecha_fin ELSE date({$alias}.fecha_fin, '-1 day') END, '9999-12-31')"
+            : "COALESCE({$alias}.fecha_fin, '9999-12-31')";
+    }
+
+    /**
+     * @param  'fecha_inicio'|'fecha_fin'  $columna
+     * @return literal-string
+     */
     private function fechaInvalida(string $columna): string
     {
         return "(length(NEW.{$columna}) <> 10

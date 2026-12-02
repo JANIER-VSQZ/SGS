@@ -9,10 +9,16 @@ use App\Models\Organigrama\RelacionJerarquica;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * @phpstan-type RelacionVisible array{puesto_id: int, codigo: string, cargo: string, departamento: string, tipo: string, empleado: string|null, nivel: int, visible: bool, url?: string, fecha_inicio: string, fecha_fin: string|null}
+ * @phpstan-type Nodo array{id: string, puesto_id: int, codigo: string, nivel: int, padre_referencia_id: int|null, cargo: string, departamento: string, departamento_id: int, descripcion: string|null, estado_actual: string, empleado_id: int|null, empleado: string|null, empleado_estado_actual: string|null, url?: string, empleado_url?: string|null, fotografia_url: string|null, vacante: bool, asignacion: array{fecha_inicio: string, fecha_fin: string|null, principal: bool}|null, superiores: list<RelacionVisible>, subordinados: list<RelacionVisible>}
+ * @phpstan-type Conexion array{id: string, source: string, target: string, tipo: string, etiqueta: string, fecha_inicio: string, fecha_fin: string|null}
+ */
 class GeneradorOrganigramaService
 {
     public function __construct(private ConsultaEstructuraService $consulta) {}
 
+    /** @return array{fecha: string, nivel: int|null, niveles_disponibles: list<int>, departamento: array{id: int, nombre: string}|null, nodos: list<Nodo>, conexiones: list<Conexion>, resumen: array<string, int>} */
     public function generar(string $fecha, ?int $departamentoId = null, ?int $nivel = null, ?int $puestoEnfocadoId = null, bool $publico = false): array
     {
         $estructura = $this->consulta->consultar($fecha, $departamentoId, $puestoEnfocadoId);
@@ -20,7 +26,7 @@ class GeneradorOrganigramaService
         $todos = $estructura['todos'];
         $relaciones = $estructura['relaciones'];
         [$niveles, $padres] = $this->jerarquia($todos, $relaciones);
-        $nivelesDisponibles = $puestos->map(fn (Puesto $puesto) => $niveles[$puesto->id])->unique()->sort()->values()->all();
+        $nivelesDisponibles = array_values($puestos->map(fn (Puesto $puesto) => $niveles[$puesto->id])->unique()->sort()->all());
         if ($nivel !== null) {
             $puestos = $puestos->filter(fn (Puesto $puesto) => $niveles[$puesto->id] <= $nivel);
         }
@@ -44,7 +50,7 @@ class GeneradorOrganigramaService
             ];
         };
 
-        $nodos = $puestos->map(function (Puesto $puesto) use (&$fotos, $porSuperior, $porSubordinado, $describir, $niveles, $padres, $publico): array {
+        $nodos = array_values($puestos->map(function (Puesto $puesto) use (&$fotos, $porSuperior, $porSubordinado, $describir, $niveles, $padres, $publico): array {
             $asignacion = $puesto->asignaciones->first();
             $empleado = $asignacion?->empleado;
             if ($empleado && ! array_key_exists($empleado->id, $fotos)) {
@@ -68,17 +74,17 @@ class GeneradorOrganigramaService
                     'fecha_inicio' => $asignacion->fecha_inicio->toDateString(),
                     'fecha_fin' => $asignacion->fecha_fin?->toDateString(), 'principal' => $asignacion->es_principal,
                 ] : null,
-                'superiores' => ($porSubordinado[$puesto->id] ?? collect())->map(fn ($r) => $describir($r, 'puesto_superior_id'))->values()->all(),
-                'subordinados' => ($porSuperior[$puesto->id] ?? collect())->map(fn ($r) => $describir($r, 'puesto_subordinado_id'))->values()->all(),
+                'superiores' => array_values(($porSubordinado[$puesto->id] ?? collect())->map(fn ($r) => $describir($r, 'puesto_superior_id'))->all()),
+                'subordinados' => array_values(($porSuperior[$puesto->id] ?? collect())->map(fn ($r) => $describir($r, 'puesto_subordinado_id'))->all()),
             ];
-        })->values()->all();
+        })->all());
 
-        $conexiones = $internas->map(fn (RelacionJerarquica $r) => [
+        $conexiones = array_values($internas->map(fn (RelacionJerarquica $r) => [
             'id' => 'relacion-'.$r->id, 'source' => 'puesto-'.$r->puesto_superior_id,
             'target' => 'puesto-'.$r->puesto_subordinado_id, 'tipo' => $r->tipo->value,
             'etiqueta' => $r->tipo->etiqueta(), 'fecha_inicio' => $r->fecha_inicio->toDateString(),
             'fecha_fin' => $r->fecha_fin?->toDateString(),
-        ])->values()->all();
+        ])->all());
 
         $ocupados = count(array_filter($nodos, fn (array $nodo) => ! $nodo['vacante']));
 
@@ -95,6 +101,11 @@ class GeneradorOrganigramaService
         ];
     }
 
+    /**
+     * @param  Collection<int, Puesto>  $puestos
+     * @param  Collection<int, RelacionJerarquica>  $relaciones
+     * @return array{array<int, int>, array<int, int>}
+     */
     private function jerarquia(Collection $puestos, Collection $relaciones): array
     {
         $porSubordinado = $relaciones->groupBy('puesto_subordinado_id');

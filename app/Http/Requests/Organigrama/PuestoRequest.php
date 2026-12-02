@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Organigrama;
 
+use Illuminate\Validation\Rules\Enum;
+
 class PuestoRequest extends RegistroRequest
 {
+    /** @return array<string, list<string|Enum>> */
     public function rules(): array
     {
         return [

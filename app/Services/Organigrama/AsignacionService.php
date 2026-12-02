@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class AsignacionService
 {
+    /** @param array<string, mixed> $datos */
     public function guardar(Asignacion $asignacion, array $datos): Asignacion
     {
         return DB::transaction(function () use ($asignacion, $datos) {
@@ -36,8 +37,8 @@ class AsignacionService
             $validos['fecha_fin'] = $periodo->fin;
             $cierre = $asignacion->fecha_fin?->toDateString() === $periodo->fin ? $asignacion->cerrada_en : null;
             $finVigente = $cierre?->subDay()->toDateString() ?? $periodo->fin;
-            $empleado = Empleado::findOrFail($validos['empleado_id']);
-            $puesto = Puesto::with(['cargo', 'departamento'])->findOrFail($validos['puesto_id']);
+            $empleado = Empleado::findOrFail((int) $validos['empleado_id']);
+            $puesto = Puesto::with(['cargo', 'departamento'])->findOrFail((int) $validos['puesto_id']);
 
             if ($finVigente === null || $finVigente >= today()->toDateString()) {
                 if ($empleado->estado !== EstadoRegistro::Activo) {

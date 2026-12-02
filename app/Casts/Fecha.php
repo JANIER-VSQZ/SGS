@@ -8,7 +8,7 @@ use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
-/** @implements CastsAttributes<CarbonImmutable|null, DateTimeInterface|string|null> */
+/** @implements CastsAttributes<CarbonImmutable|null, mixed> */
 class Fecha implements CastsAttributes
 {
     public bool $withoutObjectCaching = true;

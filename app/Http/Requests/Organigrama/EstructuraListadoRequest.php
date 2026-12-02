@@ -4,9 +4,12 @@ namespace App\Http\Requests\Organigrama;
 
 use App\Enums\TipoRelacion;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rules\In;
 
 class EstructuraListadoRequest extends ListadoRequest
 {
+    /** @return array<string, list<string|Enum|In>> */
     public function rules(): array
     {
         return [

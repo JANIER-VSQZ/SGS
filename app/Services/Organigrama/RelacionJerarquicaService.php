@@ -17,6 +17,7 @@ class RelacionJerarquicaService
 {
     public function __construct(private ValidadorCiclos $ciclos) {}
 
+    /** @param array<string, mixed> $datos */
     public function guardar(RelacionJerarquica $relacion, array $datos): RelacionJerarquica
     {
         // IMMEDIATE SQLite transactions serialize validation and writes, including
@@ -55,7 +56,7 @@ class RelacionJerarquicaService
 
             if ($finVigente === null || $finVigente >= today()->toDateString()) {
                 foreach (['puesto_superior_id', 'puesto_subordinado_id'] as $campo) {
-                    $puesto = Puesto::with(['cargo', 'departamento'])->findOrFail($validos[$campo]);
+                    $puesto = Puesto::with(['cargo', 'departamento'])->findOrFail((int) $validos[$campo]);
                     if ($puesto->estado !== EstadoRegistro::Activo || $puesto->cargo->estado !== EstadoRegistro::Activo || $puesto->departamento->estado !== EstadoRegistro::Activo) {
                         throw ValidationException::withMessages([$campo => 'Las relaciones vigentes o futuras requieren puestos, cargos y departamentos activos.']);
                     }

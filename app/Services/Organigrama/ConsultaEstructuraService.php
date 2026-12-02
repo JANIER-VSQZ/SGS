@@ -7,11 +7,13 @@ use App\Models\Organigrama\Puesto;
 use App\Models\Organigrama\RelacionJerarquica;
 use App\Support\PeriodoVigencia;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class ConsultaEstructuraService
 {
+    /** @return array{fecha: string, departamento: Departamento|null, puestos: Collection<int, Puesto>, todos: Collection<int, Puesto>, relaciones: Collection<int, RelacionJerarquica>} */
     public function consultar(string $fecha, ?int $departamentoId = null, ?int $puestoEnfocadoId = null): array
     {
         new PeriodoVigencia($fecha, $fecha);

@@ -6,6 +6,7 @@ use App\Enums\TipoRelacion;
 use App\Support\PeriodoVigencia;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 
 class RelacionJerarquicaRequest extends FormRequest
 {
@@ -14,6 +15,7 @@ class RelacionJerarquicaRequest extends FormRequest
         return true;
     }
 
+    /** @return array<string, list<string|Enum>> */
     public function rules(): array
     {
         return [

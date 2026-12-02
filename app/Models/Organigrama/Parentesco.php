@@ -15,6 +15,7 @@ class Parentesco extends Model
         return ['estado' => EstadoRegistro::class];
     }
 
+    /** @return HasMany<ContactoEmergencia, $this> */
     public function contactosEmergencia(): HasMany
     {
         return $this->hasMany(ContactoEmergencia::class);

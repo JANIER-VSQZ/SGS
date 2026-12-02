@@ -19,6 +19,7 @@ enum EstadoPublicacion: string
         };
     }
 
+    /** @return list<array{value: string, etiqueta: string}> */
     public static function opciones(): array
     {
         return array_map(

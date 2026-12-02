@@ -12,16 +12,19 @@ use Illuminate\Support\Str;
 
 class OpcionesAdministrativas
 {
+    /** @return Collection<int, string> */
     public function departamentos(bool $soloActivos = false, ?int $incluir = null): Collection
     {
         return $this->catalogo(Departamento::query(), $soloActivos, $incluir);
     }
 
+    /** @return Collection<int, string> */
     public function cargos(bool $soloActivos = false, ?int $incluir = null): Collection
     {
         return $this->catalogo(Cargo::query(), $soloActivos, $incluir);
     }
 
+    /** @return Collection<int, non-falsy-string> */
     public function puestos(bool $soloVacantes = false): Collection
     {
         return Puesto::with(['cargo', 'departamento', 'asignacionVigente.empleado'])
@@ -35,6 +38,7 @@ class OpcionesAdministrativas
             });
     }
 
+    /** @return Collection<int, string> */
     public function empleados(): Collection
     {
         return Empleado::orderBy('id')->get()
@@ -47,6 +51,10 @@ class OpcionesAdministrativas
             ->mapWithKeys(fn (Empleado $empleado) => [$empleado->id => $empleado->nombre_completo.($empleado->estado->value === 'inactivo' ? ' (inactivo)' : '')]);
     }
 
+    /**
+     * @param  Builder<Cargo>|Builder<Departamento>  $query
+     * @return Collection<int, string>
+     */
     private function catalogo(Builder $query, bool $soloActivos, ?int $incluir): Collection
     {
         if ($soloActivos) {
