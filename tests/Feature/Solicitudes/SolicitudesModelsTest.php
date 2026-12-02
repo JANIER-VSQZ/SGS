@@ -36,6 +36,7 @@ test('el vencimiento requiere un trabajo aceptado con entrega acordada pasada y 
         'pendiente' => ['pendiente', 'sin_iniciar', '2026-11-30 08:00:00'],
         'requiere-cambios' => ['requiere_cambios', 'sin_iniciar', '2026-11-30 08:00:00'],
         'rechazado' => ['rechazada', 'sin_iniciar', '2026-11-30 08:00:00'],
+        'retirado' => ['retirada', 'sin_iniciar', '2026-11-30 08:00:00'],
         'terminado' => ['aceptada', 'terminado', '2026-11-30 08:00:00'],
         'cancelado' => ['aceptada', 'cancelado', '2026-11-30 08:00:00'],
         'sin-acuerdo' => ['aceptada', 'en_curso', null],

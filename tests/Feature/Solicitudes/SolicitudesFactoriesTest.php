@@ -38,10 +38,19 @@ use App\Models\Solicitudes\Trabajos\PersonaTestimonio;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\Solicitudes\Trabajos\VoceriaInstitucional;
 use App\Models\User;
-use Database\Seeders\Solicitudes\SolicitudesSeeder;
+use Database\Seeders\Solicitudes\DimensionProductoSeeder;
+use Database\Seeders\Solicitudes\ModalidadCoberturaSeeder;
+use Database\Seeders\Solicitudes\PlataformaSeeder;
+use Database\Seeders\Solicitudes\PrioridadSeeder;
+use Database\Seeders\Solicitudes\TipoCoberturaSeeder;
+use Database\Seeders\Solicitudes\TipoProductoSeeder;
+use Database\Seeders\Solicitudes\TipoServicioSeeder;
+use Database\Seeders\Solicitudes\TipoServicioUsoArchivoSeeder;
+use Database\Seeders\Solicitudes\UsoArchivoSeeder;
+use Illuminate\Support\Carbon;
 
 test('construye una solicitud con los tres tipos de trabajo y sus detalles', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, ModalidadCoberturaSeeder::class, TipoCoberturaSeeder::class, TipoProductoSeeder::class, DimensionProductoSeeder::class]);
     $creador = User::factory()->create();
     $solicitante = User::factory()->create();
     $tipoCobertura = TipoCobertura::query()->where('nombre', 'Fotográfica')->firstOrFail();
@@ -89,7 +98,7 @@ test('construye una solicitud con los tres tipos de trabajo y sus detalles', fun
 });
 
 test('compone una planificación con efeméride, responsable y entregables pendientes', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
     $proyecto = Proyecto::factory()->inactivo()->create();
     $efemeride = Efemeride::factory()->noRecurrente()->for($proyecto, 'proyecto')->create(['fecha' => '2027-03-15']);
     $responsable = User::factory()->create();
@@ -120,7 +129,7 @@ test('compone una planificación con efeméride, responsable y entregables pendi
 });
 
 test('compone un video terminado con archivo final y publicación registrada', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, PlataformaSeeder::class, UsoArchivoSeeder::class, TipoServicioUsoArchivoSeeder::class]);
     $autor = User::factory()->create();
 
     $trabajo = TrabajoComunicacional::factory()->recycle($autor)->deVideo()->terminado()
@@ -146,7 +155,7 @@ test('compone un video terminado con archivo final y publicación registrada', f
 });
 
 test('relaciona varios productos gráficos con entregables, impresión y versiones lineales', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, TipoProductoSeeder::class, DimensionProductoSeeder::class, UsoArchivoSeeder::class, TipoServicioUsoArchivoSeeder::class]);
     $trabajo = TrabajoComunicacional::factory()->deProductoGrafico()
         ->has(DetalleProductoGrafico::factory()->digital(), 'detallesGraficos')
         ->has(DetalleProductoGrafico::factory()->impreso(), 'detallesGraficos')
@@ -157,6 +166,7 @@ test('relaciona varios productos gráficos con entregables, impresión y version
 
     $editable = EntregableArchivo::factory()->for($entregable, 'entregable')->create();
     $revision = EntregableArchivo::factory()->siguienteDe($editable)->create();
+    $tercera = EntregableArchivo::factory()->siguienteDe($revision)->create()->refresh();
     $archivoImpresion = EntregableArchivo::factory()->for($entregable, 'entregable')->for($usoImpresion, 'usoArchivo')->create();
 
     expect($trabajo->detallesGraficos()->count())->toBe(2);
@@ -169,12 +179,22 @@ test('relaciona varios productos gráficos con entregables, impresión y version
     expect($revision->entregable_id)->toBe($editable->entregable_id);
     expect($revision->version_anterior_id)->toBe($editable->id);
     expect($revision->archivo()->sole()->extension)->toBe('psd');
+    expect($tercera->version)->toBe(3);
+    expect($tercera->entregable->is($entregable))->toBeTrue();
+    expect($tercera->usoArchivo->is($editable->usoArchivo))->toBeTrue();
+    expect($tercera->versionAnterior->is($revision))->toBeTrue();
+    expect($editable->versionSiguiente->is($revision))->toBeTrue();
+    expect($revision->versionSiguiente->is($tercera))->toBeTrue();
+    expect($tercera->versionSiguiente)->toBeNull();
+    expect($tercera->archivo->extension)->toBe('psd');
+    expect($tercera->archivo->is($revision->archivo))->toBeFalse();
     expect($archivoImpresion->archivo()->sole()->mime_type)->toBe('application/pdf');
     expect(fn () => EntregableArchivo::factory()->siguienteDe($editable))->toThrow(InvalidArgumentException::class, 'última de la cadena');
 });
 
 test('genera estados de aprobación coherentes y deriva las fechas del envío', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00'));
     $creador = User::factory()->create();
     $iniciativa = IniciativaComunicacional::factory()->recycle($creador)
         ->conSolicitud(Solicitud::factory()->state(['fecha_envio' => now()->subDays(2)]))
@@ -221,7 +241,7 @@ test('reutiliza relaciones explícitas y avisa cuando falta un catálogo', funct
 });
 
 test('protege las asignaciones activas al reutilizar un trabajo y un usuario', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
     $trabajo = TrabajoComunicacional::factory()->create();
     $usuario = User::factory()->create();
     $asignaciones = AsignacionTrabajo::factory()->for($trabajo, 'trabajo')->for($usuario, 'usuario');
@@ -239,7 +259,7 @@ test('protege las asignaciones activas al reutilizar un trabajo y un usuario', f
 });
 
 test('alinea los comentarios y el historial con el entregable sin modificar el trabajo', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
     $entregable = EntregableTrabajo::factory()->terminado()->paraPublicacionEImpresion()->create();
     $trabajo = $entregable->trabajo()->sole();
 
@@ -256,7 +276,7 @@ test('alinea los comentarios y el historial con el entregable sin modificar el t
 });
 
 test('crea archivos de metadatos y reutiliza el mismo archivo entre asociaciones', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, UsoArchivoSeeder::class]);
     $archivo = Archivo::factory()->video()->externo()->create();
     $trabajo = TrabajoComunicacional::factory()->deVideo()->create();
     $usoVideo = UsoArchivo::query()->where('codigo', 'video_original')->firstOrFail();
@@ -292,7 +312,8 @@ test('prepara catálogos administrables sin requerir los seeders', function () {
 });
 
 test('la programación limpia los datos de publicación y una publicación final genera un entregable terminado', function () {
-    $this->seed(SolicitudesSeeder::class);
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, PlataformaSeeder::class]);
+    $this->travelTo(Carbon::parse('2026-12-01 10:00:00'));
 
     $programada = Publicacion::factory()->publicada()->programada()->create();
     $publicada = Publicacion::factory()->publicada()->create();

@@ -17,7 +17,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             $table->foreignId('role_id')
-                ->constrained('permissions')
+                ->constrained('roles')
                 ->cascadeOnDelete();
 
             $table->primary(['permission_id', 'role_id']);

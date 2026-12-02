@@ -31,7 +31,21 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
         'users' => 0,
         'trabajos_comunicacionales' => 0,
     ]);
-    $this->assertDatabaseHas(Prioridad::class, ['codigo' => 'normal', 'nivel' => 2, 'activo' => true]);
+    expect(Prioridad::query()->orderBy('nivel')->pluck('nivel', 'codigo')->all())->toBe([
+        'baja' => 1, 'normal' => 2, 'alta' => 3, 'urgente' => 4,
+    ]);
+    expect(Prioridad::activos()->count())->toBe(4);
+    $this->assertEqualsCanonicalizing(
+        CodigoTipoServicio::cases(),
+        TipoServicio::activos()->pluck('codigo')->all(),
+    );
+    expect(UsoArchivo::activos()->orderBy('codigo')->pluck('codigo')->all())->toBe([
+        'agenda', 'archivo_editable', 'archivo_impresion', 'audio', 'autorizacion', 'borrador',
+        'contenido_textual', 'contexto', 'evidencia_publicacion', 'fotografias_editadas',
+        'fotografias_originales', 'fotografias_referencia', 'guion', 'guion_tecnico',
+        'informe_cobertura', 'logotipo', 'manual_marca', 'musica', 'otro', 'producto_final',
+        'referencia_visual', 'storyboard', 'terminos_referencia', 'video_final', 'video_original',
+    ]);
     $this->assertDatabaseHas(DimensionProducto::class, [
         ['nombre' => 'Hoja carta', 'ancho' => '8.50', 'alto' => '11.00', 'unidad_medida' => UnidadMedida::PULGADAS],
         ['nombre' => 'Full HD horizontal', 'ancho' => 1920, 'alto' => 1080, 'unidad_medida' => UnidadMedida::PIXELES],
@@ -40,6 +54,8 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
 
     $requisitos = TipoServicioUsoArchivo::query()->with(['tipoServicio', 'usoArchivo'])->get();
     expect($requisitos->pluck('cantidad_minima')->unique()->all())->toBe([0]);
+    expect($requisitos->every(fn (TipoServicioUsoArchivo $requisito) => $requisito->cantidad_maxima === null
+        || $requisito->cantidad_maxima >= $requisito->cantidad_minima))->toBeTrue();
 
     $cobertura = $requisitos->firstWhere('usoArchivo.codigo', 'contexto');
     expect($cobertura->tipoServicio->codigo)->toBe(CodigoTipoServicio::COBERTURA);
