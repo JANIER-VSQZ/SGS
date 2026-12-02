@@ -8,4 +8,6 @@ enum CodigoEstadoAprobacion: string
     case ACEPTADA = "aceptada";
     case RECHAZADA = "rechazada";
     case REQUIERE_CAMBIOS = "requiere_cambios";
+    case RETIRADA = "retirada";
+    case EN_REVISION = "en_revision";
 }

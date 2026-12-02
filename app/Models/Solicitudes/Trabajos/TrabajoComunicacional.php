@@ -6,8 +6,6 @@ use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
 use App\Enums\Solicitudes\CodigoTipoServicio;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
-use App\Models\Solicitudes\Catalogos\EstadoAprobacion;
-use App\Models\Solicitudes\Catalogos\EstadoEjecucion;
 use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
@@ -25,7 +23,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** @property CarbonInterface|null $fecha_entrega_acordada */
+/**
+ * @property CodigoEstadoAprobacion|null $estado_aprobacion
+ * @property CodigoEstadoEjecucion|null $estado_ejecucion
+ * @property CarbonInterface|null $fecha_entrega_acordada
+ */
 #[Fillable([
     'tipo_servicio_id',
     'prioridad_id',
@@ -44,6 +46,8 @@ class TrabajoComunicacional extends Model
     protected function casts(): array
     {
         return [
+            'estado_aprobacion' => CodigoEstadoAprobacion::class,
+            'estado_ejecucion' => CodigoEstadoEjecucion::class,
             'fecha_entrega_solicitada' => 'datetime',
             'fecha_entrega_acordada' => 'datetime',
             'fecha_inicio_programada' => 'datetime',
@@ -70,18 +74,6 @@ class TrabajoComunicacional extends Model
     public function prioridad(): BelongsTo
     {
         return $this->belongsTo(Prioridad::class, 'prioridad_id');
-    }
-
-    /** @return BelongsTo<EstadoAprobacion, $this> */
-    public function estadoAprobacion(): BelongsTo
-    {
-        return $this->belongsTo(EstadoAprobacion::class, 'estado_aprobacion_id');
-    }
-
-    /** @return BelongsTo<EstadoEjecucion, $this> */
-    public function estadoEjecucion(): BelongsTo
-    {
-        return $this->belongsTo(EstadoEjecucion::class, 'estado_ejecucion_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -159,37 +151,37 @@ class TrabajoComunicacional extends Model
     /** @param Builder<static> $query */
     public function scopePendientesDeAprobacion(Builder $query): void
     {
-        $query->whereRelation('estadoAprobacion', 'codigo', CodigoEstadoAprobacion::PENDIENTE->value);
+        $query->where($query->qualifyColumn('estado_aprobacion'), CodigoEstadoAprobacion::PENDIENTE->value);
     }
 
     /** @param Builder<static> $query */
     public function scopeAceptados(Builder $query): void
     {
-        $query->whereRelation('estadoAprobacion', 'codigo', CodigoEstadoAprobacion::ACEPTADA->value);
+        $query->where($query->qualifyColumn('estado_aprobacion'), CodigoEstadoAprobacion::ACEPTADA->value);
     }
 
     /** @param Builder<static> $query */
     public function scopeRechazados(Builder $query): void
     {
-        $query->whereRelation('estadoAprobacion', 'codigo', CodigoEstadoAprobacion::RECHAZADA->value);
+        $query->where($query->qualifyColumn('estado_aprobacion'), CodigoEstadoAprobacion::RECHAZADA->value);
     }
 
     /** @param Builder<static> $query */
     public function scopeEnCurso(Builder $query): void
     {
-        $query->whereRelation('estadoEjecucion', 'codigo', CodigoEstadoEjecucion::EN_CURSO->value);
+        $query->where($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::EN_CURSO->value);
     }
 
     /** @param Builder<static> $query */
     public function scopeTerminados(Builder $query): void
     {
-        $query->whereRelation('estadoEjecucion', 'codigo', CodigoEstadoEjecucion::TERMINADO->value);
+        $query->where($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::TERMINADO->value);
     }
 
     /** @param Builder<static> $query */
     public function scopeCancelados(Builder $query): void
     {
-        $query->whereRelation('estadoEjecucion', 'codigo', CodigoEstadoEjecucion::CANCELADO->value);
+        $query->where($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::CANCELADO->value);
     }
 
     /** @param Builder<static> $query */
@@ -197,7 +189,7 @@ class TrabajoComunicacional extends Model
     {
         $query->aceptados()
             ->where($query->qualifyColumn('fecha_entrega_acordada'), '<', now()->startOfSecond())
-            ->whereHas('estadoEjecucion', fn (Builder $estado) => $estado->whereIn('codigo', EstadoEjecucion::CODIGOS_PENDIENTES));
+            ->whereIn($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::CODIGOS_PENDIENTES);
     }
 
     /** @param Builder<static> $query */
@@ -208,23 +200,23 @@ class TrabajoComunicacional extends Model
 
     public function estaAceptado(): bool
     {
-        return $this->estadoAprobacion?->codigo === CodigoEstadoAprobacion::ACEPTADA;
+        return $this->estado_aprobacion === CodigoEstadoAprobacion::ACEPTADA;
     }
 
     public function estaRechazado(): bool
     {
-        return $this->estadoAprobacion?->codigo === CodigoEstadoAprobacion::RECHAZADA;
+        return $this->estado_aprobacion === CodigoEstadoAprobacion::RECHAZADA;
     }
 
     public function estaTerminado(): bool
     {
-        return $this->estadoEjecucion?->codigo === CodigoEstadoEjecucion::TERMINADO;
+        return $this->estado_ejecucion === CodigoEstadoEjecucion::TERMINADO;
     }
 
     public function estaVencido(): bool
     {
         return $this->fecha_entrega_acordada?->lt(now()->startOfSecond()) === true
             && $this->estaAceptado()
-            && in_array($this->estadoEjecucion?->codigo, EstadoEjecucion::CODIGOS_PENDIENTES, true);
+            && in_array($this->estado_ejecucion, CodigoEstadoEjecucion::CODIGOS_PENDIENTES, true);
     }
 }

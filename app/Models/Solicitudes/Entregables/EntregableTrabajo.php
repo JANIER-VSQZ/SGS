@@ -4,7 +4,6 @@ namespace App\Models\Solicitudes\Entregables;
 
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
 use App\Models\Solicitudes\Archivos\EntregableArchivo;
-use App\Models\Solicitudes\Catalogos\EstadoEjecucion;
 use App\Models\Solicitudes\Iniciativas\ComentarioIniciativa;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
@@ -18,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/** @property CodigoEstadoEjecucion|null $estado_ejecucion */
 #[Fillable([
     'nombre',
     'descripcion',
@@ -43,6 +43,7 @@ class EntregableTrabajo extends Model
     protected function casts(): array
     {
         return [
+            'estado_ejecucion' => CodigoEstadoEjecucion::class,
             'fecha_limite' => 'datetime',
             'fecha_entrega' => 'datetime',
             'se_publica' => 'boolean',
@@ -61,12 +62,6 @@ class EntregableTrabajo extends Model
     public function responsable(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsable_id');
-    }
-
-    /** @return BelongsTo<EstadoEjecucion, $this> */
-    public function estadoEjecucion(): BelongsTo
-    {
-        return $this->belongsTo(EstadoEjecucion::class, 'estado_ejecucion_id');
     }
 
     /** @return BelongsTo<DetalleProductoGrafico, $this> */
@@ -102,13 +97,13 @@ class EntregableTrabajo extends Model
     /** @param Builder<static> $query */
     public function scopePendientes(Builder $query): void
     {
-        $query->whereHas('estadoEjecucion', fn (Builder $estado) => $estado->whereIn('codigo', EstadoEjecucion::CODIGOS_PENDIENTES));
+        $query->whereIn($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::CODIGOS_PENDIENTES);
     }
 
     /** @param Builder<static> $query */
     public function scopeTerminados(Builder $query): void
     {
-        $query->whereRelation('estadoEjecucion', 'codigo', CodigoEstadoEjecucion::TERMINADO->value);
+        $query->where($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::TERMINADO->value);
     }
 
     /** @param Builder<static> $query */
