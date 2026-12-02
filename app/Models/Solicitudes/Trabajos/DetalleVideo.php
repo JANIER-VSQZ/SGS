@@ -4,7 +4,9 @@ namespace App\Models\Solicitudes\Trabajos;
 
 use App\Enums\Solicitudes\OrientacionVideo;
 use App\Enums\Solicitudes\TipoProduccionVideo;
+use Database\Factories\Solicitudes\Trabajos\DetalleVideoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class DetalleVideo extends Model
 {
+    /** @use HasFactory<DetalleVideoFactory> */
+    use HasFactory;
+
     protected $table = 'detalles_video';
 
     protected $attributes = [

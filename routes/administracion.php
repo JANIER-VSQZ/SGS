@@ -1,8 +1,8 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\UsuarioController;
+use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
     ->name('admin.')

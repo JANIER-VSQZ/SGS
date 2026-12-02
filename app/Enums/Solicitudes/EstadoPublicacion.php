@@ -19,11 +19,12 @@ enum EstadoPublicacion: string
         };
     }
 
-    public static function opciones(): array{
+    public static function opciones(): array
+    {
         return array_map(
-            fn(self $caso)=> [
+            fn (self $caso) => [
                 'value' => $caso->value,
-                'etiqueta' => $caso->etiqueta()
+                'etiqueta' => $caso->etiqueta(),
             ],
             self::cases()
         );

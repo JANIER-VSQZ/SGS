@@ -14,9 +14,11 @@ use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Database\Factories\Solicitudes\Trabajos\TrabajoComunicacionalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -38,6 +40,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Hidden(['indicaciones_adicionales', 'motivo_rechazo', 'motivo_cancelacion'])]
 class TrabajoComunicacional extends Model
 {
+    /** @use HasFactory<TrabajoComunicacionalFactory> */
+    use HasFactory;
+
     use SoftDeletes;
 
     protected $table = 'trabajos_comunicacionales';

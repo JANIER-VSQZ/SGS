@@ -2,7 +2,7 @@
 
 namespace Database\Seeders\Solicitudes;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Solicitudes\Catalogos\TipoProducto;
 use Illuminate\Database\Seeder;
 
 class TipoProductoSeeder extends Seeder
@@ -12,6 +12,45 @@ class TipoProductoSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        $tiposProducto = [
+            'Post para redes sociales',
+            'Historia para redes sociales',
+            'Carrusel',
+            'Infografía',
+            'Portada para redes sociales',
+            'Invitación digital',
+            'Banner web',
+            'Miniatura de video',
+
+            'Afiche',
+            'Banner impreso',
+            'Roll up',
+            'Volante',
+            'Trifolio',
+            'Diploma',
+            'Certificado',
+            'Tarjeta de presentación',
+            'Manta publicitaria',
+            'Brochure',
+
+            'Presentación',
+            'Informe diagramado',
+            'Memoria institucional',
+            'Manual',
+            'Boletín',
+            'Ficha informativa',
+            'Plantilla institucional',
+
+            'Logotipo',
+            'Identidad gráfica',
+            'Material promocional',
+            'Ilustración',
+            'Señalética',
+            'Otro producto gráfico',
+        ];
+
+        foreach ($tiposProducto as $nombre) {
+            TipoProducto::query()->firstOrCreate(['nombre' => $nombre]);
+        }
     }
 }

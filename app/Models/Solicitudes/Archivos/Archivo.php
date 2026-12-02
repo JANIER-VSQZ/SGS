@@ -4,9 +4,11 @@ namespace App\Models\Solicitudes\Archivos;
 
 use App\Enums\Solicitudes\TipoAlmacenamiento;
 use App\Models\User;
+use Database\Factories\Solicitudes\Archivos\ArchivoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Hidden(['nombre_original', 'ruta_archivo', 'disco', 'url_externa', 'hash_sha256'])]
 class Archivo extends Model
 {
+    /** @use HasFactory<ArchivoFactory> */
+    use HasFactory;
+
     protected $table = 'archivos';
 
     /** @return array<string, string> */

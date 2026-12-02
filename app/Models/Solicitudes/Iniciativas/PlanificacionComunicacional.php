@@ -3,13 +3,18 @@
 namespace App\Models\Solicitudes\Iniciativas;
 
 use App\Models\Solicitudes\Catalogos\Efemeride;
+use Database\Factories\Solicitudes\Iniciativas\PlanificacionComunicacionalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['efemerides_id', 'fecha_ocurrencia'])]
 class PlanificacionComunicacional extends Model
 {
+    /** @use HasFactory<PlanificacionComunicacionalFactory> */
+    use HasFactory;
+
     protected $table = 'planificaciones_comunicacionales';
 
     /** @return array<string, string> */

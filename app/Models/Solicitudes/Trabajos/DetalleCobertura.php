@@ -5,8 +5,10 @@ namespace App\Models\Solicitudes\Trabajos;
 use App\Models\Organigrama\Municipio;
 use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
+use Database\Factories\Solicitudes\Trabajos\DetalleCoberturaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -37,6 +39,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class DetalleCobertura extends Model
 {
+    /** @use HasFactory<DetalleCoberturaFactory> */
+    use HasFactory;
+
     protected $table = 'detalles_cobertura';
 
     protected $attributes = [

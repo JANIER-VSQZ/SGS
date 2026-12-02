@@ -3,11 +3,16 @@
 namespace App\Models\Solicitudes\Iniciativas;
 
 use App\Models\User;
+use Database\Factories\Solicitudes\Iniciativas\SolicitudFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Solicitud extends Model
 {
+    /** @use HasFactory<SolicitudFactory> */
+    use HasFactory;
+
     protected $table = 'solicitudes';
 
     /** @return array<string, string> */

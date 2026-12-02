@@ -4,7 +4,9 @@ namespace App\Models\Solicitudes\Catalogos;
 
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Entregables\Publicacion;
+use Database\Factories\Solicitudes\Catalogos\PlataformaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Plataforma extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<PlataformaFactory> */
+    use HasFactory;
 
     protected $table = 'plataformas';
 

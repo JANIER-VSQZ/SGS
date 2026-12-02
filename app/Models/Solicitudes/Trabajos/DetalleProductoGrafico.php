@@ -5,7 +5,9 @@ namespace App\Models\Solicitudes\Trabajos;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
 use App\Models\Solicitudes\Catalogos\TipoProducto;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
+use Database\Factories\Solicitudes\Trabajos\DetalleProductoGraficoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class DetalleProductoGrafico extends Model
 {
+    /** @use HasFactory<DetalleProductoGraficoFactory> */
+    use HasFactory;
+
     protected $table = 'detalles_productos_graficos';
 
     /** @return array<string, string> */

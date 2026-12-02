@@ -4,7 +4,9 @@ namespace App\Models\Solicitudes\Catalogos;
 
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use Database\Factories\Solicitudes\Catalogos\PrioridadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Prioridad extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<PrioridadFactory> */
+    use HasFactory;
 
     protected $table = 'prioridades';
 

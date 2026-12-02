@@ -11,22 +11,32 @@ const coloresBase = {
 };
 
 const estilosRaiz = () =>
-    typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
+    typeof document === 'undefined'
+        ? null
+        : getComputedStyle(document.documentElement);
 
 function leerColor(estilos, variable, valorPorDefecto) {
     return estilos?.getPropertyValue(variable).trim() || valorPorDefecto;
 }
 
 const estilos = estilosRaiz();
-const paleta = Object.fromEntries(Object.entries(coloresBase).map(
-    ([nombre, [variable, valor]]) => [nombre, leerColor(estilos, variable, valor)],
-));
+const paleta = Object.fromEntries(
+    Object.entries(coloresBase).map(([nombre, [variable, valor]]) => [
+        nombre,
+        leerColor(estilos, variable, valor),
+    ]),
+);
 
 function mezclar(color, fondo, proporcion) {
-    const canales = [1, 3, 5].map(indice => Math.round(
-        parseInt(color.slice(indice, indice + 2), 16) * proporcion
-        + parseInt(fondo.slice(indice, indice + 2), 16) * (1 - proporcion)
-    ).toString(16).padStart(2, '0'));
+    const canales = [1, 3, 5].map((indice) =>
+        Math.round(
+            parseInt(color.slice(indice, indice + 2), 16) * proporcion +
+                parseInt(fondo.slice(indice, indice + 2), 16) *
+                    (1 - proporcion),
+        )
+            .toString(16)
+            .padStart(2, '0'),
+    );
     return '#' + canales.join('');
 }
 

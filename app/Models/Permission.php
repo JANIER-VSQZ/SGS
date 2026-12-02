@@ -10,14 +10,16 @@ class Permission extends Model
 {
     protected $fillable = [
         'nombre',
-        'descripcion'
+        'descripcion',
     ];
 
-    public function roles(): BelongsToMany{
+    public function roles(): BelongsToMany
+    {
         return $this->belongsToMany(Role::class);
     }
 
-    public function modulos(): hasMany{
+    public function modulos(): HasMany
+    {
         return $this->hasMany(Modulo::class);
     }
 }

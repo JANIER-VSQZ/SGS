@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-
 #[Fillable(['nombres', 'apellidos', 'fecha_nacimiento', 'fecha_ingreso', 'municipio_residencia_id', 'sede_id', 'tipo_vinculacion_id', 'fotografia', 'estado', 'observaciones'])]
 #[UseFactory(EmpleadoFactory::class)]
 class Empleado extends Model

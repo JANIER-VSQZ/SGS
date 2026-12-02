@@ -3,9 +3,11 @@
 namespace App\Models\Solicitudes\Trabajos;
 
 use App\Models\User;
+use Database\Factories\Solicitudes\Trabajos\AsignacionTrabajoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['observaciones', 'motivo_desasignacion'])]
 class AsignacionTrabajo extends Model
 {
+    /** @use HasFactory<AsignacionTrabajoFactory> */
+    use HasFactory;
+
     protected $table = 'asignaciones_trabajo';
 
     public $timestamps = false;

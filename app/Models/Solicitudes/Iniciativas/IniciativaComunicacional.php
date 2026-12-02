@@ -7,9 +7,12 @@ use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Database\Factories\Solicitudes\Iniciativas\IniciativaComunicacionalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -27,8 +30,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'observaciones',
 ])]
 #[Hidden(['observaciones'])]
+#[UseFactory(IniciativaComunicacionalFactory::class)]
 class IniciativaComunicacional extends Model
 {
+    /** @use HasFactory<IniciativaComunicacionalFactory> */
+    use HasFactory;
+
     use SoftDeletes;
 
     protected $table = 'iniciativas_comunicacionales';

@@ -5,9 +5,11 @@ namespace App\Models\Solicitudes\Entregables;
 use App\Enums\Solicitudes\EstadoPublicacion;
 use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\User;
+use Database\Factories\Solicitudes\Entregables\PublicacionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['observaciones'])]
 class Publicacion extends Model
 {
+    /** @use HasFactory<PublicacionFactory> */
+    use HasFactory;
+
     protected $table = 'publicaciones';
 
     /** @return array<string, string> */

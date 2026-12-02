@@ -6,15 +6,7 @@ import { Label } from '@/components/ui/label';
 import type { FormEvent } from 'react';
 
 export default function Register() {
-
-    const {
-        data,
-        setData,
-        post,
-        processing,
-        errors,
-        reset,
-    } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
         password: '',
@@ -25,10 +17,7 @@ export default function Register() {
         e.preventDefault();
 
         post('/register', {
-            onFinish: () => reset(
-                'password',
-                'password_confirmation'
-            ),
+            onFinish: () => reset('password', 'password_confirmation'),
         });
     };
 
@@ -36,24 +25,16 @@ export default function Register() {
         <>
             <Head title="Registro de usuario" />
 
-            <form
-                onSubmit={submit}
-                className="flex flex-col gap-6"
-            >
+            <form onSubmit={submit} className="flex flex-col gap-6">
                 <div className="grid gap-6">
-
                     <div className="grid gap-2">
-                        <Label htmlFor="name">
-                            Nombre completo
-                        </Label>
+                        <Label htmlFor="name">Nombre completo</Label>
 
                         <Input
                             id="name"
                             type="text"
                             value={data.name}
-                            onChange={(e) =>
-                                setData('name', e.target.value)
-                            }
+                            onChange={(e) => setData('name', e.target.value)}
                             required
                             autoFocus
                             autoComplete="name"
@@ -64,17 +45,13 @@ export default function Register() {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="email">
-                            Correo electrónico
-                        </Label>
+                        <Label htmlFor="email">Correo electrónico</Label>
 
                         <Input
                             id="email"
                             type="email"
                             value={data.email}
-                            onChange={(e) =>
-                                setData('email', e.target.value)
-                            }
+                            onChange={(e) => setData('email', e.target.value)}
                             required
                             autoComplete="email"
                             placeholder="correo@ejemplo.com"
@@ -84,9 +61,7 @@ export default function Register() {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password">
-                            Contraseña
-                        </Label>
+                        <Label htmlFor="password">Contraseña</Label>
 
                         <Input
                             id="password"
@@ -112,18 +87,13 @@ export default function Register() {
                             type="password"
                             value={data.password_confirmation}
                             onChange={(e) =>
-                                setData(
-                                    'password_confirmation',
-                                    e.target.value
-                                )
+                                setData('password_confirmation', e.target.value)
                             }
                             required
                             autoComplete="new-password"
                         />
 
-                        <InputError
-                            message={errors.password_confirmation}
-                        />
+                        <InputError message={errors.password_confirmation} />
                     </div>
 
                     <Button
@@ -131,16 +101,12 @@ export default function Register() {
                         className="mt-2 w-full"
                         disabled={processing}
                     >
-                        {processing
-                            ? 'Registrando...'
-                            : 'Crear cuenta'}
+                        {processing ? 'Registrando...' : 'Crear cuenta'}
                     </Button>
-
                 </div>
 
                 <div className="text-center text-sm text-muted-foreground">
                     ¿Ya tienes una cuenta?{' '}
-
                     <Link
                         href="/login"
                         className="underline underline-offset-4"
@@ -148,7 +114,6 @@ export default function Register() {
                         Iniciar sesión
                     </Link>
                 </div>
-
             </form>
         </>
     );

@@ -5,13 +5,18 @@ namespace App\Models\Solicitudes\Iniciativas;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Database\Factories\Solicitudes\Iniciativas\HistorialIniciativaFactory;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Hidden(['accion', 'descripcion', 'valores_anteriores', 'valores_nuevos'])]
 class HistorialIniciativa extends Model
 {
+    /** @use HasFactory<HistorialIniciativaFactory> */
+    use HasFactory;
+
     public const UPDATED_AT = null;
 
     protected $table = 'historial_iniciativas';

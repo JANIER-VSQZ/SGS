@@ -21,7 +21,7 @@ return new class extends Migration
             $table->foreignId('permission_id')
                 ->constrained('permissions')
                 ->restrictOnDelete();
-            
+
             $table->unsignedInteger('orden')->default(0);
             $table->boolean('activo')->default(true);
             $table->timestamps();

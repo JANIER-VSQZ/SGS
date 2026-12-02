@@ -9,9 +9,11 @@ use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Database\Factories\Solicitudes\Entregables\EntregableTrabajoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,6 +32,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Hidden(['observaciones'])]
 class EntregableTrabajo extends Model
 {
+    /** @use HasFactory<EntregableTrabajoFactory> */
+    use HasFactory;
+
     use SoftDeletes;
 
     protected $table = 'entregables_trabajo';

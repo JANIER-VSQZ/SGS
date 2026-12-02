@@ -10,12 +10,18 @@ export function iniciarCombobox(contenedor) {
     const placeholder = input.placeholder;
     const requerido = select.required;
     const opciones = Array.from(select.options)
-        .filter(opcion => !opcion.disabled && !opcion.hidden && (opcion.value || !requerido))
+        .filter(
+            (opcion) =>
+                !opcion.disabled &&
+                !opcion.hidden &&
+                (opcion.value || !requerido),
+        )
         .map((opcion, indice) => {
             const fila = document.createElement('li');
             fila.id = lista.id + '-' + indice;
             fila.dataset.valor = opcion.value;
-            fila.className = 'cursor-pointer break-words rounded-md px-3 py-2 text-sm hover:bg-green-soft aria-selected:bg-green-soft';
+            fila.className =
+                'cursor-pointer break-words rounded-md px-3 py-2 text-sm hover:bg-green-soft aria-selected:bg-green-soft';
             fila.setAttribute('role', 'option');
             fila.setAttribute('aria-selected', 'false');
             fila.textContent = opcion.label;
@@ -40,19 +46,34 @@ export function iniciarCombobox(contenedor) {
             const arriba = activa.offsetTop;
             const abajo = arriba + activa.offsetHeight;
             if (arriba < menu.scrollTop) menu.scrollTop = arriba;
-            else if (abajo > menu.scrollTop + menu.clientHeight) menu.scrollTop = abajo - menu.clientHeight;
+            else if (abajo > menu.scrollTop + menu.clientHeight)
+                menu.scrollTop = abajo - menu.clientHeight;
         }
     }
 
     function filtrar(busqueda) {
-        const palabras = normalizarBusqueda(busqueda).split(/\s+/).filter(Boolean);
-        visibles = opciones.filter(({ fila, texto }) => {
-            fila.hidden = !palabras.every(palabra => texto.includes(palabra));
-            return !fila.hidden;
-        }).map(({ fila }) => fila);
+        const palabras = normalizarBusqueda(busqueda)
+            .split(/\s+/)
+            .filter(Boolean);
+        visibles = opciones
+            .filter(({ fila, texto }) => {
+                fila.hidden = !palabras.every((palabra) =>
+                    texto.includes(palabra),
+                );
+                return !fila.hidden;
+            })
+            .map(({ fila }) => fila);
         sinResultados.hidden = visibles.length > 0;
         menu.scrollTop = 0;
-        destacar(palabras.length ? visibles[0] : visibles.find(fila => select.value && fila.dataset.valor === select.value), true);
+        destacar(
+            palabras.length
+                ? visibles[0]
+                : visibles.find(
+                      (fila) =>
+                          select.value && fila.dataset.valor === select.value,
+                  ),
+            true,
+        );
     }
 
     function abrir() {
@@ -69,7 +90,11 @@ export function iniciarCombobox(contenedor) {
         input.placeholder = placeholder;
         input.value = select.value ? select.selectedOptions[0].label : '';
         input.setAttribute('aria-expanded', 'false');
-        input.setCustomValidity(requerido && !select.value ? 'Selecciona una opción de la lista.' : '');
+        input.setCustomValidity(
+            requerido && !select.value
+                ? 'Selecciona una opción de la lista.'
+                : '',
+        );
         destacar(null);
     }
 
@@ -78,7 +103,8 @@ export function iniciarCombobox(contenedor) {
         select.value = fila.dataset.valor;
         cerrar();
         input.select();
-        if (select.value !== anterior) select.dispatchEvent(new Event('change', { bubbles: true }));
+        if (select.value !== anterior)
+            select.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     input.addEventListener('focus', abrir);
@@ -88,15 +114,18 @@ export function iniciarCombobox(contenedor) {
         filtrar(input.value);
     });
     input.addEventListener('blur', cerrar);
-    input.addEventListener('keydown', event => {
+    input.addEventListener('keydown', (event) => {
         if (event.isComposing) return;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             abrir();
             const actual = visibles.indexOf(activa);
-            const destino = event.key === 'ArrowDown'
-                ? Math.min(actual + 1, visibles.length - 1)
-                : (actual < 0 ? visibles.length - 1 : Math.max(actual - 1, 0));
+            const destino =
+                event.key === 'ArrowDown'
+                    ? Math.min(actual + 1, visibles.length - 1)
+                    : actual < 0
+                      ? visibles.length - 1
+                      : Math.max(actual - 1, 0);
             destacar(visibles[destino], true);
         } else if (event.key === 'Enter' && !menu.hidden) {
             event.preventDefault();
@@ -107,8 +136,8 @@ export function iniciarCombobox(contenedor) {
         }
     });
 
-    lista.addEventListener('mousedown', event => event.preventDefault());
-    lista.addEventListener('click', event => {
+    lista.addEventListener('mousedown', (event) => event.preventDefault());
+    lista.addEventListener('click', (event) => {
         const fila = event.target.closest('[role="option"]');
         if (fila) elegir(fila);
     });

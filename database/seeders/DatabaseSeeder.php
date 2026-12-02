@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Solicitudes\SolicitudesSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,7 +16,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([AccessControlSeeder::class, ModuloSeeder::class]);
+        $this->call([
+            AccessControlSeeder::class,
+            ModuloSeeder::class,
+            SolicitudesSeeder::class,
+        ]);
 
         // User::factory(10)->create();
 

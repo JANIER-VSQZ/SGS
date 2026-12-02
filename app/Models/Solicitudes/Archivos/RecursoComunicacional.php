@@ -5,7 +5,9 @@ namespace App\Models\Solicitudes\Archivos;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\UsoArchivo;
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
+use Database\Factories\Solicitudes\Archivos\RecursoComunicacionalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class RecursoComunicacional extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<RecursoComunicacionalFactory> */
+    use HasFactory;
 
     protected $table = 'recursos_comunicacionales';
 

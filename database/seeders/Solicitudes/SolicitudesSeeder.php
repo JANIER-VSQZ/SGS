@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Solicitudes;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class SolicitudesSeeder extends Seeder
@@ -12,6 +11,16 @@ class SolicitudesSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        $this->call([
+            PrioridadSeeder::class,
+            TipoServicioSeeder::class,
+            PlataformaSeeder::class,
+            ModalidadCoberturaSeeder::class,
+            TipoCoberturaSeeder::class,
+            TipoProductoSeeder::class,
+            DimensionProductoSeeder::class,
+            UsoArchivoSeeder::class,
+            TipoServicioUsoArchivoSeeder::class,
+        ]);
     }
 }

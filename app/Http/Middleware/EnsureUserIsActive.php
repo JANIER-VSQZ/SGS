@@ -16,7 +16,7 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if($request->user()&& !$request->user()->is_active){
+        if ($request->user() && ! $request->user()->is_active) {
             Auth::logout();
 
             $request->session()->invalidate();
@@ -27,6 +27,7 @@ class EnsureUserIsActive
                     'email' => 'Tu cuenta ha sido desactivada.',
                 ]);
         }
+
         return $next($request);
     }
 }

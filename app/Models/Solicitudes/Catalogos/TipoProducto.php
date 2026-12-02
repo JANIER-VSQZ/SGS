@@ -4,7 +4,9 @@ namespace App\Models\Solicitudes\Catalogos;
 
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
+use Database\Factories\Solicitudes\Catalogos\TipoProductoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class TipoProducto extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<TipoProductoFactory> */
+    use HasFactory;
 
     protected $table = 'tipos_producto';
 

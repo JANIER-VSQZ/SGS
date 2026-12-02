@@ -5,7 +5,9 @@ namespace App\Models\Solicitudes\Catalogos;
 use App\Enums\Solicitudes\UnidadMedida;
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
+use Database\Factories\Solicitudes\Catalogos\DimensionProductoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -13,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class DimensionProducto extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<DimensionProductoFactory> */
+    use HasFactory;
 
     protected $table = 'dimensiones_productos';
 
