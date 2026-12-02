@@ -20,7 +20,7 @@ class AccessControlSeeder extends Seeder
 
         $roles = [
 
-            'administrador' => $permissions,
+            Role::ADMINISTRADOR => $permissions,
 
             'comunicaciones' => [
                 'dashboard.ver',
@@ -41,7 +41,7 @@ class AccessControlSeeder extends Seeder
                 'jerarquias.gestionar',
             ],
 
-            'solicitante' => [
+            Role::SOLICITANTE => [
                 'dashboard.ver',
                 'solicitudes.crear',
                 'solicitudes.ver_propias',
@@ -66,7 +66,14 @@ class AccessControlSeeder extends Seeder
                 ->pluck('id')
                 ->all();
 
-            $role->permissions()->sync($ids);
+            $role->permissions()->syncWithoutDetaching($ids);
         }
+
+        $permisosAdministrativos = Permission::query()
+            ->whereIn('nombre', config('access.permisos_administracion_usuarios'))
+            ->pluck('id')->all();
+
+        Role::query()->where('nombre', '!=', Role::ADMINISTRADOR)
+            ->eachById(fn (Role $role) => $role->permissions()->detach($permisosAdministrativos));
     }
 }

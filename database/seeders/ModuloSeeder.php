@@ -56,7 +56,7 @@ class ModuloSeeder extends Seeder
                 'ruta' => 'admin.usuarios.index',
                 'grupo' => 'Administración',
                 'icono' => 'UserCog',
-                'permiso' => 'usuarios.gestionar',
+                'permiso' => 'usuarios.ver',
                 'orden' => 20,
             ],
 

@@ -358,7 +358,7 @@ class MunicipiosSeeder extends Seeder
 
                 if ($departamentoId === null) {
                     throw new RuntimeException(
-                        "No existe el departamento {$departamento}. " .
+                        "No existe el departamento {$departamento}. ".
                         'Ejecuta primero DepartamentosGeograficosSeeder.'
                     );
                 }

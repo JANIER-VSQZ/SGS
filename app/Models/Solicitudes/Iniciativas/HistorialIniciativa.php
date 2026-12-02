@@ -21,7 +21,7 @@ class HistorialIniciativa extends Model
 
     protected $table = 'historial_iniciativas';
 
-    /** @return array<string, string> */
+    /** @return array{valores_anteriores: 'array', valores_nuevos: 'array'} */
     protected function casts(): array
     {
         return [

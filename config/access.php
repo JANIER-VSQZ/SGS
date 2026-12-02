@@ -1,5 +1,13 @@
 <?php
 
+$permisosAdministracionUsuarios = [
+    'usuarios.ver',
+    'usuarios.crear',
+    'usuarios.asignar_roles',
+    'usuarios.cambiar_estado',
+    'usuarios.restablecer_contrasena',
+];
+
 return [
 
     'permissions' => [
@@ -27,7 +35,7 @@ return [
 
         // Administración
         'usuarios.gestionar',
-        'usuarios.asignar_roles',
+        ...$permisosAdministracionUsuarios,
         'usuarios.vincular_empleado',
         'roles.gestionar',
         'permisos.gestionar',
@@ -35,5 +43,7 @@ return [
         'bitacora.ver',
 
     ],
+
+    'permisos_administracion_usuarios' => $permisosAdministracionUsuarios,
 
 ];

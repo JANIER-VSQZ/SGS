@@ -5,6 +5,7 @@ import {
     LayoutDashboard,
     LayoutGrid,
     Network,
+    UserCog,
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -48,18 +49,22 @@ const footerNavItems: NavItem[] = [
 const moduleIcons: Record<string, LucideIcon> = {
     LayoutDashboard,
     Network,
+    UserCog,
     Users,
 };
 
 export function AppSidebar() {
     const { modulos } = usePage().props;
-    const organigramaItems = modulos
-        .filter((modulo) => modulo.grupo === 'Organigrama')
-        .map((modulo) => ({
-            title: modulo.nombre,
-            href: modulo.url,
-            icon: modulo.icono ? moduleIcons[modulo.icono] : null,
-        }));
+    const itemsPorGrupo = (grupo: string) =>
+        modulos
+            .filter((modulo) => modulo.grupo === grupo)
+            .map((modulo) => ({
+                title: modulo.nombre,
+                href: modulo.url,
+                icon: modulo.icono ? moduleIcons[modulo.icono] : null,
+            }));
+    const organigramaItems = itemsPorGrupo('Organigrama');
+    const administracionItems = itemsPorGrupo('Administración');
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -82,6 +87,12 @@ export function AppSidebar() {
                         items={organigramaItems}
                         label="Organigrama"
                         fullPage
+                    />
+                )}
+                {administracionItems.length > 0 && (
+                    <NavMain
+                        items={administracionItems}
+                        label="Administración"
                     />
                 )}
             </SidebarContent>

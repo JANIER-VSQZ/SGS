@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Blade;
@@ -32,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('organigrama.administrar', fn (User $user): bool => $user->is_active
             && $user->roles()->whereIn('roles.nombre', ['administrador', 'comunicaciones'])->exists());
+
+        Gate::define('usuarios.administrar', fn (User $user): bool => $user->is_active && $user->hasRole(Role::ADMINISTRADOR));
 
         foreach (config('access.permissions', []) as $permission) {
 

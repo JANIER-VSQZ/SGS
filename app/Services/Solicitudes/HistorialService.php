@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Services\Solicitudes;
+
+use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use App\Models\User;
+use RuntimeException;
+
+class HistorialService
+{
+    /**
+     * @param  array<string, mixed>|null  $valoresAnteriores
+     * @param  array<string, mixed>|null  $valoresNuevos
+     */
+    public function registrarTrabajo(
+        TrabajoComunicacional $trabajo,
+        User $usuario,
+        string $accion,
+        string $descripcion,
+        ?array $valoresAnteriores = null,
+        ?array $valoresNuevos = null,
+    ): HistorialIniciativa {
+        $historial = $trabajo->historial()->make();
+
+        $historial->iniciativa_id = $trabajo->iniciativa_id;
+        $historial->usuario()->associate($usuario);
+
+        $historial->accion = $accion;
+        $historial->valores_anteriores = $valoresAnteriores;
+        $historial->valores_nuevos = $valoresNuevos;
+        $historial->descripcion = $descripcion;
+
+        if (! $historial->save()) {
+            throw new RuntimeException('No se pudo guardar el historial del trabajo.');
+        }
+
+        return $historial;
+    }
+}

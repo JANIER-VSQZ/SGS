@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -31,6 +32,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property bool $is_active
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -73,6 +75,12 @@ class User extends Authenticatable
         return $this->roles()
             ->where('roles.nombre', $role)
             ->exists();
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeConCorreo(Builder $query, string $correo): void
+    {
+        $query->whereRaw('LOWER(email) = ?', [Str::lower($correo)]);
     }
 
     public function hasPermission(string $permission): bool

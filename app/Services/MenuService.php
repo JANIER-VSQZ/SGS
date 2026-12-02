@@ -28,6 +28,8 @@ class MenuService
                 ->orWhere('ruta', 'organigrama.index'))
             ->when($user->cannot('organigrama.administrar'), fn (Builder $query) => $query
                 ->where(fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama')->orWhere('ruta', 'organigrama.index')))
+            ->when($user->cannot('usuarios.administrar'), fn (Builder $query) => $query
+                ->where('ruta', '!=', 'admin.usuarios.index'))
             ->orderBy('orden')
             ->get()
             ->filter(fn ($modulo) => Route::has($modulo->ruta))
