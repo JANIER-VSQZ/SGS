@@ -20,13 +20,9 @@ class DatabaseSeeder extends Seeder
             AccessControlSeeder::class,
             ModuloSeeder::class,
             SolicitudesSeeder::class,
-        ]);
-
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            DepartamentosGeograficosSeeder::class,
+            ParentescosSeeder::class,
+            MunicipiosSeeder::class,
         ]);
     }
 }
