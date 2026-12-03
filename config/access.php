@@ -15,6 +15,24 @@ return [
         // General
         'dashboard.ver',
 
+        // Proyectos
+        'proyectos.crear',
+        'proyectos.ver',
+        'proyectos.editar',
+        'proyectos.cambiar_estado',
+
+        // Patrocinadores
+        'patrocinadores.ver',
+        'patrocinadores.crear',
+        'patrocinadores.editar',
+        'patrocinadores.cambiar_estado',
+
+        // Efemérides
+        'efemerides.ver',
+        'efemerides.crear',
+        'efemerides.editar',
+        'efemerides.cambiar_estado',
+
         // Solicitudes
         'solicitudes.crear',
         'solicitudes.ver_propias',

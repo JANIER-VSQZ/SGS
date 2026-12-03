@@ -13,6 +13,11 @@ class ModuloSeeder extends Seeder
      */
     public function run(): void
     {
+        if (Modulo::query()->where('ruta', 'catalogos.proyectos.index')->doesntExist()) {
+            Modulo::query()->where('ruta', 'Catalogos.Proyectos.index')
+                ->update(['ruta' => 'catalogos.proyectos.index']);
+        }
+
         $modulos = [
 
             [
@@ -58,6 +63,22 @@ class ModuloSeeder extends Seeder
                 'icono' => 'UserCog',
                 'permiso' => 'usuarios.ver',
                 'orden' => 20,
+            ],
+            [
+                'nombre' => 'Proyectos',
+                'ruta' => 'catalogos.proyectos.index',
+                'grupo' => 'Catálogos',
+                'icono' => 'ScrollText',
+                'permiso' => 'proyectos.ver',
+                'orden' => 30,
+            ],
+            [
+                'nombre' => 'Efemérides',
+                'ruta' => 'catalogos.efemerides.index',
+                'grupo' => 'Catálogos',
+                'icono' => 'CalendarDays',
+                'permiso' => 'efemerides.ver',
+                'orden' => 31,
             ],
 
         ];

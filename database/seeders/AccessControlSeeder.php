@@ -39,6 +39,21 @@ class AccessControlSeeder extends Seeder
                 'cargos.gestionar',
                 'asignaciones.gestionar',
                 'jerarquias.gestionar',
+
+                'proyectos.ver',
+                'proyectos.crear',
+                'proyectos.editar',
+                'proyectos.cambiar_estado',
+
+                'patrocinadores.ver',
+                'patrocinadores.crear',
+                'patrocinadores.editar',
+                'patrocinadores.cambiar_estado',
+
+                'efemerides.ver',
+                'efemerides.crear',
+                'efemerides.editar',
+                'efemerides.cambiar_estado',
             ],
 
             Role::SOLICITANTE => [
@@ -53,6 +68,9 @@ class AccessControlSeeder extends Seeder
                 'calendario.ver',
                 'kanban.ver',
                 'informes.ver',
+                'proyectos.ver',
+                'patrocinadores.ver',
+                'efemerides.ver',
             ],
         ];
 

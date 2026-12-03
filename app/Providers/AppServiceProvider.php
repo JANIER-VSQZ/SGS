@@ -3,7 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Role;
+use App\Models\Solicitudes\Catalogos\Efemeride;
+use App\Models\Solicitudes\Catalogos\Patrocinador;
+use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\User;
+use App\Policies\Solicitudes\Catalogos\EfemeridePolicy;
+use App\Policies\Solicitudes\Catalogos\PatrocinadorPolicy;
+use App\Policies\Solicitudes\Catalogos\ProyectoPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
@@ -43,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
                 fn (User $user) => $user->hasPermission($permission)
             );
         }
+
+        Gate::policy(Proyecto::class, ProyectoPolicy::class);
+        Gate::policy(Patrocinador::class, PatrocinadorPolicy::class);
+        Gate::policy(Efemeride::class, EfemeridePolicy::class);
     }
 
     /**

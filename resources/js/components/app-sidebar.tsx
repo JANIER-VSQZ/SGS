@@ -1,10 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
+    CalendarDays,
     FolderGit2,
     LayoutDashboard,
     LayoutGrid,
     Network,
+    ScrollText,
     UserCog,
     Users,
 } from 'lucide-react';
@@ -47,8 +49,10 @@ const footerNavItems: NavItem[] = [
 ];
 
 const moduleIcons: Record<string, LucideIcon> = {
+    CalendarDays,
     LayoutDashboard,
     Network,
+    ScrollText,
     UserCog,
     Users,
 };
@@ -65,6 +69,7 @@ export function AppSidebar() {
             }));
     const organigramaItems = itemsPorGrupo('Organigrama');
     const administracionItems = itemsPorGrupo('Administración');
+    const catalogosItems = itemsPorGrupo('Catálogos');
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -94,6 +99,9 @@ export function AppSidebar() {
                         items={administracionItems}
                         label="Administración"
                     />
+                )}
+                {catalogosItems.length > 0 && (
+                    <NavMain items={catalogosItems} label="Catálogos" />
                 )}
             </SidebarContent>
 

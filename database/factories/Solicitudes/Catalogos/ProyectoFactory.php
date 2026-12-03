@@ -21,6 +21,8 @@ class ProyectoFactory extends Factory
                 'seguridad alimentaria', 'adaptación climática', 'participación ciudadana',
                 'gestión del riesgo', 'inclusión social', 'desarrollo territorial',
             ]),
+            'descripcion' => null,
+            'patrocinador_id' => null,
             'activo' => true,
         ];
     }

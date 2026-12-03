@@ -84,8 +84,11 @@ test('only allowed roles can access the administrative graph and employee photos
         ->assertDontSee(route('organigrama.dashboard'));
 
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->has('modulos', 2)
-        ->where('modulos.1.url', route('organigrama.index')));
+        ->where('modulos', fn ($modulos) => collect($modulos)
+            ->where('grupo', 'Organigrama')
+            ->pluck('url')
+            ->values()
+            ->all() === [route('organigrama.index')]));
 
     $this->get(route('organigrama.dashboard'))->assertForbidden();
     $this->get($estructura)->assertForbidden();

@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nombre', 'activo'])]
+#[Fillable(['nombre', 'descripcion', 'patrocinador_id', 'activo'])]
 #[UseFactory(ProyectoFactory::class)]
 class Proyecto extends Model
 {
@@ -33,6 +34,12 @@ class Proyecto extends Model
         return [
             'activo' => 'boolean',
         ];
+    }
+
+    /** @return BelongsTo<Patrocinador, $this> */
+    public function patrocinador(): BelongsTo
+    {
+        return $this->belongsTo(Patrocinador::class, 'patrocinador_id');
     }
 
     /** @return HasMany<IniciativaComunicacional, $this> */

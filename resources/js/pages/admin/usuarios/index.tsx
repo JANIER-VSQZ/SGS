@@ -496,33 +496,9 @@ export default function UsuariosIndex({
                 </h1>
                 <p className="text-sm text-muted-foreground">
                     Crea cuentas desde el directorio de empleados y administra
-                    el acceso al SGS.
+                    el acceso al sistema.
                 </p>
             </header>
-            <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {(
-                    [
-                        ['Usuarios registrados', indicadores.registrados],
-                        ['Activos', indicadores.activos],
-                        ['Inactivos', indicadores.inactivos],
-                        [
-                            'Empleados sin cuenta',
-                            indicadores.empleados_sin_cuenta,
-                        ],
-                    ] as const
-                ).map(([etiqueta, valor]) => (
-                    <Card key={etiqueta} className="py-4">
-                        <CardContent className="space-y-1 px-4">
-                            <dt className="text-sm text-muted-foreground">
-                                {etiqueta}
-                            </dt>
-                            <dd className="text-2xl font-semibold tabular-nums">
-                                {valor}
-                            </dd>
-                        </CardContent>
-                    </Card>
-                ))}
-            </dl>
             <section className="min-w-0 rounded-xl border bg-card">
                 <nav
                     aria-label="Listados de cuentas"
