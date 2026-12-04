@@ -6,13 +6,15 @@ use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
 use Database\Factories\Solicitudes\Catalogos\EfemerideFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['nombre', 'descripcion', 'fecha', 'proyecto_id', 'activo', 'es_recurrente'])]
+#[Fillable(['nombre', 'descripcion', 'fecha', 'dia', 'mes', 'dias_anticipacion', 'proyecto_id', 'activo', 'es_recurrente'])]
+#[Hidden(['fecha_original'])]
 #[UseFactory(EfemerideFactory::class)]
 class Efemeride extends Model
 {
@@ -26,13 +28,17 @@ class Efemeride extends Model
     protected $attributes = [
         'activo' => true,
         'es_recurrente' => false,
+        'dias_anticipacion' => 0,
     ];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'fecha' => 'date',
+            'fecha' => 'date:Y-m-d',
+            'dia' => 'integer',
+            'mes' => 'integer',
+            'dias_anticipacion' => 'integer',
             'es_recurrente' => 'boolean',
             'activo' => 'boolean',
         ];

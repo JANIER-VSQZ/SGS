@@ -27,7 +27,7 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
         'tipos_producto' => 31,
         'dimensiones_productos' => 19,
         'usos_archivos' => 25,
-        'tipo_servicio_uso_archivo' => 15,
+        'tipo_servicio_uso_archivo' => 17,
         'users' => 0,
         'trabajos_comunicacionales' => 0,
     ]);
@@ -57,11 +57,14 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
     expect($requisitos->every(fn (TipoServicioUsoArchivo $requisito) => $requisito->cantidad_maxima === null
         || $requisito->cantidad_maxima >= $requisito->cantidad_minima))->toBeTrue();
 
-    $cobertura = $requisitos->firstWhere('usoArchivo.codigo', 'contexto');
-    expect($cobertura->tipoServicio->codigo)->toBe(CodigoTipoServicio::COBERTURA);
-    expect($cobertura->etapa_requerida)->toBe(EtapaRequeridaArchivo::ENVIO);
-    expect($cobertura->ambito)->toBe(AmbitoArchivo::INICIATIVA);
-    expect($cobertura->cantidad_maxima)->toBe(5);
+    $contextos = $requisitos->where('usoArchivo.codigo', 'contexto');
+    expect($contextos->pluck('tipoServicio.codigo')->all())->toEqualCanonicalizing(CodigoTipoServicio::cases());
+    foreach ($contextos as $contexto) {
+        expect($contexto->etapa_requerida)->toBe(EtapaRequeridaArchivo::ENVIO)
+            ->and($contexto->ambito)->toBe(AmbitoArchivo::INICIATIVA)
+            ->and($contexto->cantidad_maxima)->toBe(5)
+            ->and($contexto->permite_enlace_externo)->toBeTrue();
+    }
 
     $video = $requisitos->firstWhere('usoArchivo.codigo', 'video_original');
     expect($video->tipoServicio->codigo)->toBe(CodigoTipoServicio::VIDEO);
@@ -107,7 +110,7 @@ test('conserva los registros modificados y desactivados al volver a ejecutar el 
         'tipos_producto' => 31,
         'dimensiones_productos' => 20,
         'usos_archivos' => 25,
-        'tipo_servicio_uso_archivo' => 15,
+        'tipo_servicio_uso_archivo' => 17,
     ]);
     $this->assertDatabaseHas($prioridad, ['nombre' => 'Habitual', 'nivel' => 8, 'activo' => false]);
     $this->assertDatabaseHas($plataforma, ['activo' => false]);

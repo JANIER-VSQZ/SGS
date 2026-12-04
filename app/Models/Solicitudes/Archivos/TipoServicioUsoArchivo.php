@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property AmbitoArchivo $ambito
+ * @property list<string>|null $formatos_permitidos
+ */
 #[Fillable([
     'tipo_servicio_id',
     'uso_archivo_id',

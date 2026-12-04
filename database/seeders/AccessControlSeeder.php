@@ -11,6 +11,7 @@ class AccessControlSeeder extends Seeder
     public function run(): void
     {
         $permissions = config('access.permissions');
+        $permisosCatalogos = config('access.permisos_catalogos');
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate([
@@ -24,6 +25,7 @@ class AccessControlSeeder extends Seeder
 
             'comunicaciones' => [
                 'dashboard.ver',
+                'iniciativas.ver',
                 'solicitudes.crear',
                 'solicitudes.ver_propias',
                 'solicitudes.ver_todas',
@@ -50,27 +52,26 @@ class AccessControlSeeder extends Seeder
                 'patrocinadores.editar',
                 'patrocinadores.cambiar_estado',
 
-                'efemerides.ver',
-                'efemerides.crear',
-                'efemerides.editar',
-                'efemerides.cambiar_estado',
+                ...$permisosCatalogos,
             ],
 
             Role::SOLICITANTE => [
                 'dashboard.ver',
+                'iniciativas.ver',
                 'solicitudes.crear',
                 'solicitudes.ver_propias',
             ],
 
             'solo_lectura' => [
                 'dashboard.ver',
+                'iniciativas.ver',
                 'solicitudes.ver_todas',
                 'calendario.ver',
                 'kanban.ver',
                 'informes.ver',
                 'proyectos.ver',
                 'patrocinadores.ver',
-                'efemerides.ver',
+                ...array_filter($permisosCatalogos, fn (string $permiso): bool => str_ends_with($permiso, '.ver')),
             ],
         ];
 

@@ -3,11 +3,13 @@
 namespace App\Models\Solicitudes\Iniciativas;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Iniciativas\SolicitudFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** @property CarbonInterface $fecha_envio */
 class Solicitud extends Model
 {
     /** @use HasFactory<SolicitudFactory> */

@@ -3,7 +3,24 @@
 use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
+use App\Http\Controllers\Catalogos\TipoCoberturaController;
+use App\Http\Controllers\Solicitudes\IniciativaController;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('iniciativas')
+    ->name('iniciativas.')
+    ->middleware('can:iniciativas.ver')
+    ->controller(IniciativaController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('crear', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('{iniciativa}', 'show')->name('show');
+        Route::get('{iniciativa}/editar', 'edit')->name('edit');
+        Route::put('{iniciativa}', 'update')->name('update');
+        Route::patch('{iniciativa}/cancelar', 'cancelar')->name('cancelar');
+        Route::get('{iniciativa}/archivos/{archivo}', 'descargar')->name('descargar')->whereNumber('archivo');
+    });
 
 Route::prefix('catalogos/proyectos')
     ->name('catalogos.proyectos.')
@@ -32,4 +49,14 @@ Route::prefix('catalogos/patrocinadores')
         Route::post('/', 'store')->name('store');
         Route::put('{patrocinador}', 'update')->name('update');
         Route::patch('{patrocinador}/estado', 'updateEstado')->name('estado');
+    });
+
+Route::prefix('catalogos/tipos-cobertura')
+    ->name('catalogos.tipos-cobertura.')
+    ->controller(TipoCoberturaController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{tipoCobertura}', 'update')->name('update');
+        Route::patch('{tipoCobertura}/estado', 'updateEstado')->name('estado');
     });

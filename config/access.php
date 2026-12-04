@@ -8,6 +8,17 @@ $permisosAdministracionUsuarios = [
     'usuarios.restablecer_contrasena',
 ];
 
+$permisosCatalogos = [
+    'tipos_cobertura.ver',
+    'tipos_cobertura.crear',
+    'tipos_cobertura.editar',
+    'tipos_cobertura.cambiar_estado',
+    'efemerides.ver',
+    'efemerides.crear',
+    'efemerides.editar',
+    'efemerides.cambiar_estado',
+];
+
 return [
 
     'permissions' => [
@@ -27,13 +38,10 @@ return [
         'patrocinadores.editar',
         'patrocinadores.cambiar_estado',
 
-        // Efemérides
-        'efemerides.ver',
-        'efemerides.crear',
-        'efemerides.editar',
-        'efemerides.cambiar_estado',
+        ...$permisosCatalogos,
 
         // Solicitudes
+        'iniciativas.ver',
         'solicitudes.crear',
         'solicitudes.ver_propias',
         'solicitudes.ver_todas',
@@ -63,5 +71,6 @@ return [
     ],
 
     'permisos_administracion_usuarios' => $permisosAdministracionUsuarios,
+    'permisos_catalogos' => $permisosCatalogos,
 
 ];

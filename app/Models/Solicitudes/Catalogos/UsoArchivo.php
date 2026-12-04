@@ -8,7 +8,9 @@ use App\Models\Solicitudes\Archivos\RecursoComunicacional;
 use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
+use Database\Factories\Solicitudes\Catalogos\UsoArchivoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class UsoArchivo extends Model
 {
     use FiltraPorActivo;
+
+    /** @use HasFactory<UsoArchivoFactory> */
+    use HasFactory;
 
     protected $table = 'usos_archivos';
 

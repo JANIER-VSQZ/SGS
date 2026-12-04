@@ -2,9 +2,11 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     CalendarDays,
+    Camera,
     FolderGit2,
     LayoutDashboard,
     LayoutGrid,
+    LibraryBig,
     Network,
     ScrollText,
     UserCog,
@@ -50,6 +52,7 @@ const footerNavItems: NavItem[] = [
 
 const moduleIcons: Record<string, LucideIcon> = {
     CalendarDays,
+    Camera,
     LayoutDashboard,
     Network,
     ScrollText,
@@ -101,7 +104,11 @@ export function AppSidebar() {
                     />
                 )}
                 {catalogosItems.length > 0 && (
-                    <NavMain items={catalogosItems} label="Catálogos" />
+                    <NavMain
+                        items={catalogosItems}
+                        label="Catálogos"
+                        collapsibleIcon={LibraryBig}
+                    />
                 )}
             </SidebarContent>
 

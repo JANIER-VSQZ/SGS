@@ -11,7 +11,6 @@ import InputError from '@/components/input-error';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
     Dialog,
     DialogClose,
@@ -461,7 +460,6 @@ export default function UsuariosIndex({
     roles,
     filtros,
     permisos,
-    indicadores,
 }: Props) {
     const [operacion, seleccionar] = useState<Operacion | null>(null);
     const esUsuarios = filtros.tab === 'usuarios';

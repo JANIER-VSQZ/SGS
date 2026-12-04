@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property CodigoTipoServicio $codigo */
 #[Fillable(['nombre', 'codigo', 'descripcion', 'activo'])]
 class TipoServicio extends Model
 {

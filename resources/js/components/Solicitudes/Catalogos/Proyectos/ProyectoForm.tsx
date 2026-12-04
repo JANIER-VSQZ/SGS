@@ -39,6 +39,7 @@ export default function ProyectoForm({
         nombre: proyecto?.nombre ?? '',
         descripcion: proyecto?.descripcion ?? '',
         patrocinador_id: proyecto?.patrocinador_id ?? null,
+        fecha_finalizacion: proyecto?.fecha_finalizacion ?? '',
     });
 
     function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -158,6 +159,39 @@ export default function ProyectoForm({
                         <InputError
                             id="proyecto-patrocinador-error"
                             message={form.errors.patrocinador_id}
+                        />
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="proyecto-finalizacion">
+                            Mes y año de finalización (opcional)
+                        </Label>
+                        <Input
+                            id="proyecto-finalizacion"
+                            name="fecha_finalizacion"
+                            type="month"
+                            min="1000-01"
+                            max="9999-12"
+                            placeholder="AAAA-MM"
+                            value={form.data.fecha_finalizacion}
+                            onChange={(e) =>
+                                form.setData(
+                                    'fecha_finalizacion',
+                                    e.target.value,
+                                )
+                            }
+                            aria-invalid={Boolean(
+                                form.errors.fecha_finalizacion,
+                            )}
+                            aria-describedby={
+                                form.errors.fecha_finalizacion
+                                    ? 'proyecto-finalizacion-error'
+                                    : undefined
+                            }
+                        />
+                        <InputError
+                            id="proyecto-finalizacion-error"
+                            message={form.errors.fecha_finalizacion}
+                            role="alert"
                         />
                     </div>
                     <DialogFooter>

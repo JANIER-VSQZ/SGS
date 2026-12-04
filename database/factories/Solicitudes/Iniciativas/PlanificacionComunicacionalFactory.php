@@ -21,9 +21,15 @@ class PlanificacionComunicacionalFactory extends Factory
         return [
             'iniciativa_id' => IniciativaComunicacional::factory()->dePlanificacion(),
             'efemerides_id' => null,
-            'fecha_ocurrencia' => fn (array $atributos): CarbonInterface => isset($atributos['efemerides_id'])
-                ? Date::parse(Efemeride::query()->whereKey($atributos['efemerides_id'])->firstOrFail()->fecha)->setTime(9, 0)
-                : now()->addWeeks(2)->setTime(9, 0),
+            'fecha_ocurrencia' => function (array $atributos): ?CarbonInterface {
+                if (! isset($atributos['efemerides_id'])) {
+                    return now()->addWeeks(2)->setTime(9, 0);
+                }
+
+                $efemeride = Efemeride::query()->whereKey($atributos['efemerides_id'])->firstOrFail();
+
+                return $efemeride->fecha === null ? null : Date::parse($efemeride->fecha)->setTime(9, 0);
+            },
         ];
     }
 

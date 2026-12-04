@@ -28,6 +28,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'dashboard.ver',
                 'orden' => 1,
             ],
+            [
+                'nombre' => 'Iniciativas comunicacionales',
+                'ruta' => 'iniciativas.index',
+                'grupo' => 'General',
+                'icono' => 'ScrollText',
+                'permiso' => 'iniciativas.ver',
+                'orden' => 2,
+            ],
 
             [
                 'nombre' => 'Administración de organigrama',
@@ -79,6 +87,14 @@ class ModuloSeeder extends Seeder
                 'icono' => 'CalendarDays',
                 'permiso' => 'efemerides.ver',
                 'orden' => 31,
+            ],
+            [
+                'nombre' => 'Servicios de cobertura',
+                'ruta' => 'catalogos.tipos-cobertura.index',
+                'grupo' => 'Catálogos',
+                'icono' => 'Camera',
+                'permiso' => 'tipos_cobertura.ver',
+                'orden' => 32,
             ],
 
         ];

@@ -25,8 +25,10 @@ test('an administrator can sign in and open the organigrama administration panel
 
     $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->component('dashboard')
-        ->where('modulos.1.nombre', 'Administración de organigrama')
-        ->where('modulos.1.url', route('organigrama.dashboard')));
+        ->where('modulos', fn ($modulos) => collect($modulos)->contains(
+            fn (array $modulo): bool => $modulo['nombre'] === 'Administración de organigrama'
+                && $modulo['url'] === route('organigrama.dashboard')
+        )));
 
     $this->get(route('organigrama.dashboard'))
         ->assertOk()
@@ -118,8 +120,11 @@ test('management permissions alone do not allow an unrelated role to edit organi
     $usuario->roles()->attach($rol);
 
     $this->actingAs($usuario)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-        ->has('modulos', 2)
-        ->where('modulos.1.url', route('organigrama.index')));
+        ->where('modulos', fn ($modulos) => collect($modulos)
+            ->where('grupo', 'Organigrama')
+            ->pluck('url')
+            ->values()
+            ->all() === [route('organigrama.index')]));
 
     $this->get(route('organigrama.dashboard'))->assertForbidden();
     $this->post(route('organigrama.empleados.store'))->assertForbidden();

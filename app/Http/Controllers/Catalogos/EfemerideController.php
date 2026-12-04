@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Catalogos;
 
+use App\Actions\Solicitudes\Catalogos\Efemerides\ActualizarEfemeride;
+use App\Actions\Solicitudes\Catalogos\Efemerides\CambiarEstadoEfemeride;
+use App\Actions\Solicitudes\Catalogos\Efemerides\CrearEfemeride;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Solicitudes\Catalogos\Efemerides\StoreEfemerideRequest;
 use App\Http\Requests\Solicitudes\Catalogos\Efemerides\UpdateEfemerideRequest;
 use App\Http\Requests\Solicitudes\Catalogos\Efemerides\UpdateEstadoEfemerideRequest;
 use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\Proyecto;
+use App\Services\Solicitudes\ListadoCatalogo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,35 +20,24 @@ use Inertia\Response;
 
 class EfemerideController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ListadoCatalogo $listado): Response
     {
         Gate::authorize('viewAny', Efemeride::class);
 
         $filtros = $request->validate([
-            'buscar' => ['nullable', 'string', 'max:150'],
-            'estado' => ['nullable', 'in:activo,inactivo'],
+            ...ListadoCatalogo::FILTROS,
+            'recurrencia' => ['nullable', 'in:anual,unica'],
         ]);
-
-        $query = Efemeride::query();
-        $buscar = $filtros['buscar'] ?? '';
-        $estado = $filtros['estado'] ?? null;
-
-        if ($buscar !== '') {
-            $query->whereLike('nombre', '%'.$buscar.'%');
-        }
-
-        if ($estado !== null) {
-            $query->where('activo', $estado === 'activo');
-        }
-
-        $efemerides = $query
+        $query = Efemeride::query()
+            ->select(['id', 'nombre', 'descripcion', 'fecha', 'dia', 'mes', 'dias_anticipacion', 'proyecto_id', 'es_recurrente', 'activo'])
             ->with('proyecto:id,nombre')
-            ->withCasts(['fecha' => 'date:Y-m-d'])
-            ->orderBy('fecha')
-            ->orderBy('id')
-            ->paginate(15, ['id', 'nombre', 'descripcion', 'fecha', 'proyecto_id', 'es_recurrente', 'activo'])
-            ->withQueryString();
+            ->orderByDesc('es_recurrente')->orderBy('mes')->orderBy('dia')->orderBy('fecha');
 
+        if (isset($filtros['recurrencia'])) {
+            $query->where('es_recurrente', $filtros['recurrencia'] === 'anual');
+        }
+
+        $efemerides = $listado->paginar($query, $filtros, ['nombre', 'descripcion']);
         $permisos = [
             'crear' => Gate::allows('create', Efemeride::class),
             'editar' => Gate::allows('efemerides.editar'),
@@ -56,44 +49,37 @@ class EfemerideController extends Controller
             'filtros' => $filtros,
             'permisos' => $permisos,
             'proyectos' => fn () => $permisos['crear'] || $permisos['editar']
-                ? Proyecto::query()->orderBy('nombre')->get(['id', 'nombre', 'activo'])
+                ? Proyecto::query()->activos()
+                    ->orWhereIn('id', $efemerides->getCollection()->pluck('proyecto_id')->filter()->unique())
+                    ->orderBy('nombre')->get(['id', 'nombre', 'activo'])
                 : [],
         ]);
     }
 
-    public function store(StoreEfemerideRequest $request): RedirectResponse
+    public function store(StoreEfemerideRequest $request, CrearEfemeride $action): RedirectResponse
     {
-        Efemeride::create($request->validated());
+        $action->execute($request->datos());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => 'Efeméride registrada correctamente.',
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Efeméride registrada correctamente.']);
 
         return back();
     }
 
-    public function update(UpdateEfemerideRequest $request, Efemeride $efemeride): RedirectResponse
+    public function update(UpdateEfemerideRequest $request, Efemeride $efemeride, ActualizarEfemeride $action): RedirectResponse
     {
-        $efemeride->update($request->validated());
+        $action->execute($efemeride, $request->datos());
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => 'Efeméride actualizada correctamente.',
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Efeméride actualizada correctamente.']);
 
         return back();
     }
 
-    public function updateEstado(UpdateEstadoEfemerideRequest $request, Efemeride $efemeride): RedirectResponse
+    public function updateEstado(UpdateEstadoEfemerideRequest $request, Efemeride $efemeride, CambiarEstadoEfemeride $action): RedirectResponse
     {
         $activo = $request->boolean('activo');
-        $efemeride->update(['activo' => $activo]);
+        $action->execute($efemeride, $activo);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => $activo ? 'Efeméride activada.' : 'Efeméride desactivada.',
-        ]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $activo ? 'Efeméride activada.' : 'Efeméride desactivada.']);
 
         return back();
     }

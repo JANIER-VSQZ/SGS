@@ -1,0 +1,173 @@
+import { Link } from '@inertiajs/react';
+import { Eye, Pencil, XCircle } from 'lucide-react';
+import CatalogoPagination from '@/components/Solicitudes/Catalogos/CatalogoPagination';
+import { Button } from '@/components/ui/button';
+import { edit, show } from '@/routes/iniciativas';
+import type {
+    IniciativaFila,
+    ListadoProps,
+} from '@/types/Solicitudes/iniciativa';
+import { fechaVisible, origenes } from './campos-iniciativa';
+import { EstadosTrabajo } from './EstadosTrabajo';
+
+export default function TablaIniciativas({
+    iniciativas,
+    filtrado,
+    onCancelar,
+}: {
+    iniciativas: ListadoProps['iniciativas'];
+    filtrado: boolean;
+    onCancelar: (iniciativa: IniciativaFila) => void;
+}) {
+    if (iniciativas.data.length === 0 && iniciativas.total === 0) {
+        return (
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+                {filtrado
+                    ? 'No hay iniciativas que coincidan con los filtros.'
+                    : 'Aún no hay iniciativas registradas.'}
+            </p>
+        );
+    }
+
+    return (
+        <>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-220 text-left text-sm">
+                    <caption className="sr-only">
+                        Iniciativas comunicacionales
+                    </caption>
+                    <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
+                        <tr>
+                            {[
+                                'Código y actividad',
+                                'Origen',
+                                'Proyecto',
+                                'Solicitante o creador',
+                                'Servicios y estados por trabajo',
+                                'Registro',
+                                'Acciones',
+                            ].map((columna) => (
+                                <th
+                                    key={columna}
+                                    scope="col"
+                                    className="px-4 py-3 font-medium"
+                                >
+                                    {columna}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {iniciativas.data.map((iniciativa) => (
+                            <tr
+                                key={iniciativa.id}
+                                className="align-top hover:bg-muted/25"
+                            >
+                                <th
+                                    scope="row"
+                                    className="max-w-64 px-4 py-3 text-left"
+                                >
+                                    <Link
+                                        href={show(iniciativa.id)}
+                                        className="font-medium wrap-break-word hover:underline"
+                                    >
+                                        {iniciativa.nombre_actividad}
+                                    </Link>
+                                    <p className="text-xs font-normal wrap-anywhere text-muted-foreground">
+                                        {iniciativa.codigo}
+                                    </p>
+                                </th>
+                                <td className="px-4 py-3">
+                                    {
+                                        origenes.find(
+                                            (origen) =>
+                                                origen.id === iniciativa.origen,
+                                        )?.nombre
+                                    }
+                                </td>
+                                <td className="px-4 py-3">
+                                    {iniciativa.proyecto ?? '—'}
+                                </td>
+                                <td className="px-4 py-3">
+                                    {iniciativa.persona ?? '—'}
+                                </td>
+                                <td className="min-w-48 px-4 py-3">
+                                    {iniciativa.trabajos.length === 0 ? (
+                                        '—'
+                                    ) : (
+                                        <ul className="grid gap-2">
+                                            {iniciativa.trabajos.map(
+                                                (trabajo) => (
+                                                    <li
+                                                        key={trabajo.id}
+                                                        className="grid gap-1"
+                                                    >
+                                                        <span className="text-xs wrap-break-word">
+                                                            {trabajo.servicio} ·{' '}
+                                                            {trabajo.titulo}
+                                                        </span>
+                                                        <EstadosTrabajo
+                                                            trabajo={trabajo}
+                                                        />
+                                                    </li>
+                                                ),
+                                            )}
+                                        </ul>
+                                    )}
+                                </td>
+                                <td className="px-4 py-3">
+                                    {fechaVisible(iniciativa.fecha_registro)}
+                                </td>
+                                <td className="px-4 py-3">
+                                    <div className="flex gap-0.5">
+                                        <Button
+                                            asChild
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label="Ver iniciativa"
+                                            title="Ver iniciativa"
+                                        >
+                                            <Link href={show(iniciativa.id)}>
+                                                <Eye />
+                                            </Link>
+                                        </Button>
+                                        {iniciativa.puede_editar && (
+                                            <Button
+                                                asChild
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label="Editar iniciativa"
+                                                title="Editar iniciativa"
+                                            >
+                                                <Link
+                                                    href={edit(iniciativa.id)}
+                                                >
+                                                    <Pencil />
+                                                </Link>
+                                            </Button>
+                                        )}
+                                        {iniciativa.puede_cancelar && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                aria-label="Cancelar iniciativa"
+                                                title="Cancelar iniciativa"
+                                                onClick={() =>
+                                                    onCancelar(iniciativa)
+                                                }
+                                            >
+                                                <XCircle />
+                                            </Button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <CatalogoPagination {...iniciativas} />
+        </>
+    );
+}

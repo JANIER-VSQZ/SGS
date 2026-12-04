@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Solicitudes\Iniciativas;
+
+use App\Enums\Solicitudes\TipoAlmacenamiento;
+use App\Models\Solicitudes\Archivos\Archivo;
+use App\Models\Solicitudes\Archivos\IniciativaArchivo;
+use App\Models\Solicitudes\Archivos\TrabajoArchivo;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
+
+class AlmacenamientoAdjuntos
+{
+    private const string DISCO = 'local';
+
+    /**
+     * @param  list<array{uso_archivo_id: int|string, archivo?: UploadedFile|null, url_externa?: string|null}>  $adjuntos
+     * @param  list<string>  $rutasNuevas
+     */
+    public function adjuntar(IniciativaComunicacional|TrabajoComunicacional $registro, User $usuario, array $adjuntos, array &$rutasNuevas): void
+    {
+        foreach ($adjuntos as $datos) {
+            $archivo = new Archivo;
+            $archivo->autorCarga()->associate($usuario);
+            $carga = $datos['archivo'] ?? null;
+
+            if ($carga instanceof UploadedFile) {
+                $extension = strtolower($carga->getClientOriginalExtension());
+                $nombre = Str::uuid().'.'.$extension;
+                $ruta = 'iniciativas/'.$nombre;
+                $rutasNuevas[] = $ruta;
+                if (Storage::disk(self::DISCO)->putFileAs('iniciativas', $carga, $nombre) !== $ruta) {
+                    throw new RuntimeException('No se pudo guardar el archivo adjunto.');
+                }
+
+                $archivo->forceFill([
+                    'nombre_original' => Str::limit($carga->getClientOriginalName(), 255, ''),
+                    'ruta_archivo' => $ruta,
+                    'disco' => self::DISCO,
+                    'extension' => $extension,
+                    'mime_type' => $carga->getMimeType(),
+                    'tipo_almacenamiento' => TipoAlmacenamiento::ADMINISTRADO,
+                    'tamano_bytes' => $carga->getSize(),
+                    'hash_sha256' => hash_file('sha256', $carga->getPathname()) ?: throw new RuntimeException('No se pudo verificar el archivo adjunto.'),
+                ]);
+            } else {
+                $url = $datos['url_externa'] ?? throw new RuntimeException('Falta el enlace del adjunto.');
+                $archivo->fill([
+                    'nombre_original' => parse_url($url, PHP_URL_HOST),
+                    'tipo_almacenamiento' => TipoAlmacenamiento::ENLACE_EXTERNO,
+                    'url_externa' => $url,
+                ]);
+            }
+
+            if (! $archivo->save()) {
+                throw new RuntimeException('No se pudieron guardar los metadatos del archivo.');
+            }
+
+            $asociacion = $registro->asociacionesArchivos()->make();
+            $asociacion->archivo()->associate($archivo);
+            $asociacion->usoArchivo()->associate((int) $datos['uso_archivo_id']);
+            $asociacion->es_interno = false;
+            if (! $asociacion->save()) {
+                throw new RuntimeException('No se pudo asociar el archivo.');
+            }
+        }
+    }
+
+    public function quitar(IniciativaArchivo|TrabajoArchivo $adjunto): void
+    {
+        $archivo = $adjunto->archivo()->lockForUpdate()->firstOrFail();
+        if (! $adjunto->delete()) {
+            throw new RuntimeException('No se pudo retirar el adjunto.');
+        }
+
+        if ($archivo->asociacionesIniciativas()->exists() || $archivo->asociacionesTrabajos()->exists()
+            || $archivo->asociacionesEntregables()->exists() || $archivo->recursos()->exists()) {
+            return;
+        }
+
+        if (! $archivo->delete()) {
+            throw new RuntimeException('No se pudo retirar el archivo.');
+        }
+        if ($archivo->disco === self::DISCO && $archivo->ruta_archivo !== null) {
+            $ruta = $archivo->ruta_archivo;
+            DB::afterCommit(fn () => $this->limpiar([$ruta]));
+        }
+    }
+
+    /** @param list<string> $rutas */
+    public function limpiar(array $rutas): void
+    {
+        foreach ($rutas as $ruta) {
+            try {
+                if (! Storage::disk(self::DISCO)->delete($ruta)) {
+                    report(new RuntimeException('No se pudo limpiar un archivo de iniciativas: '.$ruta));
+                }
+            } catch (Throwable $error) {
+                report($error);
+            }
+        }
+    }
+
+    public function descargar(Archivo $archivo): StreamedResponse
+    {
+        abort_unless($archivo->tipo_almacenamiento === TipoAlmacenamiento::ADMINISTRADO
+            && $archivo->disco === self::DISCO
+            && is_string($archivo->ruta_archivo)
+            && Storage::disk(self::DISCO)->exists($archivo->ruta_archivo), 404);
+
+        return Storage::disk(self::DISCO)->download($archivo->ruta_archivo, $archivo->nombre_original, [
+            'Content-Type' => 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+}

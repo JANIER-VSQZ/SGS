@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import type { SubmitEvent } from 'react';
+import type { ReactNode, SubmitEvent } from 'react';
 import InputError from '@/components/input-error';
+import { catalogoSelectClass } from '@/components/Solicitudes/Catalogos/CatalogoFilters';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogClose,
@@ -15,16 +15,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { store, update } from '@/routes/catalogos/efemerides';
+import type { PropsDialogoCatalogo } from '@/types/Solicitudes/Catalogos/catalogo';
+import { meses } from '@/types/Solicitudes/Catalogos/efemeride';
 import type {
     Efemeride,
     ProyectoParaEfemeride,
 } from '@/types/Solicitudes/Catalogos/efemeride';
 
-interface Props {
+interface Props extends PropsDialogoCatalogo {
     efemeride: Efemeride | null;
     proyectos: ProyectoParaEfemeride[];
-    onClose: () => void;
-    onCloseAutoFocus: (event: Event) => void;
 }
 
 export default function EfemerideForm({
@@ -37,17 +37,42 @@ export default function EfemerideForm({
         nombre: efemeride?.nombre ?? '',
         descripcion: efemeride?.descripcion ?? '',
         fecha: efemeride?.fecha ?? '',
-        proyecto_id: efemeride?.proyecto_id ?? null,
+        dia: String(efemeride?.dia ?? ''),
+        mes: String(efemeride?.mes ?? ''),
+        dias_anticipacion: String(efemeride?.dias_anticipacion ?? 0),
+        proyecto_id: String(efemeride?.proyecto_id ?? ''),
         es_recurrente: efemeride?.es_recurrente ?? false,
     });
 
     function guardar(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (form.processing) return;
 
+        form.transform((datos) => ({
+            ...datos,
+            fecha: datos.es_recurrente ? null : datos.fecha,
+            dia: datos.es_recurrente ? datos.dia : null,
+            mes: datos.es_recurrente ? datos.mes : null,
+        }));
         form.submit(efemeride ? update(efemeride.id) : store(), {
             preserveScroll: true,
             onSuccess: onClose,
         });
+    }
+
+    const proyectosDisponibles = proyectos.filter(
+        (proyecto) => proyecto.activo || proyecto.id === efemeride?.proyecto_id,
+    );
+
+    function vincularCampo(nombre: keyof typeof form.data) {
+        const id = `efemeride-${nombre}`;
+        const error = form.errors[nombre];
+        return {
+            id,
+            name: nombre,
+            'aria-invalid': Boolean(error),
+            'aria-describedby': error ? `${id}-error` : undefined,
+        };
     }
 
     return (
@@ -66,158 +91,204 @@ export default function EfemerideForm({
                         {efemeride ? 'Editar efeméride' : 'Nueva efeméride'}
                     </DialogTitle>
                     <DialogDescription>
-                        Selecciona «Institucional» si la efeméride no pertenece
-                        a un proyecto.
+                        Los campos con asterisco son obligatorios.
                     </DialogDescription>
                 </DialogHeader>
-
                 <form className="grid gap-4" onSubmit={guardar}>
-                    <div className="grid gap-2">
-                        <Label htmlFor="efemeride-nombre">Nombre</Label>
-                        <Input
-                            id="efemeride-nombre"
-                            name="nombre"
-                            required
-                            maxLength={150}
-                            value={form.data.nombre}
-                            onChange={(event) =>
-                                form.setData('nombre', event.target.value)
-                            }
-                            aria-invalid={Boolean(form.errors.nombre)}
-                            aria-describedby={
-                                form.errors.nombre
-                                    ? 'efemeride-nombre-error'
-                                    : undefined
-                            }
-                        />
-                        <InputError
-                            id="efemeride-nombre-error"
-                            message={form.errors.nombre}
-                        />
-                    </div>
-
-                    <div className="grid gap-2 sm:grid-cols-2 sm:gap-4">
-                        <div className="grid content-start gap-2">
-                            <Label htmlFor="efemeride-fecha">Fecha</Label>
+                    <fieldset disabled={form.processing} className="grid gap-4">
+                        <Campo
+                            nombre="nombre"
+                            etiqueta="Nombre"
+                            requerido
+                            error={form.errors.nombre}
+                        >
                             <Input
-                                id="efemeride-fecha"
-                                name="fecha"
-                                type="date"
+                                {...vincularCampo('nombre')}
                                 required
-                                value={form.data.fecha}
+                                maxLength={150}
+                                value={form.data.nombre}
                                 onChange={(event) =>
-                                    form.setData('fecha', event.target.value)
-                                }
-                                aria-invalid={Boolean(form.errors.fecha)}
-                                aria-describedby={
-                                    form.errors.fecha
-                                        ? 'efemeride-fecha-error'
-                                        : undefined
+                                    form.setData('nombre', event.target.value)
                                 }
                             />
-                            <InputError
-                                id="efemeride-fecha-error"
-                                message={form.errors.fecha}
-                            />
-                        </div>
-
-                        <div className="grid min-w-0 content-start gap-2">
-                            <Label htmlFor="efemeride-proyecto">Proyecto</Label>
+                        </Campo>
+                        <Campo
+                            nombre="es_recurrente"
+                            etiqueta="Recurrencia"
+                            requerido
+                            error={form.errors.es_recurrente}
+                        >
                             <select
-                                id="efemeride-proyecto"
-                                name="proyecto_id"
-                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive"
-                                value={form.data.proyecto_id ?? ''}
-                                onChange={(event) => {
-                                    const valor = event.target.value;
-                                    form.setData(
-                                        'proyecto_id',
-                                        valor === '' ? null : Number(valor),
-                                    );
-                                }}
-                                aria-invalid={Boolean(form.errors.proyecto_id)}
-                                aria-describedby={
-                                    form.errors.proyecto_id
-                                        ? 'efemeride-proyecto-error'
-                                        : undefined
+                                {...vincularCampo('es_recurrente')}
+                                className={catalogoSelectClass}
+                                value={
+                                    form.data.es_recurrente ? 'anual' : 'unica'
                                 }
+                                onChange={(event) => {
+                                    form.setData({
+                                        ...form.data,
+                                        es_recurrente:
+                                            event.target.value === 'anual',
+                                        fecha: '',
+                                        dia: '',
+                                        mes: '',
+                                    });
+                                    form.clearErrors('fecha', 'dia', 'mes');
+                                }}
                             >
-                                <option value="">Institucional</option>
-                                {proyectos.map((proyecto) => (
-                                    <option
-                                        key={proyecto.id}
-                                        value={proyecto.id}
-                                    >
-                                        {proyecto.nombre}
-                                        {!proyecto.activo && ' (inactivo)'}
-                                    </option>
-                                ))}
+                                <option value="unica">Fecha única</option>
+                                <option value="anual">Anual</option>
                             </select>
-                            <InputError
-                                id="efemeride-proyecto-error"
-                                message={form.errors.proyecto_id}
-                            />
+                        </Campo>
+                        {form.data.es_recurrente ? (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Campo
+                                    nombre="dia"
+                                    etiqueta="Día"
+                                    requerido
+                                    error={form.errors.dia}
+                                >
+                                    <Input
+                                        {...vincularCampo('dia')}
+                                        type="number"
+                                        required
+                                        min={1}
+                                        max={31}
+                                        value={form.data.dia}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'dia',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </Campo>
+                                <Campo
+                                    nombre="mes"
+                                    etiqueta="Mes"
+                                    requerido
+                                    error={form.errors.mes}
+                                >
+                                    <select
+                                        {...vincularCampo('mes')}
+                                        className={catalogoSelectClass}
+                                        required
+                                        value={form.data.mes}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'mes',
+                                                event.target.value,
+                                            )
+                                        }
+                                    >
+                                        <option value="">
+                                            Seleccionar mes
+                                        </option>
+                                        {meses.map((mes, indice) => (
+                                            <option
+                                                key={mes}
+                                                value={indice + 1}
+                                            >
+                                                {mes}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Campo>
+                            </div>
+                        ) : (
+                            <Campo
+                                nombre="fecha"
+                                etiqueta="Fecha específica"
+                                requerido
+                                error={form.errors.fecha}
+                            >
+                                <Input
+                                    {...vincularCampo('fecha')}
+                                    type="date"
+                                    required
+                                    min="1000-01-01"
+                                    max="9999-12-31"
+                                    value={form.data.fecha}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'fecha',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </Campo>
+                        )}
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Campo
+                                nombre="dias_anticipacion"
+                                etiqueta="Días de anticipación"
+                                error={form.errors.dias_anticipacion}
+                            >
+                                <Input
+                                    {...vincularCampo('dias_anticipacion')}
+                                    type="number"
+                                    min={0}
+                                    max={65535}
+                                    value={form.data.dias_anticipacion}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'dias_anticipacion',
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                            </Campo>
+                            <Campo
+                                nombre="proyecto_id"
+                                etiqueta="Proyecto"
+                                error={form.errors.proyecto_id}
+                            >
+                                <select
+                                    {...vincularCampo('proyecto_id')}
+                                    className={catalogoSelectClass}
+                                    value={form.data.proyecto_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'proyecto_id',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">Institucional</option>
+                                    {proyectosDisponibles.map((proyecto) => (
+                                        <option
+                                            key={proyecto.id}
+                                            value={proyecto.id}
+                                        >
+                                            {proyecto.nombre}
+                                            {proyecto.activo
+                                                ? ''
+                                                : ' (inactivo)'}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Campo>
                         </div>
-                    </div>
-
-                    <div className="grid gap-2">
-                        <div className="flex items-center gap-2">
-                            <Checkbox
-                                id="efemeride-recurrencia"
-                                name="es_recurrente"
-                                checked={form.data.es_recurrente}
-                                onCheckedChange={(checked) =>
+                        <Campo
+                            nombre="descripcion"
+                            etiqueta="Descripción"
+                            error={form.errors.descripcion}
+                        >
+                            <textarea
+                                {...vincularCampo('descripcion')}
+                                rows={3}
+                                maxLength={10000}
+                                value={form.data.descripcion}
+                                onChange={(event) =>
                                     form.setData(
-                                        'es_recurrente',
-                                        checked === true,
+                                        'descripcion',
+                                        event.target.value,
                                     )
                                 }
-                                aria-invalid={Boolean(
-                                    form.errors.es_recurrente,
-                                )}
-                                aria-describedby={
-                                    form.errors.es_recurrente
-                                        ? 'efemeride-recurrencia-error'
-                                        : undefined
-                                }
+                                className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive"
                             />
-                            <Label htmlFor="efemeride-recurrencia">
-                                Se repite cada año
-                            </Label>
-                        </div>
-                        <InputError
-                            id="efemeride-recurrencia-error"
-                            message={form.errors.es_recurrente}
-                        />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="efemeride-descripcion">
-                            Descripción (opcional)
-                        </Label>
-                        <textarea
-                            id="efemeride-descripcion"
-                            name="descripcion"
-                            rows={3}
-                            maxLength={10000}
-                            value={form.data.descripcion}
-                            onChange={(event) =>
-                                form.setData('descripcion', event.target.value)
-                            }
-                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive"
-                            aria-invalid={Boolean(form.errors.descripcion)}
-                            aria-describedby={
-                                form.errors.descripcion
-                                    ? 'efemeride-descripcion-error'
-                                    : undefined
-                            }
-                        />
-                        <InputError
-                            id="efemeride-descripcion-error"
-                            message={form.errors.descripcion}
-                        />
-                    </div>
-
+                        </Campo>
+                    </fieldset>
                     <DialogFooter>
                         <DialogClose asChild>
                             <Button
@@ -235,5 +306,34 @@ export default function EfemerideForm({
                 </form>
             </DialogContent>
         </Dialog>
+    );
+}
+
+function Campo({
+    nombre,
+    etiqueta,
+    requerido,
+    error,
+    children,
+}: {
+    nombre: string;
+    etiqueta: string;
+    requerido?: boolean;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="grid min-w-0 content-start gap-2">
+            <Label htmlFor={`efemeride-${nombre}`}>
+                {etiqueta}
+                {requerido && <span aria-hidden="true">*</span>}
+            </Label>
+            {children}
+            <InputError
+                id={`efemeride-${nombre}-error`}
+                role="alert"
+                message={error}
+            />
+        </div>
     );
 }

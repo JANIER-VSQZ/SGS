@@ -1,0 +1,181 @@
+import type { CatalogoPaginado } from '@/types/Solicitudes/Catalogos/catalogo';
+
+export type Origen = 'solicitud' | 'planificacion';
+export type ServicioCodigo = 'cobertura' | 'video' | 'producto_grafico';
+export type Valor = string | number | boolean | null;
+export type Valores = Record<string, Valor>;
+export type Errores = Partial<Record<string, string>>;
+
+export type Opcion = { id: number | string; nombre: string; activo?: boolean };
+export type Servicio = Opcion & {
+    id: number;
+    codigo: ServicioCodigo;
+    descripcion: string | null;
+};
+export type RequisitoAdjunto = Opcion & {
+    id: number;
+    tipo_servicio_id: number;
+    ambito: 'iniciativa' | 'trabajo';
+    cantidad_minima: number;
+    cantidad_maxima: number | null;
+    tamano_maximo_bytes: number | null;
+    formatos_permitidos: string[] | null;
+    permite_enlace_externo: boolean;
+};
+export type LimitesAdjuntos = {
+    max_archivo_kb: number;
+    max_total_kb: number;
+    max_archivos: number;
+    extensiones: string[];
+};
+export type Catalogos = {
+    proyectos: Opcion[];
+    efemerides: Opcion[];
+    prioridades: Opcion[];
+    modalidades: Opcion[];
+    tipos_cobertura: Opcion[];
+    municipios: Opcion[];
+    tipos_producto: Opcion[];
+    dimensiones: Opcion[];
+    servicios: Servicio[];
+    tipos_produccion: Opcion[];
+    orientaciones: Opcion[];
+    requisitos_adjuntos: RequisitoAdjunto[];
+    limites_adjuntos: LimitesAdjuntos;
+};
+
+export type AdjuntoExistente = {
+    id: number;
+    archivo_id: number;
+    uso_archivo_id: number;
+    uso: string;
+    nombre: string;
+    tipo: string | null;
+    tamano_bytes: number | null;
+    url_externa: string | null;
+    descargable: boolean;
+};
+export type AdjuntoNuevo = {
+    clave: string;
+    uso_archivo_id: number;
+    archivo: File | null;
+    url_externa: string;
+};
+export type Adjuntos = {
+    existentes: AdjuntoExistente[];
+    eliminados: number[];
+    nuevos: AdjuntoNuevo[];
+};
+export type Fila = { clave: string; valores: Valores };
+
+export type TrabajoFormulario = {
+    clave: string;
+    id?: number;
+    servicio: number;
+    valores: Valores;
+    cobertura: {
+        valores: Valores;
+        tipos_cobertura: number[];
+        momentos_clave: Fila[];
+        vocerias: Fila[];
+        personas_testimonios: Fila[];
+    };
+    video: Valores;
+    graficos: Fila[];
+    adjuntos: Adjuntos;
+};
+export type Formulario = {
+    origen: Origen;
+    general: Valores;
+    planificacion: Valores;
+    trabajos: TrabajoFormulario[];
+    adjuntos: Adjuntos;
+};
+export type Persona = { nombre: string | null; empleado: string | null };
+export type TrabajoResumen = {
+    id: number;
+    codigo: string;
+    titulo: string;
+    servicio: string;
+    estado_aprobacion: string;
+    estado_ejecucion: string;
+};
+export type Encabezado = {
+    id: number;
+    codigo: string;
+    nombre_actividad: string;
+    origen: Origen;
+    proyecto: string | null;
+    persona: string | null;
+    fecha_registro: string | null;
+    puede_editar: boolean;
+    puede_cancelar: boolean;
+};
+export type IniciativaFila = Encabezado & { trabajos: TrabajoResumen[] };
+export type TrabajoDetalle = TrabajoResumen & {
+    tipo_servicio_id: number;
+    prioridad_id: number;
+    fecha_entrega_solicitada: string;
+    indicaciones_adicionales: string | null;
+    cobertura:
+        | (Valores & {
+              tipos_cobertura: number[];
+              momentos_clave: Valores[];
+              vocerias: Valores[];
+              personas_testimonios: Valores[];
+          })
+        | null;
+    video: Valores | null;
+    graficos: Valores[];
+    adjuntos: AdjuntoExistente[];
+    motivo_cancelacion: string | null;
+    motivo_rechazo: string | null;
+};
+export type EventoIniciativa = {
+    id: number;
+    descripcion: string;
+    persona: string;
+    fecha: string | null;
+};
+export type IniciativaDetalle = Encabezado & {
+    proyecto_id: number | null;
+    objetivo_comunicacional: string;
+    descripcion: string | null;
+    publico_objetivo: string | null;
+    mensaje_principal: string | null;
+    observaciones: string | null;
+    empleado: string | null;
+    creador: string;
+    fecha_envio: string | null;
+    planificacion: Valores | null;
+    trabajos: TrabajoDetalle[];
+    adjuntos: AdjuntoExistente[];
+    historial: EventoIniciativa[];
+    comentarios: EventoIniciativa[];
+};
+export type IniciativaEditable = Omit<
+    IniciativaDetalle,
+    'historial' | 'comentarios'
+> & { version: number };
+export type Filtros = Partial<
+    Record<
+        | 'buscar'
+        | 'origen'
+        | 'proyecto_id'
+        | 'tipo_servicio_id'
+        | 'estado_aprobacion'
+        | 'estado_ejecucion'
+        | 'solicitante_id'
+        | 'desde'
+        | 'hasta',
+        string | null
+    >
+>;
+export type ListadoProps = {
+    iniciativas: CatalogoPaginado<IniciativaFila>;
+    filtros: Filtros;
+    proyectos: Opcion[];
+    servicios: Opcion[];
+    solicitantes: { id: number; name: string }[] | null;
+    puedeCrear: boolean;
+};

@@ -15,6 +15,7 @@
     $telefonosFormulario = count($telefonosFormulario) ? array_values($telefonosFormulario) : [['numero' => '', 'es_principal' => false]];
     $contactosFormulario = $contactosFormulario ?: [[]];
     $opcionesParentesco = $parentescos->mapWithKeys(fn ($parentesco) => [$parentesco->id => $parentesco->nombre.($parentesco->estado->value === 'inactivo' ? ' (inactivo)' : '')]);
+    $proyectosSeleccionados = $editando && ! old('proyectos_presentes') ? $empleado->proyectos->modelKeys() : [];
 @endphp
 
 <x-organigrama::layout :title="$editando ? 'Editar empleado' : 'Registrar empleado'">
@@ -47,6 +48,20 @@
                 <x-organigrama::select name="sede_id" label="Sede" :options="$sedes->mapWithKeys(fn ($sede) => [$sede->id => $sede->nombre.($sede->estado->value === 'inactivo' ? ' (inactiva)' : '')])" :value="$empleado->sede_id" placeholder="Sin especificar" />
             </div>
         </section>
+
+        <fieldset class="border-t border-border pt-7" aria-labelledby="proyectos-titulo">
+            <legend id="proyectos-titulo" class="pr-3 text-lg font-semibold text-foreground">Proyectos</legend>
+            <input type="hidden" name="proyectos_presentes" value="1">
+            @if($proyectos->isNotEmpty())
+                <x-organigrama::select name="proyecto_ids" label="Seleccionar proyectos (opcional)"
+                    :options="$proyectos->mapWithKeys(fn ($proyecto) => [$proyecto->id => $proyecto->nombre.($proyecto->activo ? '' : ' (inactivo)')])"
+                    :value="$proyectosSeleccionados" placeholder="Busca por nombre" searchable multiple />
+            @else
+                <p class="text-sm text-muted-foreground">No hay proyectos disponibles para asignar.</p>
+                @error('proyecto_ids')<p class="mt-2 text-xs text-destructive">{{ $message }}</p>@enderror
+                @error('proyecto_ids.*')<p class="mt-2 text-xs text-destructive">{{ $message }}</p>@enderror
+            @endif
+        </fieldset>
 
         <section class="border-t border-border pt-7" aria-labelledby="correos-titulo">
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="correos-titulo" class="text-lg font-semibold text-foreground">Correos electrónicos</h2><p class="mt-1 text-sm text-muted-foreground">Puedes registrar hasta diez y marcar uno como principal.</p></div><button type="button" class="button-secondary" data-repeater-add="correos">Agregar correo</button></div>

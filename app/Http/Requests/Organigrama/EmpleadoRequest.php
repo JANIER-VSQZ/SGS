@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Organigrama;
 
 use App\Models\Organigrama\Empleado;
+use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Rules\Organigrama\NombrePersonaValido;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -70,6 +71,10 @@ class EmpleadoRequest extends RegistroRequest
             'sede_id' => ['nullable', 'integer', 'exists:sedes,id'],
             'tipo_vinculacion_id' => ['nullable', 'integer', 'exists:tipos_vinculacion,id'],
 
+            'proyectos_presentes' => ['sometimes', 'accepted'],
+            'proyecto_ids' => ['sometimes', 'array', 'list'],
+            'proyecto_ids.*' => ['bail', 'required', 'integer', 'min:1', 'distinct'],
+
             'correos_presentes' => ['sometimes', 'accepted'],
             'correos' => ['sometimes', 'array', 'max:10'],
             'correos.*' => ['array:correo,tipo,es_principal'],
@@ -111,6 +116,7 @@ class EmpleadoRequest extends RegistroRequest
     {
         return [function (Validator $validator): void {
             $this->validarResidencia($validator);
+            $this->validarProyectos($validator);
 
             foreach (['correos', 'telefonos'] as $campo) {
                 $principales = collect((array) $this->input($campo, []))
@@ -142,6 +148,23 @@ class EmpleadoRequest extends RegistroRequest
                 }
             }
         }];
+    }
+
+    private function validarProyectos(Validator $validator): void
+    {
+        $proyectos = $this->input('proyecto_ids', []);
+
+        if (! is_array($proyectos) || $proyectos === [] || $validator->errors()->hasAny(['proyecto_ids', 'proyecto_ids.*'])) {
+            return;
+        }
+
+        $empleado = $this->route('empleado');
+        $asignables = Proyecto::query()->asignablesA($empleado instanceof Empleado ? $empleado : null)
+            ->whereKey($proyectos)->count();
+
+        if ($asignables !== count($proyectos)) {
+            $validator->errors()->add('proyecto_ids', 'Selecciona proyectos activos o que ya estén vinculados a este empleado.');
+        }
     }
 
     private function validarResidencia(Validator $validator, string $prefijo = ''): void

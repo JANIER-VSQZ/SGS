@@ -11,7 +11,7 @@ use App\Models\User;
 test('actualiza el proyecto y filtra su actividad y la de sus efemérides', function () {
     $proyecto = Proyecto::factory()->activo()->create();
     $otro = Proyecto::factory()->activo()->create();
-    $recurrente = Efemeride::factory()->recurrente()->for($proyecto, 'proyecto')->create(['fecha' => '2027-05-16']);
+    $recurrente = Efemeride::factory()->recurrente()->for($proyecto, 'proyecto')->create(['dia' => 16, 'mes' => 5]);
     $inactiva = Efemeride::factory()->noRecurrente()->inactivo()->for($proyecto, 'proyecto')->create();
     $institucional = Efemeride::factory()->institucional()->create();
 
@@ -24,7 +24,9 @@ test('actualiza el proyecto y filtra su actividad y la de sus efemérides', func
     expect($proyecto->efemerides()->activos()->pluck('id')->all())->toBe([$recurrente->id]);
     expect($proyecto->efemerides()->inactivos()->pluck('id')->all())->toBe([$inactiva->id]);
     expect($recurrente->refresh()->es_recurrente)->toBeTrue();
-    expect($recurrente->fecha->toDateString())->toBe('2027-05-16');
+    expect($recurrente->fecha)->toBeNull()
+        ->and($recurrente->dia)->toBe(16)
+        ->and($recurrente->mes)->toBe(5);
     expect($recurrente->proyecto->is($proyecto))->toBeTrue();
     expect($inactiva->refresh()->es_recurrente)->toBeFalse();
     expect($institucional->proyecto)->toBeNull();

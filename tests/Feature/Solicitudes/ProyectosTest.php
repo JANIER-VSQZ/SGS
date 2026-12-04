@@ -101,7 +101,9 @@ test('registra, edita y cambia el estado de un proyecto conservando sus referenc
         ->assertInertiaFlash('toast.message', 'Proyecto registrado correctamente.');
 
     $proyecto = Proyecto::query()->where('nombre', 'Proyecto nuevo')->sole();
-    $this->assertDatabaseHas($proyecto, ['activo' => true, 'descripcion' => null, 'patrocinador_id' => null]);
+    $this->assertDatabaseHas($proyecto, [
+        'activo' => true, 'descripcion' => null, 'patrocinador_id' => null, 'fecha_finalizacion' => null,
+    ]);
     $efemeride = Efemeride::factory()->for($proyecto, 'proyecto')->create();
 
     $this->put(route('catalogos.proyectos.update', $proyecto), ['nombre' => 'Proyecto renombrado', 'activo' => false])
@@ -145,7 +147,7 @@ test('valida los filtros y las mutaciones y permite conservar el nombre del proy
     $this->assertDatabaseHas($proyecto, ['nombre' => 'Proyecto existente', 'activo' => true]);
 });
 
-test('registra la descripción y el patrocinador y muestra ambos en el catálogo', function () {
+test('registra y muestra los campos opcionales del proyecto con la finalización expresada por mes', function () {
     $patrocinador = Patrocinador::factory()->create();
     $descripcion = "Descripción del proyecto\nSegunda línea";
     $catalogo = route('catalogos.proyectos.index');
@@ -155,15 +157,18 @@ test('registra la descripción y el patrocinador y muestra ambos en el catálogo
         'nombre' => 'Proyecto con patrocinio',
         'descripcion' => $descripcion,
         'patrocinador_id' => (string) $patrocinador->id,
+        'fecha_finalizacion' => '2027-03',
     ])->assertRedirect($catalogo)->assertSessionHasNoErrors();
 
     $proyecto = $patrocinador->proyectos()->sole();
     expect($proyecto->patrocinador->is($patrocinador))->toBeTrue();
+    $this->assertDatabaseHas($proyecto, ['fecha_finalizacion' => '2027-03-01']);
 
     $this->get($catalogo)->assertInertia(fn (Assert $pagina) => $pagina
         ->where('proyectos.data.0.descripcion', $descripcion)
         ->where('proyectos.data.0.patrocinador_id', $patrocinador->id)
         ->where('proyectos.data.0.patrocinador.nombre', $patrocinador->nombre)
+        ->where('proyectos.data.0.fecha_finalizacion', '2027-03')
         ->etc());
 });
 
@@ -177,10 +182,12 @@ test('permite actualizar o quitar los campos opcionales y los conserva si se omi
         'nombre' => $proyecto->nombre,
         'descripcion' => 'Descripción actualizada',
         'patrocinador_id' => $patrocinador->id,
+        'fecha_finalizacion' => '2028-02',
     ])->assertSessionHasNoErrors();
     $this->assertDatabaseHas($proyecto, [
         'descripcion' => 'Descripción actualizada',
         'patrocinador_id' => $patrocinador->id,
+        'fecha_finalizacion' => '2028-02-01',
     ]);
 
     $this->put($ruta, ['nombre' => 'Nuevo nombre'])->assertSessionHasNoErrors();
@@ -188,15 +195,35 @@ test('permite actualizar o quitar los campos opcionales y los conserva si se omi
         'nombre' => 'Nuevo nombre',
         'descripcion' => 'Descripción actualizada',
         'patrocinador_id' => $patrocinador->id,
+        'fecha_finalizacion' => '2028-02-01',
     ]);
 
     $this->put($ruta, [
         'nombre' => 'Nuevo nombre',
         'descripcion' => '',
         'patrocinador_id' => null,
+        'fecha_finalizacion' => '',
     ])->assertSessionHasNoErrors();
-    $this->assertDatabaseHas($proyecto, ['descripcion' => null, 'patrocinador_id' => null]);
+    $this->assertDatabaseHas($proyecto, ['descripcion' => null, 'patrocinador_id' => null, 'fecha_finalizacion' => null]);
 });
+
+test('rechaza meses y años de finalización inválidos', function (string $fecha, string $mensaje) {
+    $proyecto = Proyecto::factory()->create(['fecha_finalizacion' => '2027-06-01']);
+    $this->actingAs(usuarioProyectos('comunicaciones'));
+    $datos = ['nombre' => 'Proyecto en validación', 'fecha_finalizacion' => $fecha];
+
+    $this->postJson(route('catalogos.proyectos.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors(['fecha_finalizacion' => $mensaje]);
+    $this->putJson(route('catalogos.proyectos.update', $proyecto), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors(['fecha_finalizacion' => $mensaje]);
+
+    $this->assertDatabaseCount(Proyecto::class, 1);
+    $this->assertDatabaseHas($proyecto, ['fecha_finalizacion' => '2027-06-01']);
+})->with([
+    'mes fuera de rango' => ['2027-13', 'Indica un mes y año de finalización válidos en el formato AAAA-MM.'],
+    'fecha con día' => ['2027-02-28', 'Indica un mes y año de finalización válidos en el formato AAAA-MM.'],
+    'año fuera del rango de MySQL' => ['0999-12', 'El año de finalización debe estar entre 1000 y 9999.'],
+]);
 
 test('rechaza una descripción inválida o un patrocinador que no existe', function () {
     $proyecto = Proyecto::factory()->create();

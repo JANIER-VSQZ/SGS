@@ -6,6 +6,7 @@ export interface Proyecto {
     descripcion: string | null;
     patrocinador_id: number | null;
     patrocinador: Patrocinador | null;
+    fecha_finalizacion: string | null;
     activo: boolean;
 }
 
@@ -13,6 +14,7 @@ export interface ProyectoFormData {
     nombre: string;
     descripcion: string;
     patrocinador_id: number | null;
+    fecha_finalizacion: string;
 }
 
 export interface FiltrosProyecto {

@@ -1,0 +1,429 @@
+<?php
+
+use App\Enums\Solicitudes\CodigoEstadoAprobacion;
+use App\Enums\Solicitudes\CodigoEstadoEjecucion;
+use App\Enums\Solicitudes\OrigenIniciativa;
+use App\Models\Role;
+use App\Models\Solicitudes\Archivos\Archivo;
+use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
+use App\Models\Solicitudes\Catalogos\DimensionProducto;
+use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
+use App\Models\Solicitudes\Catalogos\Prioridad;
+use App\Models\Solicitudes\Catalogos\Proyecto;
+use App\Models\Solicitudes\Catalogos\TipoServicio;
+use App\Models\Solicitudes\Catalogos\UsoArchivo;
+use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Iniciativas\Solicitud;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use App\Models\User;
+use Database\Seeders\AccessControlSeeder;
+use Database\Seeders\ModuloSeeder;
+use Database\Seeders\Solicitudes\SolicitudesSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $this->withoutVite();
+    $this->seed([AccessControlSeeder::class, ModuloSeeder::class, SolicitudesSeeder::class]);
+    Storage::fake('local');
+});
+
+function usuarioIniciativas(string $rol = Role::SOLICITANTE): User
+{
+    return User::factory()->hasAttached(Role::query()->where('nombre', $rol)->sole(), [], 'roles')->create();
+}
+
+function trabajoParaIniciativa(string $servicio = 'video'): array
+{
+    $trabajo = [
+        'titulo' => 'Trabajo de la feria comunitaria',
+        'tipo_servicio_id' => TipoServicio::query()->where('codigo', $servicio)->sole()->id,
+        'prioridad_id' => Prioridad::query()->where('codigo', 'normal')->sole()->id,
+        'fecha_entrega_solicitada' => '2027-03-20T14:00',
+    ];
+
+    return $trabajo + match ($servicio) {
+        'video' => ['video' => ['tipo_produccion' => 'produccion', 'orientacion' => 'vertical', 'requiere_subtitulos' => true]],
+        'cobertura' => ['cobertura' => [
+            'modalidad_id' => ModalidadCobertura::query()->firstOrFail()->id,
+            'publico_participante' => 20,
+            'fecha_inicio_evento' => '2027-03-18T09:00',
+            'fecha_fin_actividad' => '2027-03-18T11:00',
+            'momentos_clave' => [['nombre' => 'Apertura', 'fecha_inicio' => '2027-03-18T09:00', 'fecha_fin' => '2027-03-18T09:10']],
+            'vocerias' => [['nombre' => 'Persona vocera', 'cargo' => 'Coordinación', 'disponibilidad' => 'Al inicio']],
+            'personas_testimonios' => [['nombre' => 'Participante', 'organizacion' => 'Comité local']],
+        ]],
+        'producto_grafico' => ['graficos' => [
+            ['cantidad_piezas' => 2, 'dimensiones_id' => DimensionProducto::query()->firstOrFail()->id],
+            ['cantidad_piezas' => 1, 'dimensiones_id' => DimensionProducto::query()->firstOrFail()->id, 'contenido_textual' => 'Invitación a la feria'],
+        ]],
+    };
+}
+
+function datosIniciativa(array $trabajos = []): array
+{
+    return [
+        'envio' => (string) Str::uuid(),
+        'origen' => 'solicitud',
+        'nombre_actividad' => 'Feria comunitaria',
+        'objetivo_comunicacional' => 'Convocar a la comunidad',
+        'trabajos' => $trabajos ?: [trabajoParaIniciativa()],
+    ];
+}
+
+function usoAdjuntoIniciativas(string $codigo = 'contexto'): int
+{
+    return UsoArchivo::query()->where('codigo', $codigo)->sole()->id;
+}
+
+function imagenAdjuntaIniciativa(string $nombre): UploadedFile
+{
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jhioAAAAASUVORK5CYII=', true);
+
+    return UploadedFile::fake()->createWithContent($nombre, $png);
+}
+
+function datosEdicionIniciativa(array $registro, IniciativaComunicacional $iniciativa): array
+{
+    $datos = Arr::except($registro, ['origen', 'envio', 'archivos']);
+    $datos['version'] = (int) $iniciativa->historial()->max('id');
+    $datos['trabajos'][0]['id'] = $iniciativa->trabajos()->firstOrFail()->id;
+
+    return $datos;
+}
+
+test('registra una solicitud completa con todos los servicios y repeticiones del mismo tipo', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa([
+        trabajoParaIniciativa('cobertura'),
+        trabajoParaIniciativa(),
+        ['titulo' => 'Segundo video'] + trabajoParaIniciativa(),
+        trabajoParaIniciativa('producto_grafico'),
+    ]);
+    $datos['creado_por'] = usuarioIniciativas()->id;
+    $datos['solicitante_id'] = $datos['creado_por'];
+
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $trabajos = $iniciativa->trabajos()->orderBy('id')->get();
+
+    expect($iniciativa->origen)->toBe(OrigenIniciativa::SOLICITUD)
+        ->and($iniciativa->creado_por)->toBe($usuario->id)
+        ->and($iniciativa->solicitud->solicitante_id)->toBe($usuario->id)
+        ->and($iniciativa->planificacion)->toBeNull()
+        ->and($trabajos)->toHaveCount(4)
+        ->and($trabajos->pluck('codigo')->unique())->toHaveCount(4)
+        ->and($trabajos->pluck('estado_aprobacion')->unique()->all())->toBe([CodigoEstadoAprobacion::PENDIENTE])
+        ->and($trabajos->pluck('estado_ejecucion')->unique()->all())->toBe([CodigoEstadoEjecucion::SIN_INICIAR])
+        ->and($trabajos[0]->detalleCobertura->momentosClave->sole()->nombre)->toBe('Apertura')
+        ->and($trabajos[0]->detalleCobertura->vocerias)->toHaveCount(1)
+        ->and($trabajos[0]->detalleCobertura->personasTestimonios)->toHaveCount(1)
+        ->and($trabajos[1]->detalleVideo->requiere_subtitulos)->toBeTrue()
+        ->and($trabajos[2]->titulo)->toBe('Segundo video')
+        ->and($trabajos[2]->detalleVideo)->not->toBeNull()
+        ->and($trabajos[3]->detallesGraficos)->toHaveCount(2);
+
+    $this->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/Iniciativas/show')->where('iniciativa.codigo', $iniciativa->codigo)->has('iniciativa.trabajos', 4));
+});
+
+test('registra planificaciones autorizadas con la fecha de ocurrencia y sin evaluación', function (string $rol) {
+    $usuario = usuarioIniciativas($rol);
+    $datos = ['origen' => 'planificacion', 'planificacion' => ['fecha_ocurrencia' => '2027-03-18T09:00']] + datosIniciativa();
+
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $trabajo = $iniciativa->trabajos()->sole();
+    expect($iniciativa->origen)->toBe(OrigenIniciativa::PLANIFICACION)
+        ->and($iniciativa->solicitud)->toBeNull()
+        ->and($iniciativa->planificacion->fecha_ocurrencia->format('Y-m-d H:i'))->toBe('2027-03-18 09:00')
+        ->and($trabajo->estado_aprobacion)->toBe(CodigoEstadoAprobacion::ACEPTADA)
+        ->and($trabajo->estado_ejecucion)->toBe(CodigoEstadoEjecucion::SIN_INICIAR)
+        ->and($trabajo->evaluado_por)->toBeNull();
+})->with(['administrador', 'comunicaciones']);
+
+test('procesa los archivos y enlaces del formulario multipart y hace idempotente el reenvío', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa();
+    $datos['proyecto_id'] = '';
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'url_externa' => 'https://example.test/material']];
+    $datos['trabajos'][0]['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas('referencia_visual')]];
+    $envio = [
+        'datos' => json_encode($datos, JSON_THROW_ON_ERROR),
+        'trabajos' => [['archivos' => [['archivo' => imagenAdjuntaIniciativa('referencia.png')]]]],
+    ];
+
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $envio)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $archivo = $iniciativa->trabajos()->sole()->asociacionesArchivos()->sole()->archivo;
+
+    expect($iniciativa->asociacionesArchivos()->sole()->archivo->url_externa)->toBe('https://example.test/material')
+        ->and($archivo->nombre_original)->toBe('referencia.png')
+        ->and($archivo->ruta_archivo)->not->toContain('referencia.png')
+        ->and($archivo->hash_sha256)->toMatch('/^[a-f0-9]{64}$/');
+    Storage::disk('local')->assertExists($archivo->ruta_archivo);
+
+    $this->post(route('iniciativas.store'), $envio)->assertRedirect(route('iniciativas.show', $iniciativa));
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 1);
+    $this->assertDatabaseCount(Archivo::class, 2);
+
+    $this->get(route('iniciativas.descargar', [$iniciativa, $archivo]))->assertDownload('referencia.png')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    $this->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->where('iniciativa.trabajos.0.adjuntos.0.nombre', 'referencia.png')
+        ->missing('iniciativa.trabajos.0.adjuntos.0.ruta_archivo')
+        ->missing('iniciativa.trabajos.0.adjuntos.0.disco'));
+});
+
+test('rechaza datos incompletos, ramas de detalle erróneas y catálogos inactivos', function (string $caso, string $campo) {
+    $datos = datosIniciativa();
+    match ($caso) {
+        'sin trabajos' => $datos['trabajos'] = [],
+        'detalle incorrecto' => $datos['trabajos'][0] = Arr::except($datos['trabajos'][0], 'video') + ['cobertura' => trabajoParaIniciativa('cobertura')['cobertura']],
+        'fechas invertidas' => $datos['trabajos'][0] = array_replace_recursive(trabajoParaIniciativa('cobertura'), ['cobertura' => ['fecha_fin_actividad' => '2027-03-18T08:00']]),
+        'proyecto inactivo' => $datos['proyecto_id'] = Proyecto::factory()->create(['activo' => false])->id,
+        'servicio inactivo' => TipoServicio::query()->where('id', $datos['trabajos'][0]['tipo_servicio_id'])->update(['activo' => false]),
+    };
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors($campo);
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 0);
+    $this->assertDatabaseCount(TrabajoComunicacional::class, 0);
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+})->with([
+    ['sin trabajos', 'trabajos'],
+    ['detalle incorrecto', 'trabajos.0.video'],
+    ['fechas invertidas', 'trabajos.0.cobertura.fecha_fin_actividad'],
+    ['proyecto inactivo', 'proyecto_id'],
+    ['servicio inactivo', 'trabajos.0.tipo_servicio_id'],
+]);
+
+test('rechaza extensiones peligrosas, discordancia de contenido y tamaños totales excesivos', function (string $caso, string $campo) {
+    $datos = datosIniciativa();
+    $carga = match ($caso) {
+        'extensión' => UploadedFile::fake()->create('contenido.exe', 1, 'application/pdf'),
+        'contenido' => UploadedFile::fake()->create('contenido.png', 1, 'application/pdf'),
+        'tamaño' => UploadedFile::fake()->create('contenido.pdf', 2, 'application/pdf'),
+    };
+    config(['iniciativas.adjuntos.max_total_kb' => 1]);
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => $carga]];
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors($campo);
+    $this->assertDatabaseCount(Archivo::class, 0);
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 0);
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+})->with([
+    ['extensión', 'archivos.0.archivo'],
+    ['contenido', 'archivos.0.archivo'],
+    ['tamaño', 'archivos'],
+]);
+
+test('aplica los requisitos de adjuntos del catálogo por etapa, uso y ámbito', function () {
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura')]);
+    $uso = usoAdjuntoIniciativas('agenda');
+    TipoServicioUsoArchivo::query()->where('uso_archivo_id', $uso)->update(['cantidad_minima' => 1]);
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.archivos');
+
+    $datos['trabajos'][0]['archivos'] = [['uso_archivo_id' => $uso, 'url_externa' => 'https://example.test/agenda']];
+    $this->postJson(route('iniciativas.store'), $datos)->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.archivos.0.url_externa');
+
+    $datos['trabajos'][0]['archivos'][0]['url_externa'] = 'javascript:alert(1)';
+    $this->postJson(route('iniciativas.store'), $datos)->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.archivos.0.url_externa');
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 0);
+});
+
+test('los solicitantes ven únicamente sus solicitudes y no pueden planificar ni acceder a archivos ajenos', function () {
+    $usuario = usuarioIniciativas();
+    $otro = usuarioIniciativas();
+    $ajena = IniciativaComunicacional::factory()->for($otro, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($otro, 'solicitante'))->create();
+    $propia = IniciativaComunicacional::factory()->for($usuario, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($usuario, 'solicitante'))->create();
+    $archivo = Archivo::factory()->create();
+
+    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/Iniciativas/index')->has('iniciativas.data', 1)
+        ->where('iniciativas.data.0.id', $propia->id)->where('solicitantes', null)
+        ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('iniciativas.index'))));
+    $this->get(route('iniciativas.create'))->assertInertia(fn (Assert $page) => $page->where('puedePlanificar', false));
+    $this->get(route('iniciativas.show', $ajena))->assertForbidden();
+    $this->get(route('iniciativas.edit', $ajena))->assertForbidden();
+    $this->putJson(route('iniciativas.update', $ajena), [])->assertForbidden();
+    $this->patchJson(route('iniciativas.cancelar', $ajena), ['motivo' => 'Motivo ficticio'])->assertForbidden();
+    $this->get(route('iniciativas.descargar', [$ajena, $archivo]))->assertForbidden();
+    $this->get(route('iniciativas.descargar', [$propia, $archivo]))->assertNotFound();
+    $this->postJson(route('iniciativas.store'), ['origen' => 'planificacion'] + datosIniciativa())->assertForbidden();
+    $this->getJson(route('iniciativas.index', ['solicitante_id' => $otro->id]))->assertUnprocessable();
+});
+
+test('los roles de lectura y los usuarios desactivados respetan los límites del módulo', function () {
+    $lector = usuarioIniciativas('solo_lectura');
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
+    TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->create();
+    $datos = datosIniciativa();
+
+    $this->actingAs($lector)->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->where('iniciativa.puede_editar', false)->where('iniciativa.puede_cancelar', false));
+    $this->get(route('iniciativas.create'))->assertForbidden();
+    $this->postJson(route('iniciativas.store'), $datos)->assertForbidden();
+    $this->putJson(route('iniciativas.update', $iniciativa), [])->assertForbidden();
+    $this->patchJson(route('iniciativas.cancelar', $iniciativa), ['motivo' => 'Motivo ficticio'])->assertForbidden();
+
+    $desactivado = usuarioIniciativas('administrador');
+    $desactivado->forceFill(['is_active' => false])->save();
+    $this->actingAs($desactivado)->getJson(route('iniciativas.index'))->assertForbidden();
+    $this->actingAs($desactivado)->postJson(route('iniciativas.store'), $datos)->assertForbidden();
+});
+
+test('busca, filtra por estados del mismo trabajo y pagina desde el servidor', function () {
+    $usuario = usuarioIniciativas('comunicaciones');
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create(['nombre_actividad' => 'Feria de prueba']);
+    TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->deCobertura()->create();
+    TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->deVideo()->enCurso()->create();
+    IniciativaComunicacional::factory()->count(16)->conSolicitud()->create();
+
+    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('iniciativas.data', 15)->where('iniciativas.total', 17));
+    $this->get(route('iniciativas.index', [
+        'buscar' => 'Feria de prueba',
+        'tipo_servicio_id' => TipoServicio::query()->where('codigo', 'video')->sole()->id,
+        'estado_aprobacion' => 'aceptada',
+        'estado_ejecucion' => 'en_curso',
+        'solicitante_id' => $iniciativa->solicitud->solicitante_id,
+    ]))->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 1)->where('iniciativas.data.0.id', $iniciativa->id));
+    $this->get(route('iniciativas.index', [
+        'buscar' => $iniciativa->codigo, 'estado_aprobacion' => 'pendiente', 'estado_ejecucion' => 'en_curso',
+    ]))->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 0));
+});
+
+test('edita conservando identificadores, origen y adjuntos salvo retiro explícito', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa([trabajoParaIniciativa('producto_grafico')]);
+    $datos['archivos'] = [
+        ['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('conservar.png')],
+        ['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('retirar.png')],
+    ];
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $trabajo = $iniciativa->trabajos()->sole();
+    $productos = $trabajo->detallesGraficos()->orderBy('id')->get();
+    [$conservar, $retirar] = $iniciativa->asociacionesArchivos()->with('archivo')->orderBy('id')->get()->all();
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['nombre_actividad'] = 'Feria actualizada';
+    $edicion['trabajos'][0]['graficos'][0]['id'] = $productos[0]->id;
+    $edicion['trabajos'][0]['graficos'][0]['cantidad_piezas'] = 3;
+    $edicion['trabajos'][0]['graficos'][1]['id'] = $productos[1]->id;
+    $edicion['archivos_eliminados'] = [$retirar->id];
+    $edicion['creado_por'] = usuarioIniciativas()->id;
+
+    $this->get(route('iniciativas.edit', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/Iniciativas/edit')->has('iniciativa.adjuntos', 2)->where('iniciativa.version', $edicion['version']));
+    $this->post(route('iniciativas.update', $iniciativa), ['_method' => 'PUT', 'datos' => json_encode($edicion, JSON_THROW_ON_ERROR)])
+        ->assertSessionHasNoErrors()->assertRedirect(route('iniciativas.show', $iniciativa));
+
+    expect($iniciativa->refresh()->nombre_actividad)->toBe('Feria actualizada')
+        ->and($iniciativa->creado_por)->toBe($usuario->id)
+        ->and($iniciativa->origen)->toBe(OrigenIniciativa::SOLICITUD)
+        ->and($iniciativa->trabajos()->sole()->id)->toBe($trabajo->id)
+        ->and($productos[0]->refresh()->cantidad_piezas)->toBe(3)
+        ->and($iniciativa->asociacionesArchivos()->sole()->id)->toBe($conservar->id);
+    Storage::disk('local')->assertExists($conservar->archivo->ruta_archivo);
+    Storage::disk('local')->assertMissing($retirar->archivo->ruta_archivo);
+
+    $this->putJson(route('iniciativas.update', $iniciativa), $edicion)->assertUnprocessable()->assertJsonValidationErrors('version');
+});
+
+test('impide modificar el origen y reasignar trabajos, detalles o adjuntos de otra iniciativa', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa([trabajoParaIniciativa('producto_grafico')]);
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('archivo.png')]];
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $this->post(route('iniciativas.store'), ['envio' => (string) Str::uuid()] + $datos)->assertSessionHasNoErrors();
+    [$propia, $otra] = IniciativaComunicacional::query()->orderBy('id')->get()->all();
+    $edicion = datosEdicionIniciativa($datos, $propia);
+    $url = route('iniciativas.update', $propia);
+
+    $this->putJson($url, ['origen' => 'planificacion'] + $edicion)->assertUnprocessable()->assertJsonValidationErrors('origen');
+
+    $manipulada = $edicion;
+    $manipulada['trabajos'][0]['id'] = $otra->trabajos()->sole()->id;
+    $this->putJson($url, $manipulada)->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.id');
+
+    $manipulada = $edicion;
+    $manipulada['trabajos'][0]['graficos'][0]['id'] = $otra->trabajos()->sole()->detallesGraficos()->firstOrFail()->id;
+    $this->putJson($url, $manipulada)->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.graficos.0.id');
+
+    $this->putJson($url, ['archivos_eliminados' => [$otra->asociacionesArchivos()->sole()->id]] + $edicion)
+        ->assertUnprocessable()->assertJsonValidationErrors('archivos_eliminados');
+
+    expect($otra->asociacionesArchivos()->count())->toBe(1);
+    $this->get(route('iniciativas.descargar', [$propia, $otra->asociacionesArchivos()->sole()->archivo]))->assertNotFound();
+});
+
+test('cancela trabajos elegibles, conserva archivos y rechaza ediciones y cancelaciones posteriores', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa();
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('archivo.png')]];
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $archivo = $iniciativa->asociacionesArchivos()->sole()->archivo;
+    $url = route('iniciativas.cancelar', $iniciativa);
+
+    $this->patchJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('motivo');
+    $this->patch($url, ['motivo' => 'Se movió el evento'])->assertRedirect(route('iniciativas.show', $iniciativa));
+
+    $trabajo = $iniciativa->trabajos()->sole();
+    expect($trabajo->estado_aprobacion)->toBe(CodigoEstadoAprobacion::RETIRADA)
+        ->and($trabajo->estado_ejecucion)->toBe(CodigoEstadoEjecucion::CANCELADO)
+        ->and($trabajo->cancelado_por)->toBe($usuario->id)
+        ->and($trabajo->motivo_cancelacion)->toBe('Se movió el evento')
+        ->and($iniciativa->historial()->where('accion', 'trabajo_cancelado')->count())->toBe(1);
+    Storage::disk('local')->assertExists($archivo->ruta_archivo);
+    $this->get(route('iniciativas.descargar', [$iniciativa, $archivo]))->assertDownload('archivo.png');
+    $this->putJson(route('iniciativas.update', $iniciativa), [])->assertForbidden();
+    $this->patchJson($url, ['motivo' => 'Otro motivo'])->assertForbidden();
+});
+
+test('revierte los datos y limpia los archivos si el registro falla después de subirlos', function () {
+    $datos = datosIniciativa();
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('subida.png')]];
+    HistorialIniciativa::creating(fn () => throw new RuntimeException('Fallo de persistencia simulado'));
+
+    $this->actingAs(usuarioIniciativas())->post(route('iniciativas.store'), $datos)->assertServerError();
+
+    foreach (['iniciativas_comunicacionales', 'solicitudes', 'trabajos_comunicacionales', 'detalles_video', 'archivos', 'iniciativa_archivo'] as $tabla) {
+        $this->assertDatabaseCount($tabla, 0);
+    }
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+});
+
+test('una actualización fallida limpia la carga nueva y conserva el archivo que se iba a retirar', function () {
+    $usuario = usuarioIniciativas();
+    $datos = datosIniciativa();
+    $datos['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('anterior.png')]];
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $original = $iniciativa->asociacionesArchivos()->sole();
+    $ruta = $original->archivo->ruta_archivo;
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['nombre_actividad'] = 'Cambio fallido';
+    $edicion['archivos_eliminados'] = [$original->id];
+    $edicion['archivos'] = [['uso_archivo_id' => usoAdjuntoIniciativas(), 'archivo' => imagenAdjuntaIniciativa('nuevo.png')]];
+    HistorialIniciativa::creating(fn () => throw new RuntimeException('Fallo de persistencia simulado'));
+
+    $this->post(route('iniciativas.update', $iniciativa), ['_method' => 'PUT'] + $edicion)->assertServerError();
+
+    expect($iniciativa->refresh()->nombre_actividad)->toBe($datos['nombre_actividad'])
+        ->and($iniciativa->asociacionesArchivos()->sole()->id)->toBe($original->id)
+        ->and(Storage::disk('local')->allFiles())->toBe([$ruta]);
+});

@@ -5,6 +5,7 @@ namespace App\Models\Organigrama;
 use App\Casts\Fecha;
 use App\Enums\EstadoRegistro;
 use App\Models\Organigrama\Concerns\FiltraPorEstado;
+use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Factories\EmpleadoFactory;
@@ -56,6 +57,12 @@ class Empleado extends Model
     public function asignaciones(): HasMany
     {
         return $this->hasMany(Asignacion::class, 'empleado_id');
+    }
+
+    /** @return BelongsToMany<Proyecto, $this> */
+    public function proyectos(): BelongsToMany
+    {
+        return $this->belongsToMany(Proyecto::class);
     }
 
     /** @return HasOne<User, $this> */

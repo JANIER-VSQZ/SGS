@@ -22,6 +22,22 @@
         </dl>
     </section>
 
+    <section class="panel mt-7 p-5 sm:p-6" aria-labelledby="proyectos-titulo">
+        <h2 id="proyectos-titulo" class="mb-4 text-lg font-semibold text-foreground">Proyectos</h2>
+        <ul class="space-y-3">
+            @forelse($empleado->proyectos as $proyecto)
+                <li class="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0">
+                    <span class="detail-value">{{ $proyecto->nombre }}</span>
+                    @unless($proyecto->activo)
+                        <span class="text-xs text-muted-foreground">Inactivo</span>
+                    @endunless
+                </li>
+            @empty
+                <li class="text-sm text-muted-foreground">No hay proyectos asignados.</li>
+            @endforelse
+        </ul>
+    </section>
+
     <div class="mt-7 grid gap-7 lg:grid-cols-2">
         <section class="panel p-5 sm:p-6" aria-labelledby="correos-titulo">
             <h2 id="correos-titulo" class="mb-4 text-lg font-semibold text-foreground">Correos electrónicos</h2>

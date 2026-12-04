@@ -3,12 +3,27 @@
 namespace App\Services\Solicitudes;
 
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use RuntimeException;
 
 class HistorialService
 {
+    public function registrarIniciativa(IniciativaComunicacional $iniciativa, User $usuario, string $accion, string $descripcion): HistorialIniciativa
+    {
+        $historial = $iniciativa->historial()->make();
+        $historial->usuario()->associate($usuario);
+        $historial->accion = $accion;
+        $historial->descripcion = $descripcion;
+
+        if (! $historial->save()) {
+            throw new RuntimeException('No se pudo guardar el historial de la iniciativa.');
+        }
+
+        return $historial;
+    }
+
     /**
      * @param  array<string, mixed>|null  $valoresAnteriores
      * @param  array<string, mixed>|null  $valoresNuevos

@@ -25,6 +25,12 @@ interface Props {
     ) => void;
 }
 
+const formatoMes = new Intl.DateTimeFormat('es-HN', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
 export default function ProyectoTable({
     proyectos,
     permisos,
@@ -44,6 +50,9 @@ export default function ProyectoTable({
                             </th>
                             <th scope="col" className="px-4 py-3 font-medium">
                                 Patrocinador
+                            </th>
+                            <th scope="col" className="px-4 py-3 font-medium">
+                                Finalización
                             </th>
                             <th scope="col" className="px-4 py-3 font-medium">
                                 Estado
@@ -82,6 +91,25 @@ export default function ProyectoTable({
                                     )}
                                 </td>
                                 <td className="px-4 py-3">
+                                    {proyecto.fecha_finalizacion ? (
+                                        <time
+                                            dateTime={
+                                                proyecto.fecha_finalizacion
+                                            }
+                                        >
+                                            {formatoMes.format(
+                                                new Date(
+                                                    `${proyecto.fecha_finalizacion}-01T00:00:00Z`,
+                                                ),
+                                            )}
+                                        </time>
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            Sin fecha
+                                        </span>
+                                    )}
+                                </td>
+                                <td className="px-4 py-3">
                                     <Badge
                                         variant={
                                             proyecto.activo
@@ -110,7 +138,7 @@ export default function ProyectoTable({
                         {proyectos.data.length === 0 && (
                             <tr>
                                 <td
-                                    colSpan={mostrarAcciones ? 4 : 3}
+                                    colSpan={mostrarAcciones ? 5 : 4}
                                     className="px-4 py-12 text-center text-muted-foreground"
                                 >
                                     No se encontraron proyectos.

@@ -29,10 +29,12 @@ class TipoServicioUsoArchivoSeeder extends Seeder
             [CodigoTipoServicio::VIDEO, 'storyboard', 1, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::VIDEO, 'video_original', null, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, true],
             [CodigoTipoServicio::VIDEO, 'referencia_visual', 10, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, true],
+            [CodigoTipoServicio::VIDEO, 'contexto', 5, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::INICIATIVA, true],
             [CodigoTipoServicio::VIDEO, 'video_final', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],
 
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'contenido_textual', 5, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'referencia_visual', 10, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, true],
+            [CodigoTipoServicio::PRODUCTO_GRAFICO, 'contexto', 5, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::INICIATIVA, true],
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'logotipo', 10, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'archivo_editable', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'producto_final', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],

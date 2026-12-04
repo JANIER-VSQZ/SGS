@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Solicitudes\Iniciativas;
+
+use App\Enums\Solicitudes\OrientacionVideo;
+use App\Enums\Solicitudes\TipoProduccionVideo;
+use App\Models\Organigrama\Municipio;
+use App\Models\Solicitudes\Archivos\IniciativaArchivo;
+use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
+use App\Models\Solicitudes\Archivos\TrabajoArchivo;
+use App\Models\Solicitudes\Catalogos\DimensionProducto;
+use App\Models\Solicitudes\Catalogos\Efemeride;
+use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
+use App\Models\Solicitudes\Catalogos\Prioridad;
+use App\Models\Solicitudes\Catalogos\Proyecto;
+use App\Models\Solicitudes\Catalogos\TipoCobertura;
+use App\Models\Solicitudes\Catalogos\TipoProducto;
+use App\Models\Solicitudes\Catalogos\TipoServicio;
+use App\Models\Solicitudes\Iniciativas\ComentarioIniciativa;
+use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use App\Models\User;
+use App\Policies\Solicitudes\IniciativaPolicy;
+use BackedEnum;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+class DatosIniciativa
+{
+    public function __construct(private IniciativaPolicy $policy, private RequisitosAdjuntos $requisitos) {}
+
+    /** @return array<string, mixed> */
+    public function encabezado(IniciativaComunicacional $iniciativa, User $usuario): array
+    {
+        return [
+            'id' => $iniciativa->id,
+            'codigo' => $iniciativa->codigo,
+            'nombre_actividad' => $iniciativa->nombre_actividad,
+            'origen' => $iniciativa->origen?->value,
+            'proyecto' => $iniciativa->proyecto?->nombre,
+            'persona' => ($iniciativa->esSolicitud() ? $iniciativa->solicitud?->solicitante : $iniciativa->creador)?->name,
+            'fecha_registro' => $iniciativa->created_at?->format('Y-m-d\TH:i'),
+            'puede_editar' => $this->policy->update($usuario, $iniciativa),
+            'puede_cancelar' => $this->policy->cancelar($usuario, $iniciativa),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function trabajoBasico(TrabajoComunicacional $trabajo): array
+    {
+        return [
+            'id' => $trabajo->id,
+            'codigo' => $trabajo->codigo,
+            'titulo' => $trabajo->titulo,
+            'servicio' => $trabajo->tipoServicio->nombre,
+            'estado_aprobacion' => $trabajo->estado_aprobacion?->value,
+            'estado_ejecucion' => $trabajo->estado_ejecucion?->value,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function detalle(IniciativaComunicacional $iniciativa, User $usuario, ?int $version = null): array
+    {
+        $iniciativa->loadMissing([
+            'proyecto', 'creador.empleado', 'solicitud.solicitante.empleado', 'planificacion',
+            'trabajos.tipoServicio', 'trabajos.detalleCobertura.tiposCobertura',
+            'trabajos.detalleCobertura.momentosClave', 'trabajos.detalleCobertura.vocerias',
+            'trabajos.detalleCobertura.personasTestimonios', 'trabajos.detalleVideo', 'trabajos.detallesGraficos',
+            'asociacionesArchivos.archivo', 'asociacionesArchivos.usoArchivo',
+            'trabajos.asociacionesArchivos.archivo', 'trabajos.asociacionesArchivos.usoArchivo',
+        ]);
+
+        $persona = $iniciativa->esSolicitud() ? $iniciativa->solicitud?->solicitante : $iniciativa->creador;
+
+        return [
+            ...$this->encabezado($iniciativa, $usuario),
+            ...$this->campos($iniciativa),
+            'empleado' => $persona?->empleado?->nombre_completo,
+            'creador' => $iniciativa->creador->name,
+            'fecha_envio' => $iniciativa->solicitud?->fecha_envio->format('Y-m-d\TH:i'),
+            'planificacion' => $this->campos($iniciativa->planificacion),
+            'adjuntos' => $this->adjuntos($iniciativa->asociacionesArchivos, $usuario),
+            'trabajos' => $iniciativa->trabajos->map(fn (TrabajoComunicacional $trabajo): array => $this->trabajo($trabajo, $usuario)),
+            ...($version !== null ? ['version' => $version] : $this->seguimiento($iniciativa, $usuario)),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function catalogos(bool $soloActivos): array
+    {
+        $servicios = TipoServicio::query()->when($soloActivos, fn ($query) => $query->activos())
+            ->orderBy('nombre')->get(['id', 'nombre', 'codigo', 'descripcion', 'activo']);
+
+        return [
+            'proyectos' => $this->opciones(Proyecto::class, $soloActivos),
+            'efemerides' => $this->opciones(Efemeride::class, $soloActivos),
+            'prioridades' => $this->opciones(Prioridad::class, $soloActivos),
+            'modalidades' => $this->opciones(ModalidadCobertura::class, $soloActivos),
+            'tipos_cobertura' => $this->opciones(TipoCobertura::class, $soloActivos),
+            'municipios' => Municipio::query()->with('departamentoGeografico:id,nombre')->orderBy('nombre')->get()
+                ->map(fn (Municipio $municipio): array => ['id' => $municipio->id, 'nombre' => $municipio->nombre.' · '.$municipio->departamentoGeografico->nombre]),
+            'tipos_producto' => $this->opciones(TipoProducto::class, $soloActivos),
+            'dimensiones' => $this->opciones(DimensionProducto::class, $soloActivos),
+            'servicios' => $servicios,
+            'tipos_produccion' => array_map(fn (TipoProduccionVideo $tipo): array => ['id' => $tipo->value, 'nombre' => match ($tipo) {
+                TipoProduccionVideo::PRODUCCION => 'Producción',
+                TipoProduccionVideo::EDICION => 'Edición',
+                TipoProduccionVideo::PRODUCCION_EDICION => 'Producción y edición',
+            }], TipoProduccionVideo::cases()),
+            'orientaciones' => array_map(fn (OrientacionVideo $orientacion): array => ['id' => $orientacion->value, 'nombre' => Str::headline($orientacion->value)], OrientacionVideo::cases()),
+            'requisitos_adjuntos' => $this->requisitos->paraServicios(array_values($servicios->map(fn (TipoServicio $servicio): int => $servicio->id)->all()))->map(fn (TipoServicioUsoArchivo $regla): array => [
+                'tipo_servicio_id' => $regla->tipo_servicio_id,
+                'id' => $regla->uso_archivo_id,
+                'nombre' => $regla->usoArchivo->nombre,
+                'ambito' => $regla->ambito->value,
+                'cantidad_minima' => $regla->cantidad_minima,
+                'cantidad_maxima' => $regla->cantidad_maxima,
+                'tamano_maximo_bytes' => $regla->tamano_maximo_bytes,
+                'formatos_permitidos' => $regla->formatos_permitidos,
+                'permite_enlace_externo' => $regla->permite_enlace_externo,
+            ]),
+            'limites_adjuntos' => config('iniciativas.adjuntos'),
+        ];
+    }
+
+    /**
+     * @param  class-string<Model>  $modelo
+     * @return Collection<int, Model>
+     */
+    private function opciones(string $modelo, bool $soloActivos): Collection
+    {
+        return $modelo::query()->when($soloActivos, fn ($query) => $query->where('activo', true))
+            ->orderBy('nombre')->get(['id', 'nombre', 'activo']);
+    }
+
+    /** @return array<string, mixed> */
+    private function trabajo(TrabajoComunicacional $trabajo, User $usuario): array
+    {
+        $cobertura = $trabajo->detalleCobertura;
+
+        return [
+            ...$this->trabajoBasico($trabajo),
+            ...$this->campos($trabajo),
+            'cobertura' => $cobertura === null ? null : [
+                ...$this->campos($cobertura),
+                'tipos_cobertura' => $cobertura->tiposCobertura->modelKeys(),
+                'momentos_clave' => $cobertura->momentosClave->map(fn (Model $registro): array => $this->campos($registro)),
+                'vocerias' => $cobertura->vocerias->map(fn (Model $registro): array => $this->campos($registro)),
+                'personas_testimonios' => $cobertura->personasTestimonios->map(fn (Model $registro): array => $this->campos($registro)),
+            ],
+            'video' => $this->campos($trabajo->detalleVideo),
+            'graficos' => $trabajo->detallesGraficos->map(fn (Model $registro): array => $this->campos($registro)),
+            'adjuntos' => $this->adjuntos($trabajo->asociacionesArchivos, $usuario),
+            'motivo_cancelacion' => $trabajo->motivo_cancelacion,
+            'motivo_rechazo' => $trabajo->motivo_rechazo,
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function campos(?Model $modelo): ?array
+    {
+        if ($modelo === null) {
+            return null;
+        }
+
+        $campos = ['id' => $modelo->getKey()];
+        foreach ($modelo->getFillable() as $campo) {
+            $valor = $modelo->getAttribute($campo);
+            $campos[$campo] = match (true) {
+                $valor instanceof CarbonInterface => $valor->format('Y-m-d\TH:i'),
+                $valor instanceof BackedEnum => $valor->value,
+                default => $valor,
+            };
+        }
+
+        return $campos;
+    }
+
+    /**
+     * @param  Collection<int, covariant IniciativaArchivo|TrabajoArchivo>  $asociaciones
+     * @return list<array<string, mixed>>
+     */
+    private function adjuntos(Collection $asociaciones, User $usuario): array
+    {
+        return array_values($asociaciones->filter(fn (IniciativaArchivo|TrabajoArchivo $adjunto): bool => $this->policy->verAdjunto($usuario, $adjunto))
+            ->map(fn (IniciativaArchivo|TrabajoArchivo $adjunto): array => [
+                'id' => $adjunto->id,
+                'archivo_id' => $adjunto->archivo_id,
+                'uso_archivo_id' => $adjunto->uso_archivo_id,
+                'uso' => $adjunto->usoArchivo->nombre,
+                'nombre' => $adjunto->archivo->nombre_original,
+                'tipo' => $adjunto->archivo->mime_type,
+                'tamano_bytes' => $adjunto->archivo->tamano_bytes,
+                'url_externa' => $adjunto->archivo->esArchivoExterno() && in_array(parse_url($adjunto->archivo->url_externa ?? '', PHP_URL_SCHEME), ['http', 'https'], true)
+                    ? $adjunto->archivo->url_externa : null,
+                'descargable' => ! $adjunto->archivo->esArchivoExterno() && $adjunto->archivo->disco === 'local',
+            ])->all());
+    }
+
+    /** @return array<string, mixed> */
+    private function seguimiento(IniciativaComunicacional $iniciativa, User $usuario): array
+    {
+        return [
+            'historial' => $iniciativa->historial()->with('usuario:id,name')
+                ->whereIn('accion', ['iniciativa_registrada', 'iniciativa_actualizada', 'trabajo_retirado_de_registro', 'trabajo_cancelado', 'iniciativa_cancelada'])
+                ->latest()->orderByDesc('id')->get()->map(fn (HistorialIniciativa $evento): array => [
+                    'id' => $evento->id,
+                    'descripcion' => $evento->descripcion,
+                    'persona' => $evento->usuario->name,
+                    'fecha' => $evento->created_at->format('Y-m-d\TH:i'),
+                ]),
+            'comentarios' => $iniciativa->comentarios()->with('usuario:id,name')->whereNull('entregable_id')
+                ->when(! $this->policy->gestionar($usuario), fn ($query) => $query->noInternos())
+                ->latest()->get()->map(fn (ComentarioIniciativa $comentario): array => [
+                    'id' => $comentario->id,
+                    'descripcion' => $comentario->comentario,
+                    'persona' => $comentario->usuario->name,
+                    'fecha' => $comentario->created_at?->format('Y-m-d\TH:i'),
+                ]),
+        ];
+    }
+}

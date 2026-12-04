@@ -14,6 +14,7 @@ use App\Services\Organigrama\OpcionesEmpleado;
 use App\Services\Organigrama\RegistroOrganizacionalService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -48,6 +49,9 @@ class EmpleadoController extends Controller
             'correos', 'telefonos', 'contactosEmergencia.parentesco', 'contactosEmergencia.municipioResidencia.departamentoGeografico',
             'contactosEmergencia.telefonos',
             'asignacionesVigentes.puesto.cargo', 'asignacionesVigentes.puesto.departamento',
+            'proyectos' => fn (BelongsToMany $proyectos) => $proyectos
+                ->select('proyectos.id', 'proyectos.nombre', 'proyectos.activo')
+                ->orderBy('proyectos.nombre')->orderBy('proyectos.id'),
         ]);
 
         return view('organigrama::empleados.show', [
@@ -80,9 +84,9 @@ class EmpleadoController extends Controller
 
     public function edit(Empleado $empleado, OpcionesEmpleado $opciones): View
     {
-        $empleado->load(['correos', 'telefonos', 'contactosEmergencia.telefonos']);
+        $empleado->load(['correos', 'telefonos', 'contactosEmergencia.telefonos', 'proyectos:id']);
 
-        return view('organigrama::empleados.form', ['empleado' => $empleado, ...$opciones->paraFormulario()]);
+        return view('organigrama::empleados.form', ['empleado' => $empleado, ...$opciones->paraFormulario($empleado)]);
     }
 
     public function update(EmpleadoRequest $request, Empleado $empleado, EmpleadoService $service): RedirectResponse

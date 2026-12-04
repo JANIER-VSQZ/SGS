@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CodigoEstadoAprobacion|null $estado_aprobacion
  * @property CodigoEstadoEjecucion|null $estado_ejecucion
  * @property CarbonInterface|null $fecha_entrega_acordada
+ * @property CarbonInterface|null $fecha_cancelacion
  */
 #[Fillable([
     'tipo_servicio_id',

@@ -7,8 +7,12 @@ export function iniciarCombobox(contenedor) {
     const menu = control.querySelector('[data-combobox-menu]');
     const lista = menu.querySelector('[role="listbox"]');
     const sinResultados = menu.querySelector('[data-combobox-empty]');
+    const seleccion = contenedor.querySelector('[data-combobox-selection]');
+    const resumen = seleccion?.querySelector('[data-combobox-summary]');
+    const limpiar = seleccion?.querySelector('[data-combobox-clear]');
     const placeholder = input.placeholder;
     const requerido = select.required;
+    const multiple = select.multiple;
     const opciones = Array.from(select.options)
         .filter(
             (opcion) =>
@@ -21,26 +25,45 @@ export function iniciarCombobox(contenedor) {
             fila.id = lista.id + '-' + indice;
             fila.dataset.valor = opcion.value;
             fila.className =
-                'cursor-pointer break-words rounded-md px-3 py-2 text-sm hover:bg-green-soft aria-selected:bg-green-soft';
+                'cursor-pointer wrap-anywhere rounded-md px-3 py-2 text-sm hover:bg-green-soft aria-selected:bg-green-soft aria-selected:font-semibold data-activa:bg-green-soft/70 data-activa:outline-1 data-activa:-outline-offset-1 data-activa:outline-green-dark';
             fila.setAttribute('role', 'option');
-            fila.setAttribute('aria-selected', 'false');
             fila.textContent = opcion.label;
-            return { fila, texto: normalizarBusqueda(opcion.label) };
+            return { fila, opcion, texto: normalizarBusqueda(opcion.label) };
         });
     lista.append(...opciones.map(({ fila }) => fila));
 
     let visibles = [];
     let activa = null;
 
+    function actualizarSeleccion() {
+        for (const { fila, opcion } of opciones) {
+            fila.setAttribute('aria-selected', String(opcion.selected));
+        }
+        input.setCustomValidity(
+            requerido && !select.value
+                ? 'Selecciona una opción de la lista.'
+                : '',
+        );
+
+        if (seleccion) {
+            const nombres = Array.from(
+                select.selectedOptions,
+                ({ label }) => label,
+            );
+            resumen.textContent = nombres.join(', ') || 'Sin selección';
+            limpiar.hidden = nombres.length === 0;
+        }
+    }
+
     function destacar(fila, desplazar = false) {
-        activa?.setAttribute('aria-selected', 'false');
+        activa?.removeAttribute('data-activa');
         activa = fila ?? null;
         if (!activa) {
             input.removeAttribute('aria-activedescendant');
             return;
         }
 
-        activa.setAttribute('aria-selected', 'true');
+        activa.setAttribute('data-activa', '');
         input.setAttribute('aria-activedescendant', activa.id);
         if (desplazar) {
             const arriba = activa.offsetTop;
@@ -70,7 +93,8 @@ export function iniciarCombobox(contenedor) {
                 ? visibles[0]
                 : visibles.find(
                       (fila) =>
-                          select.value && fila.dataset.valor === select.value,
+                          fila.dataset.valor &&
+                          fila.getAttribute('aria-selected') === 'true',
                   ),
             true,
         );
@@ -88,23 +112,30 @@ export function iniciarCombobox(contenedor) {
     function cerrar() {
         menu.hidden = true;
         input.placeholder = placeholder;
-        input.value = select.value ? select.selectedOptions[0].label : '';
+        input.value =
+            !multiple && select.value ? select.selectedOptions[0].label : '';
         input.setAttribute('aria-expanded', 'false');
-        input.setCustomValidity(
-            requerido && !select.value
-                ? 'Selecciona una opción de la lista.'
-                : '',
-        );
+        actualizarSeleccion();
         destacar(null);
     }
 
     function elegir(fila) {
-        const anterior = select.value;
-        select.value = fila.dataset.valor;
-        cerrar();
-        input.select();
-        if (select.value !== anterior)
+        const opcion = opciones.find((item) => item.fila === fila)?.opcion;
+        if (!opcion) return;
+
+        const anterior = opcion.selected;
+        opcion.selected = !multiple || !anterior;
+
+        if (multiple) {
+            destacar(fila);
+        } else {
+            cerrar();
+            input.select();
+        }
+
+        if (opcion.selected !== anterior) {
             select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
     }
 
     input.addEventListener('focus', abrir);
@@ -141,8 +172,13 @@ export function iniciarCombobox(contenedor) {
         const fila = event.target.closest('[role="option"]');
         if (fila) elegir(fila);
     });
-    select.addEventListener('change', cerrar);
+    select.addEventListener('change', multiple ? actualizarSeleccion : cerrar);
     select.form?.addEventListener('reset', () => requestAnimationFrame(cerrar));
+    limpiar?.addEventListener('click', () => {
+        select.selectedIndex = -1;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        input.focus();
+    });
 
     for (const label of select.labels) label.htmlFor = input.id;
     input.disabled = select.disabled;
@@ -150,5 +186,6 @@ export function iniciarCombobox(contenedor) {
     select.required = false;
     select.hidden = true;
     control.hidden = false;
+    if (seleccion) seleccion.hidden = false;
     cerrar();
 }
