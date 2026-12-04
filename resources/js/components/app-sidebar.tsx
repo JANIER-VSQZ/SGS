@@ -73,6 +73,7 @@ export function AppSidebar() {
     const organigramaItems = itemsPorGrupo('Organigrama');
     const administracionItems = itemsPorGrupo('Administración');
     const catalogosItems = itemsPorGrupo('Catálogos');
+    const solicitudesItems = itemsPorGrupo('Solicitudes');
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -90,6 +91,9 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain items={mainNavItems} />
+                {solicitudesItems.length > 0 && (
+                    <NavMain items={solicitudesItems} label="Solicitudes" />
+                )}
                 {organigramaItems.length > 0 && (
                     <NavMain
                         items={organigramaItems}

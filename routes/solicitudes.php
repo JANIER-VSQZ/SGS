@@ -5,6 +5,7 @@ use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
+use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Support\Facades\Route;
@@ -61,4 +62,19 @@ Route::prefix('catalogos/tipos-cobertura')
         Route::post('/', 'store')->name('store');
         Route::put('{tipoCobertura}', 'update')->name('update');
         Route::patch('{tipoCobertura}/estado', 'updateEstado')->name('estado');
+    });
+
+
+Route::prefix('solicitudes')
+    ->name('solicitudes.')
+    ->middleware([
+        Authorize::using('solicitudes.ver_propias'),
+        Authorize::using('viewAny', IniciativaComunicacional::class),
+    ])
+    ->controller(SolicitudController::class)
+    ->group(function(): void{
+        Route::get('/', 'index')->name('index');
+        Route::get('crear', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('{codigo}','show')->name('show');
     });

@@ -96,6 +96,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'tipos_cobertura.ver',
                 'orden' => 32,
             ],
+            [
+                'nombre' => 'Mis solicitudes',
+                'ruta' => 'solicitudes.index',
+                'grupo' => 'Solicitudes',
+                'icono' => 'ScrollText',
+                'permiso' => 'solicitudes.ver_propias',
+                'orden' => 3,
+            ],
 
         ];
 

@@ -621,3 +621,38 @@ test('rechaza medidas incompletas, inválidas o combinadas con una dimensión de
         ]);
     $this->assertDatabaseEmpty(IniciativaComunicacional::class);
 });
+
+test('registra una solicitud a nombre de la cuenta autenticada y muestra sus estados', function () {
+    $usuario = usuarioIniciativas();
+    $otro = usuarioIniciativas();
+    $datos = datosIniciativa();
+    $datos['solicitante_id'] = $otro->id;
+
+    $respuesta = $this->actingAs($usuario)->post(route('solicitudes.store'), $datos);
+    $solicitud = $usuario->solicitudesComunicacionales()->sole();
+
+    $url = route('solicitudes.show', ['codigo' => $solicitud->iniciativa->codigo]);
+    $respuesta->assertSessionHasNoErrors()->assertRedirect($url);
+
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/MisSolicitudes/show')
+        ->where('iniciativa.trabajos.0.estado_aprobacion', 'pendiente')
+        ->where('iniciativa.trabajos.0.estado_ejecucion', 'sin_iniciar'));
+});
+
+test('el listado personal y la ficha excluyen solicitudes de otra cuenta', function () {
+    $usuario = usuarioIniciativas();
+    $otro = usuarioIniciativas();
+    $ajena = IniciativaComunicacional::factory()
+        ->for($otro, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($otro, 'solicitante'))
+        ->create();
+
+    $this->actingAs($usuario)->get(route('solicitudes.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Solicitudes/MisSolicitudes/index')
+            ->where('solicitudes.total', 0));
+
+    $this->get(route('solicitudes.show', ['codigo' => $ajena->codigo]))
+        ->assertNotFound();
+});

@@ -41,7 +41,11 @@ const pasos = [
 ];
 const aviso = 'Hay cambios sin guardar. ¿Quieres descartarlos?';
 
-type Props = { catalogos: Catalogos; persona: Persona } & (
+type Props = { catalogos: Catalogos; persona: Persona; navegacionRegistro?: {
+        titulo: string;
+        destino: string;
+        listado: ReturnType<typeof index>;
+    }; } & (
     | { envio: string; puedePlanificar: boolean; iniciativa?: never }
     | { iniciativa: IniciativaEditable; envio?: never; puedePlanificar?: never }
 );
@@ -52,6 +56,7 @@ export default function IniciativaForm({
     envio,
     puedePlanificar,
     iniciativa,
+    navegacionRegistro,
 }: Props) {
     const form = useForm<Formulario>(formularioInicial(catalogos, iniciativa));
     const [paso, setPaso] = useState(0);
@@ -62,9 +67,15 @@ export default function IniciativaForm({
     const consecutivo = useRef(0);
     const enviando = useRef(false);
     const salir = useRef(false);
-    const titulo = iniciativa ? 'Editar iniciativa' : 'Registrar iniciativa';
-    const destino = iniciativa ? update.url(iniciativa.id) : store.url();
     const errores: Errores = { ...form.errors, ...locales };
+
+    const titulo = iniciativa
+    ? 'Editar iniciativa'
+    : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
+
+const destino = iniciativa
+    ? update.url(iniciativa.id)
+    : (navegacionRegistro?.destino ?? store.url());
 
     useFlashToast();
 
@@ -149,12 +160,8 @@ export default function IniciativaForm({
     function descartar() {
         salir.current = true;
         router.visit(
-            iniciativa ? show({ codigo: iniciativa.codigo }) : index(),
-            {
-                onFinish: () => {
-                    salir.current = false;
-                },
-            },
+            iniciativa ? show({ codigo: iniciativa.codigo })
+            : (navegacionRegistro?.listado ?? index())
         );
     }
 
