@@ -90,7 +90,12 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain
+                    items={[
+                        ...mainNavItems,
+                        ...itemsPorGrupo('Planificaciones'),
+                    ]}
+                />
                 {solicitudesItems.length > 0 && (
                     <NavMain items={solicitudesItems} label="Solicitudes" />
                 )}

@@ -22,14 +22,20 @@ class ListarIniciativasRequest extends FormRequest
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
+        $soloPlanificaciones = $this->routeIs('planificaciones.index');
+
         return [
             'buscar' => ['nullable', 'string', 'max:255'],
-            'origen' => ['nullable', Rule::enum(OrigenIniciativa::class)],
+            'origen' => $soloPlanificaciones ? ['exclude'] : ['nullable', Rule::enum(OrigenIniciativa::class)],
             'proyecto_id' => ['nullable', 'integer', 'min:1'],
             'tipo_servicio_id' => ['nullable', 'integer', 'min:1'],
-            'estado_aprobacion' => ['nullable', Rule::enum(CodigoEstadoAprobacion::class)],
+            'estado_aprobacion' => $soloPlanificaciones ? ['exclude'] : ['nullable', Rule::enum(CodigoEstadoAprobacion::class)],
             'estado_ejecucion' => ['nullable', Rule::enum(CodigoEstadoEjecucion::class)],
-            'solicitante_id' => Gate::allows('verTodas', IniciativaComunicacional::class) ? ['nullable', 'integer', 'min:1'] : ['prohibited'],
+            'solicitante_id' => match (true) {
+                $soloPlanificaciones => ['exclude'],
+                Gate::allows('verTodas', IniciativaComunicacional::class) => ['nullable', 'integer', 'min:1'],
+                default => ['prohibited'],
+            },
             'desde' => ['nullable', 'date_format:Y-m-d'],
             'hasta' => ['nullable', 'date_format:Y-m-d', Rule::when($this->filled('desde'), 'after_or_equal:desde')],
         ];

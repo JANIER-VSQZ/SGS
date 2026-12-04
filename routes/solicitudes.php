@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
@@ -7,9 +8,8 @@ use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
-use App\Enums\Solicitudes\OrigenIniciativa;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('iniciativas')
@@ -25,6 +25,17 @@ Route::prefix('iniciativas')
         Route::put('{iniciativa}', 'update')->name('update');
         Route::patch('{iniciativa}/cancelar', 'cancelar')->name('cancelar');
         Route::get('{iniciativa}/archivos/{archivo}', 'descargar')->name('descargar')->whereNumber('archivo');
+    });
+
+Route::prefix('planificaciones')
+    ->name('planificaciones.')
+    ->middleware(Authorize::using('verPlanificaciones', IniciativaComunicacional::class))
+    ->controller(IniciativaController::class)
+    ->group(function (): void {
+        Route::get('/', 'planificaciones')->name('index');
+        Route::get('crear', 'crearPlanificacion')
+            ->middleware(Authorize::using('planificar', IniciativaComunicacional::class))
+            ->name('create');
     });
 
 Route::prefix('catalogos/proyectos')
@@ -73,7 +84,6 @@ Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(
     ->middleware(Authorize::using('verTodas', IniciativaComunicacional::class))
     ->name('solicitudes.todas');
 
-
 Route::prefix('solicitudes')
     ->name('solicitudes.')
     ->middleware([
@@ -81,9 +91,9 @@ Route::prefix('solicitudes')
         Authorize::using('viewAny', IniciativaComunicacional::class),
     ])
     ->controller(SolicitudController::class)
-    ->group(function(): void{
+    ->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('crear', 'create')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('{codigo}','show')->name('show');
+        Route::get('{codigo}', 'show')->name('show');
     });

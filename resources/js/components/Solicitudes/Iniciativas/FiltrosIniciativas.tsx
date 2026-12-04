@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index } from '@/routes/iniciativas';
+import { index as planificaciones } from '@/routes/planificaciones';
 import type {
     Filtros,
     ListadoProps,
@@ -20,7 +21,15 @@ export default function FiltrosIniciativas({
     proyectos,
     servicios,
     solicitantes,
-}: Pick<ListadoProps, 'filtros' | 'proyectos' | 'servicios' | 'solicitantes'>) {
+    soloPlanificaciones,
+}: Pick<
+    ListadoProps,
+    | 'filtros'
+    | 'proyectos'
+    | 'servicios'
+    | 'solicitantes'
+    | 'soloPlanificaciones'
+>) {
     const [valores, setValores] = useState<Filtros>(filtros);
     const [procesando, setProcesando] = useState(false);
     const errores = usePage().props.errors;
@@ -65,12 +74,15 @@ export default function FiltrosIniciativas({
                 Boolean(valor?.trim()),
             ),
         );
-        router.visit(index({ query }), {
-            preserveScroll: true,
-            preserveState: true,
-            onStart: () => setProcesando(true),
-            onFinish: () => setProcesando(false),
-        });
+        router.visit(
+            (soloPlanificaciones ? planificaciones : index)({ query }),
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setProcesando(true),
+                onFinish: () => setProcesando(false),
+            },
+        );
     }
 
     function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -82,10 +94,18 @@ export default function FiltrosIniciativas({
         <form
             onSubmit={enviar}
             className="grid gap-4 border-b p-4"
-            aria-label="Filtros de iniciativas"
+            aria-label={
+                soloPlanificaciones
+                    ? 'Filtros de planificaciones'
+                    : 'Filtros de iniciativas'
+            }
         >
             <div className="grid gap-2">
-                <Label htmlFor="buscar-iniciativas">Buscar iniciativas</Label>
+                <Label htmlFor="buscar-iniciativas">
+                    {soloPlanificaciones
+                        ? 'Buscar planificaciones'
+                        : 'Buscar iniciativas'}
+                </Label>
                 <div className="relative">
                     <Search
                         aria-hidden="true"
@@ -110,22 +130,38 @@ export default function FiltrosIniciativas({
                 <InputError message={errores.buscar} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {opciones.map(({ nombre, etiqueta, opciones }) => (
-                    <CampoEditable
-                        key={nombre}
-                        campo={{ nombre, etiqueta, opciones, tipo: 'select' }}
-                        valor={valores[nombre]}
-                        error={errores[nombre]}
-                        onChange={(valor) =>
-                            setValores({
-                                ...valores,
-                                [nombre]: String(valor ?? ''),
-                            })
-                        }
-                    />
-                ))}
+                {opciones
+                    .filter(
+                        ({ nombre }) =>
+                            !soloPlanificaciones ||
+                            (nombre !== 'origen' &&
+                                nombre !== 'estado_aprobacion'),
+                    )
+                    .map(({ nombre, etiqueta, opciones }) => (
+                        <CampoEditable
+                            key={nombre}
+                            campo={{
+                                nombre,
+                                etiqueta,
+                                opciones,
+                                tipo: 'select',
+                            }}
+                            valor={valores[nombre]}
+                            error={errores[nombre]}
+                            onChange={(valor) =>
+                                setValores({
+                                    ...valores,
+                                    [nombre]: String(valor ?? ''),
+                                })
+                            }
+                        />
+                    ))}
                 <div className="grid gap-2">
-                    <Label htmlFor="fecha-desde">Registro desde</Label>
+                    <Label htmlFor="fecha-desde">
+                        {soloPlanificaciones
+                            ? 'Fecha de actividad desde'
+                            : 'Registro desde'}
+                    </Label>
                     <Input
                         id="fecha-desde"
                         type="date"
@@ -141,7 +177,11 @@ export default function FiltrosIniciativas({
                     <InputError message={errores.desde} />
                 </div>
                 <div className="grid gap-2">
-                    <Label htmlFor="fecha-hasta">Registro hasta</Label>
+                    <Label htmlFor="fecha-hasta">
+                        {soloPlanificaciones
+                            ? 'Fecha de actividad hasta'
+                            : 'Registro hasta'}
+                    </Label>
                     <Input
                         id="fecha-hasta"
                         type="date"

@@ -20,6 +20,7 @@ import type {
     Errores,
     Formulario,
     IniciativaEditable,
+    Origen,
     Persona,
 } from '@/types/Solicitudes/iniciativa';
 import DetallesYAdjuntos from './DetallesYAdjuntos';
@@ -41,11 +42,16 @@ const pasos = [
 ];
 const aviso = 'Hay cambios sin guardar. ¿Quieres descartarlos?';
 
-type Props = { catalogos: Catalogos; persona: Persona; navegacionRegistro?: {
+type Props = {
+    catalogos: Catalogos;
+    persona: Persona;
+    origenInicial?: Origen;
+    navegacionRegistro?: {
         titulo: string;
-        destino: string;
+        destino?: string;
         listado: ReturnType<typeof index>;
-    }; } & (
+    };
+} & (
     | { envio: string; puedePlanificar: boolean; iniciativa?: never }
     | { iniciativa: IniciativaEditable; envio?: never; puedePlanificar?: never }
 );
@@ -56,9 +62,12 @@ export default function IniciativaForm({
     envio,
     puedePlanificar,
     iniciativa,
+    origenInicial,
     navegacionRegistro,
 }: Props) {
-    const form = useForm<Formulario>(formularioInicial(catalogos, iniciativa));
+    const form = useForm<Formulario>(
+        formularioInicial(catalogos, iniciativa, origenInicial),
+    );
     const [paso, setPaso] = useState(0);
     const [locales, setLocales] = useState<Errores>({});
     const [fallo, setFallo] = useState('');
@@ -70,12 +79,14 @@ export default function IniciativaForm({
     const errores: Errores = { ...form.errors, ...locales };
 
     const titulo = iniciativa
-    ? 'Editar iniciativa'
-    : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
+        ? iniciativa.origen === 'planificacion'
+            ? 'Editar planificación'
+            : 'Editar iniciativa'
+        : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
 
-const destino = iniciativa
-    ? update.url(iniciativa.id)
-    : (navegacionRegistro?.destino ?? store.url());
+    const destino = iniciativa
+        ? update.url(iniciativa.id)
+        : (navegacionRegistro?.destino ?? store.url());
 
     useFlashToast();
 
@@ -160,8 +171,9 @@ const destino = iniciativa
     function descartar() {
         salir.current = true;
         router.visit(
-            iniciativa ? show({ codigo: iniciativa.codigo })
-            : (navegacionRegistro?.listado ?? index())
+            iniciativa
+                ? show({ codigo: iniciativa.codigo })
+                : (navegacionRegistro?.listado ?? index()),
         );
     }
 

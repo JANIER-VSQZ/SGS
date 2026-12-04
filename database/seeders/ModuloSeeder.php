@@ -112,6 +112,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'solicitudes.ver_todas',
                 'orden' => 4,
             ],
+            [
+                'nombre' => 'Planificaciones',
+                'ruta' => 'planificaciones.index',
+                'grupo' => 'Planificaciones',
+                'icono' => 'CalendarDays',
+                'permiso' => 'solicitudes.ver_todas',
+                'orden' => 5,
+            ],
 
         ];
 

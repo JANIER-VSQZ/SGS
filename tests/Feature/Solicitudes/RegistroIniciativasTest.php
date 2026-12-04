@@ -17,6 +17,7 @@ use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Catalogos\UsoArchivo;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
@@ -139,21 +140,70 @@ test('registra una solicitud completa con todos los servicios y repeticiones del
     $this->get('/iniciativas/'.$iniciativa->id)->assertNotFound();
 });
 
-test('registra planificaciones autorizadas con la fecha de ocurrencia y sin evaluación', function (string $rol) {
-    $usuario = usuarioIniciativas($rol);
+test('comunicaciones registra planificaciones con la fecha de ocurrencia y sin evaluación', function () {
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
     $datos = ['origen' => 'planificacion', 'planificacion' => ['fecha_ocurrencia' => '2027-03-18T09:00']] + datosIniciativa();
 
-    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $this->actingAs($usuario)->get(route('planificaciones.create'))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/Iniciativas/create')->where('soloPlanificaciones', true));
+    $respuesta = $this->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
 
     $iniciativa = IniciativaComunicacional::query()->sole();
     $trabajo = $iniciativa->trabajos()->sole();
+    $respuesta->assertRedirect(route('iniciativas.show', $iniciativa));
     expect($iniciativa->origen)->toBe(OrigenIniciativa::PLANIFICACION)
         ->and($iniciativa->solicitud)->toBeNull()
         ->and($iniciativa->planificacion->fecha_ocurrencia->format('Y-m-d H:i'))->toBe('2027-03-18 09:00')
         ->and($trabajo->estado_aprobacion)->toBe(CodigoEstadoAprobacion::ACEPTADA)
         ->and($trabajo->estado_ejecucion)->toBe(CodigoEstadoEjecucion::SIN_INICIAR)
         ->and($trabajo->evaluado_por)->toBeNull();
-})->with(['administrador', 'comunicaciones']);
+
+    $this->postJson(route('iniciativas.store'), ['origen' => 'solicitud'] + Arr::except($datos, ['planificacion']))
+        ->assertConflict();
+});
+
+test('el listado de planificaciones muestra las actividades y filtra por su fecha de ocurrencia', function () {
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
+    $efemeride = Efemeride::factory()->institucional()->create(['nombre' => 'Día de la comunidad']);
+    $planificacion = IniciativaComunicacional::factory()->conPlanificacion(
+        PlanificacionComunicacional::factory()->conEfemeride($efemeride)->state(['fecha_ocurrencia' => '2027-03-18 23:59:00']),
+    )->create(['created_at' => '2027-03-01 12:00:00']);
+    IniciativaComunicacional::factory()->conPlanificacion(
+        PlanificacionComunicacional::factory()->state(['fecha_ocurrencia' => '2027-03-19 00:00:00']),
+    )->create();
+    IniciativaComunicacional::factory()->conSolicitud()->create();
+
+    $this->actingAs($usuario)->get(route('planificaciones.index', ['origen' => 'solicitud']))
+        ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Iniciativas/index')
+            ->where('soloPlanificaciones', true)->where('puedeCrear', true)
+            ->has('iniciativas.data', 2)
+            ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('planificaciones.index'))));
+
+    $this->get(route('planificaciones.index', ['desde' => '2027-03-18', 'hasta' => '2027-03-18']))
+        ->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 1)
+            ->where('iniciativas.data.0.id', $planificacion->id)
+            ->where('iniciativas.data.0.fecha_ocurrencia', '2027-03-18T23:59')
+            ->where('iniciativas.data.0.efemeride', 'Día de la comunidad'));
+});
+
+test('los usuarios sin el rol de comunicaciones no pueden acceder a las planificaciones', function (string $rol) {
+    $usuario = usuarioIniciativas($rol);
+    $planificacion = IniciativaComunicacional::factory()->conPlanificacion()->create();
+    $archivo = Archivo::factory()->create();
+
+    $this->actingAs($usuario)->get(route('planificaciones.index'))->assertForbidden();
+    $this->get(route('planificaciones.create'))->assertForbidden();
+    $this->get(route('iniciativas.index', ['origen' => 'planificacion']))->assertInertia(fn (Assert $page) => $page
+        ->has('iniciativas.data', 0)
+        ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', route('planificaciones.index'))));
+    $this->get(route('iniciativas.show', $planificacion))->assertForbidden();
+    $this->get(route('iniciativas.edit', $planificacion))->assertForbidden();
+    $this->get(route('iniciativas.descargar', [$planificacion, $archivo]))->assertForbidden();
+    $this->putJson(route('iniciativas.update', $planificacion), [])->assertForbidden();
+    $this->patchJson(route('iniciativas.cancelar', $planificacion), ['motivo' => 'Motivo de prueba'])->assertForbidden();
+    $this->postJson(route('iniciativas.store'), ['origen' => 'planificacion'] + datosIniciativa())->assertForbidden();
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 1);
+})->with([Role::ADMINISTRADOR, Role::SOLICITANTE, 'solo_lectura']);
 
 test('procesa los archivos y enlaces del formulario multipart y hace idempotente el reenvío', function () {
     $usuario = usuarioIniciativas();

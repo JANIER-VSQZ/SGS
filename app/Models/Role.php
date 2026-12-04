@@ -9,6 +9,8 @@ class Role extends Model
 {
     public const string ADMINISTRADOR = 'administrador';
 
+    public const string COMUNICACIONES = 'comunicaciones';
+
     public const string SOLICITANTE = 'solicitante';
 
     protected $fillable = [

@@ -7,6 +7,7 @@ namespace App\Policies\Solicitudes;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Enums\Solicitudes\OrigenIniciativa;
+use App\Models\Role;
 use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
@@ -27,8 +28,17 @@ class IniciativaPolicy
         return $this->permiso($usuario, 'iniciativas.ver') && $this->permiso($usuario, 'solicitudes.ver_todas');
     }
 
+    public function verPlanificaciones(User $usuario): bool
+    {
+        return $this->verTodas($usuario) && $usuario->roles->contains('nombre', Role::COMUNICACIONES);
+    }
+
     public function view(User $usuario, IniciativaComunicacional $iniciativa): bool
     {
+        if ($iniciativa->esPlanificacion()) {
+            return $this->verPlanificaciones($usuario);
+        }
+
         return $this->viewAny($usuario) && ($this->verTodas($usuario) || $this->esPropia($usuario, $iniciativa));
     }
 
@@ -39,7 +49,7 @@ class IniciativaPolicy
 
     public function planificar(User $usuario): bool
     {
-        return $this->create($usuario) && $this->gestionar($usuario);
+        return $this->verPlanificaciones($usuario) && $this->create($usuario) && $this->gestionar($usuario);
     }
 
     public function update(User $usuario, IniciativaComunicacional $iniciativa): bool

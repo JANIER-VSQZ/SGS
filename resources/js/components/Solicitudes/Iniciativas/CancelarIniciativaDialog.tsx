@@ -26,6 +26,10 @@ export default function CancelarIniciativaDialog({
     const form = useForm({ motivo: '' });
     const id = useId();
     const error = form.errors.motivo;
+    const titulo =
+        iniciativa.origen === 'planificacion'
+            ? 'Cancelar planificación'
+            : 'Cancelar iniciativa';
 
     function enviar(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
@@ -46,7 +50,7 @@ export default function CancelarIniciativaDialog({
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Cancelar iniciativa</DialogTitle>
+                    <DialogTitle>{titulo}</DialogTitle>
                     <DialogDescription>
                         Se cancelarán los trabajos elegibles de «
                         {iniciativa.nombre_actividad}». Los adjuntos y el
@@ -88,9 +92,7 @@ export default function CancelarIniciativaDialog({
                                 form.processing || !form.data.motivo.trim()
                             }
                         >
-                            {form.processing
-                                ? 'Cancelando…'
-                                : 'Cancelar iniciativa'}
+                            {form.processing ? 'Cancelando…' : titulo}
                         </Button>
                     </DialogFooter>
                 </form>

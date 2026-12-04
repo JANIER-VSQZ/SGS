@@ -117,7 +117,11 @@ export type Encabezado = {
     puede_editar: boolean;
     puede_cancelar: boolean;
 };
-export type IniciativaFila = Encabezado & { trabajos: TrabajoResumen[] };
+export type IniciativaFila = Encabezado & {
+    trabajos: TrabajoResumen[];
+    fecha_ocurrencia?: string | null;
+    efemeride?: string | null;
+};
 export type TrabajoDetalle = TrabajoResumen & {
     tipo_servicio_id: number;
     prioridad_id: number;
@@ -178,6 +182,7 @@ export type Filtros = Partial<
     >
 >;
 export type ListadoProps = {
+    soloPlanificaciones: boolean;
     iniciativas: CatalogoPaginado<IniciativaFila>;
     filtros: Filtros;
     proyectos: Opcion[];

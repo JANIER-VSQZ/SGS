@@ -13,18 +13,22 @@ import { EstadosTrabajo } from './EstadosTrabajo';
 export default function TablaIniciativas({
     iniciativas,
     filtrado,
+    soloPlanificaciones,
     onCancelar,
 }: {
     iniciativas: ListadoProps['iniciativas'];
     filtrado: boolean;
+    soloPlanificaciones: boolean;
     onCancelar: (iniciativa: IniciativaFila) => void;
 }) {
+    const nombre = soloPlanificaciones ? 'planificaciones' : 'iniciativas';
+
     if (iniciativas.data.length === 0 && iniciativas.total === 0) {
         return (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
                 {filtrado
-                    ? 'No hay iniciativas que coincidan con los filtros.'
-                    : 'Aún no hay iniciativas registradas.'}
+                    ? `No hay ${nombre} que coincidan con los filtros.`
+                    : `Aún no hay ${nombre} registradas.`}
             </p>
         );
     }
@@ -34,17 +38,23 @@ export default function TablaIniciativas({
             <div className="overflow-x-auto">
                 <table className="w-full min-w-220 text-left text-sm">
                     <caption className="sr-only">
-                        Iniciativas comunicacionales
+                        {soloPlanificaciones
+                            ? 'Planificaciones de Comunicaciones'
+                            : 'Iniciativas comunicacionales'}
                     </caption>
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                         <tr>
                             {[
                                 'Código y actividad',
-                                'Origen',
+                                soloPlanificaciones ? 'Efeméride' : 'Origen',
                                 'Proyecto',
-                                'Solicitante o creador',
+                                soloPlanificaciones
+                                    ? 'Registrado por'
+                                    : 'Solicitante o creador',
                                 'Servicios y estados por trabajo',
-                                'Registro',
+                                soloPlanificaciones
+                                    ? 'Fecha de la actividad'
+                                    : 'Registro',
                                 'Acciones',
                             ].map((columna) => (
                                 <th
@@ -80,12 +90,13 @@ export default function TablaIniciativas({
                                     </p>
                                 </th>
                                 <td className="px-4 py-3">
-                                    {
-                                        origenes.find(
-                                            (origen) =>
-                                                origen.id === iniciativa.origen,
-                                        )?.nombre
-                                    }
+                                    {soloPlanificaciones
+                                        ? (iniciativa.efemeride ?? '—')
+                                        : origenes.find(
+                                              (origen) =>
+                                                  origen.id ===
+                                                  iniciativa.origen,
+                                          )?.nombre}
                                 </td>
                                 <td className="px-4 py-3">
                                     {iniciativa.proyecto ?? '—'}
@@ -118,7 +129,11 @@ export default function TablaIniciativas({
                                     )}
                                 </td>
                                 <td className="px-4 py-3">
-                                    {fechaVisible(iniciativa.fecha_registro)}
+                                    {fechaVisible(
+                                        soloPlanificaciones
+                                            ? iniciativa.fecha_ocurrencia
+                                            : iniciativa.fecha_registro,
+                                    )}
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex gap-0.5">

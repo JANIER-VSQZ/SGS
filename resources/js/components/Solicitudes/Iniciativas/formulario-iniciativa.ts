@@ -6,6 +6,7 @@ import type {
     Formulario,
     IniciativaDetalle,
     IniciativaEditable,
+    Origen,
     RequisitoAdjunto,
     TrabajoDetalle,
     TrabajoFormulario,
@@ -90,9 +91,10 @@ export function trabajoFormulario(
 export function formularioInicial(
     catalogos: Catalogos,
     iniciativa?: IniciativaEditable | IniciativaDetalle,
+    origenInicial: Origen = 'solicitud',
 ): Formulario {
     return {
-        origen: iniciativa?.origen ?? 'solicitud',
+        origen: iniciativa?.origen ?? origenInicial,
         general: extraerCampos(camposGenerales(catalogos), iniciativa),
         planificacion: extraerCampos(
             camposPlanificacion(catalogos),

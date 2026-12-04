@@ -30,14 +30,31 @@ class IniciativaController extends Controller
         return Inertia::render('Solicitudes/Iniciativas/index', $consulta->listado($request->user(), $request->validated()));
     }
 
+    public function planificaciones(ListarIniciativasRequest $request, ConsultaIniciativas $consulta): Response
+    {
+        return Inertia::render('Solicitudes/Iniciativas/index', $consulta->listado($request->user(), $request->validated(), soloPlanificaciones: true));
+    }
+
     public function create(Request $request, DatosIniciativa $datos): Response
     {
         Gate::authorize('create', IniciativaComunicacional::class);
+
+        return $this->formulario($request, $datos);
+    }
+
+    public function crearPlanificacion(Request $request, DatosIniciativa $datos): Response
+    {
+        return $this->formulario($request, $datos, soloPlanificaciones: true);
+    }
+
+    private function formulario(Request $request, DatosIniciativa $datos, bool $soloPlanificaciones = false): Response
+    {
         $usuario = $request->user();
 
         return Inertia::render('Solicitudes/Iniciativas/create', [
             'catalogos' => $datos->catalogos(true),
             'puedePlanificar' => Gate::allows('planificar', IniciativaComunicacional::class),
+            'soloPlanificaciones' => $soloPlanificaciones,
             'envio' => (string) Str::uuid(),
             'persona' => ['nombre' => $usuario->name, 'empleado' => $usuario->empleado?->nombre_completo],
         ]);

@@ -50,7 +50,7 @@ class GuardarIniciativa
 
                 $existente = IniciativaComunicacional::withTrashed()->where('codigo', $codigo)->first();
                 if ($existente !== null) {
-                    abort_if($existente->trashed() || $existente->creado_por !== $usuario->id, 409);
+                    abort_if($existente->trashed() || $existente->creado_por !== $usuario->id || $existente->origen !== $origen, 409);
 
                     return $existente;
                 }

@@ -8,6 +8,7 @@ import ResumenIniciativa from '@/components/Solicitudes/Iniciativas/ResumenInici
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { edit, index, show } from '@/routes/iniciativas';
+import { index as planificaciones } from '@/routes/planificaciones';
 import type {
     Catalogos,
     EventoIniciativa,
@@ -51,10 +52,13 @@ export default function Show({
     catalogos: Catalogos;
 }) {
     const [confirmar, setConfirmar] = useState(false);
+    const esPlanificacion = iniciativa.origen === 'planificacion';
     useFlashToast();
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Iniciativas comunicacionales', href: index() },
+            esPlanificacion
+                ? { title: 'Planificaciones', href: planificaciones() }
+                : { title: 'Iniciativas comunicacionales', href: index() },
             {
                 title: iniciativa.codigo,
                 href: show({ codigo: iniciativa.codigo }),
@@ -88,7 +92,10 @@ export default function Show({
                             variant="outline"
                             onClick={() => setConfirmar(true)}
                         >
-                            <XCircle /> Cancelar iniciativa
+                            <XCircle />{' '}
+                            {esPlanificacion
+                                ? 'Cancelar planificación'
+                                : 'Cancelar iniciativa'}
                         </Button>
                     )}
                 </div>
