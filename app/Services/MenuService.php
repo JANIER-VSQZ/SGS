@@ -34,7 +34,11 @@ class MenuService
             ->orderBy('orden')
             ->get()
             ->filter(fn (Modulo $modulo): bool => Route::has($modulo->ruta)
-                && ($modulo->ruta !== 'iniciativas.index' || $user->can('viewAny', IniciativaComunicacional::class)))
+                && match ($modulo->ruta){
+                    'iniciativas.index' => $user->can('viewany', IniciativaComunicacional::class),
+                    'solicitudes.todas' => $user->can('verTodas', IniciativaComunicacional::class),
+                    default => true,
+                })
             ->map(fn ($modulo) => [
                 'nombre' => $modulo->nombre,
                 'grupo' => $modulo->grupo,

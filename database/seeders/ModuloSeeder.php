@@ -104,6 +104,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'solicitudes.ver_propias',
                 'orden' => 3,
             ],
+            [
+                'nombre' => 'Todas las solicitudes',
+                'ruta' => 'solicitudes.todas',
+                'grupo' => 'Solicitudes',
+                'icono' => 'ScrollText',
+                'permiso' => 'solicitudes.ver_todas',
+                'orden' => 4,
+            ],
 
         ];
 

@@ -6,8 +6,6 @@ namespace App\Http\Requests\Solicitudes;
 
 use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Http\Requests\Solicitudes\Iniciativas\GuardarIniciativaRequest;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
 class GuardarSolicitudRequest extends GuardarIniciativaRequest
 {

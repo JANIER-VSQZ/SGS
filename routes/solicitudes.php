@@ -7,6 +7,8 @@ use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Enums\Solicitudes\OrigenIniciativa;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Support\Facades\Route;
 
@@ -63,6 +65,13 @@ Route::prefix('catalogos/tipos-cobertura')
         Route::put('{tipoCobertura}', 'update')->name('update');
         Route::patch('{tipoCobertura}/estado', 'updateEstado')->name('estado');
     });
+
+Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(
+    'iniciativas.index',
+    ['origen' => OrigenIniciativa::SOLICITUD->value],
+))
+    ->middleware(Authorize::using('verTodas', IniciativaComunicacional::class))
+    ->name('solicitudes.todas');
 
 
 Route::prefix('solicitudes')
