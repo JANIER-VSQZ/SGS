@@ -13,10 +13,13 @@ import type {
 } from '@/types/Solicitudes/iniciativa';
 import {
     camposCobertura,
+    camposCoberturaVisibles,
     camposGenerales,
     camposGraficos,
+    camposMedidas,
     camposMomento,
     camposPlanificacion,
+    camposProducto,
     camposTestimonio,
     camposTrabajo,
     camposVideo,
@@ -24,6 +27,7 @@ import {
     esEnlace,
     extraerCampos,
     validarCampos,
+    videoPersonalizado,
 } from './campos-iniciativa';
 
 const adjuntosVacios = (): Adjuntos => ({
@@ -50,10 +54,17 @@ export function trabajoFormulario(
         servicio,
         valores: extraerCampos(camposTrabajo(catalogos), trabajo),
         cobertura: {
-            valores: extraerCampos(
-                camposCobertura(catalogos),
-                trabajo?.cobertura,
-            ),
+            valores: {
+                ...extraerCampos(
+                    camposCobertura(catalogos),
+                    trabajo?.cobertura,
+                ),
+                departamento_id:
+                    catalogos.municipios.find(
+                        (municipio) =>
+                            municipio.id === trabajo?.cobertura?.municipio_id,
+                    )?.departamento_id ?? null,
+            },
             tipos_cobertura: trabajo?.cobertura?.tipos_cobertura ?? [],
             momentos_clave: filasIniciales(trabajo?.cobertura?.momentos_clave),
             vocerias: filasIniciales(trabajo?.cobertura?.vocerias),
@@ -62,7 +73,16 @@ export function trabajoFormulario(
             ),
         },
         video: extraerCampos(camposVideo(catalogos), trabajo?.video),
-        graficos: filasIniciales(trabajo?.graficos),
+        graficos: filasIniciales(trabajo?.graficos).map((fila) => ({
+            ...fila,
+            valores: {
+                ...fila.valores,
+                incluir_dimensiones:
+                    fila.valores.dimensiones_id != null ||
+                    fila.valores.ancho_personalizado != null,
+                medida_personalizada: fila.valores.ancho_personalizado != null,
+            },
+        })),
         adjuntos: { ...adjuntosVacios(), existentes: trabajo?.adjuntos ?? [] },
     };
 }
@@ -78,6 +98,8 @@ export function formularioInicial(
             camposPlanificacion(catalogos),
             iniciativa?.planificacion,
         ),
+        relacionadaConEfemeride:
+            iniciativa?.planificacion?.efemerides_id != null,
         trabajos:
             iniciativa?.trabajos.map((trabajo) =>
                 trabajoFormulario(
@@ -225,7 +247,12 @@ export function validarPaso(
             ...validarCampos(camposGenerales(catalogos), datos.general),
             ...(datos.origen === 'planificacion'
                 ? validarCampos(
-                      camposPlanificacion(catalogos),
+                      camposPlanificacion(catalogos).map((campo) => ({
+                          ...campo,
+                          requerido:
+                              campo.nombre === 'efemerides_id' &&
+                              datos.relacionadaConEfemeride,
+                      })),
                       datos.planificacion,
                       'planificacion.',
                   )
@@ -291,7 +318,7 @@ export function validarPaso(
             Object.assign(
                 errores,
                 validarCampos(
-                    camposCobertura(catalogos),
+                    camposCoberturaVisibles(catalogos, cobertura.valores),
                     cobertura.valores,
                     campo + 'cobertura.',
                 ),
@@ -341,7 +368,12 @@ export function validarPaso(
             Object.assign(
                 errores,
                 validarCampos(
-                    camposVideo(catalogos),
+                    camposVideo(catalogos).map((entrada) => ({
+                        ...entrada,
+                        requerido:
+                            entrada.requerido ||
+                            videoPersonalizado(entrada, trabajo.video),
+                    })),
                     trabajo.video,
                     campo + 'video.',
                 ),
@@ -352,14 +384,30 @@ export function validarPaso(
                     'Agrega al menos un producto gráfico.';
             }
             for (const [posicion, fila] of trabajo.graficos.entries()) {
+                const prefijo = campo + 'graficos.' + posicion + '.';
                 Object.assign(
                     errores,
                     validarCampos(
-                        camposGraficos(catalogos),
+                        camposProducto(catalogos),
                         fila.valores,
-                        campo + 'graficos.' + posicion + '.',
+                        prefijo,
                     ),
                 );
+                if (fila.valores.incluir_dimensiones === true) {
+                    if (fila.valores.medida_personalizada === true) {
+                        Object.assign(
+                            errores,
+                            validarCampos(
+                                camposMedidas(catalogos),
+                                fila.valores,
+                                prefijo,
+                            ),
+                        );
+                    } else if (!fila.valores.dimensiones_id) {
+                        errores[prefijo + 'dimensiones_id'] =
+                            'Selecciona un tamaño o elige Otro.';
+                    }
+                }
             }
         }
     }
@@ -400,11 +448,27 @@ export function prepararEnvio(
     envio: string | undefined,
     version: number | undefined,
 ) {
-    const { origen, general, planificacion, trabajos, adjuntos } = formulario;
+    const {
+        origen,
+        general,
+        planificacion,
+        trabajos,
+        adjuntos,
+        relacionadaConEfemeride,
+    } = formulario;
     const datos = {
         ...general,
         ...(version === undefined ? { origen, envio } : { version }),
-        ...(origen === 'planificacion' ? { planificacion } : {}),
+        ...(origen === 'planificacion'
+            ? {
+                  planificacion: {
+                      ...planificacion,
+                      efemerides_id: relacionadaConEfemeride
+                          ? planificacion.efemerides_id
+                          : null,
+                  },
+              }
+            : {}),
         ...metadatos(adjuntos),
         trabajos: trabajos.map((trabajo) => {
             const codigo = catalogos.servicios.find(
@@ -412,7 +476,13 @@ export function prepararEnvio(
             )?.codigo;
             const detalle = {
                 cobertura: {
-                    ...trabajo.cobertura.valores,
+                    ...extraerCampos(
+                        camposCoberturaVisibles(
+                            catalogos,
+                            trabajo.cobertura.valores,
+                        ),
+                        trabajo.cobertura.valores,
+                    ),
                     tipos_cobertura: trabajo.cobertura.tipos_cobertura,
                     momentos_clave: trabajo.cobertura.momentos_clave.map(
                         (fila) => fila.valores,
@@ -425,8 +495,11 @@ export function prepararEnvio(
                             (fila) => fila.valores,
                         ),
                 },
-                video: trabajo.video,
-                producto_grafico: trabajo.graficos.map((fila) => fila.valores),
+                video: extraerCampos(camposVideo(catalogos), trabajo.video),
+                producto_grafico: trabajo.graficos.map((fila) => ({
+                    ...extraerCampos(camposGraficos(catalogos), fila.valores),
+                    ...(fila.valores.id != null ? { id: fila.valores.id } : {}),
+                })),
             };
             return {
                 ...(trabajo.id === undefined ? {} : { id: trabajo.id }),

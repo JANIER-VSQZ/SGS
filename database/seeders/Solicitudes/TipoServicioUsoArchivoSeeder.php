@@ -22,10 +22,12 @@ class TipoServicioUsoArchivoSeeder extends Seeder
         $requisitos = [
             [CodigoTipoServicio::COBERTURA, 'agenda', 1, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::COBERTURA, 'contexto', 5, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::INICIATIVA, true],
+            [CodigoTipoServicio::COBERTURA, 'nota_conceptual', null, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::COBERTURA, 'fotografias_editadas', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],
             [CodigoTipoServicio::COBERTURA, 'informe_cobertura', 1, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, false],
 
             [CodigoTipoServicio::VIDEO, 'guion', 1, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, false],
+            [CodigoTipoServicio::VIDEO, 'guion', 1, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::VIDEO, 'storyboard', 1, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, false],
             [CodigoTipoServicio::VIDEO, 'video_original', null, EtapaRequeridaArchivo::EJECUCION, AmbitoArchivo::TRABAJO, true],
             [CodigoTipoServicio::VIDEO, 'referencia_visual', 10, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::TRABAJO, true],
@@ -40,6 +42,11 @@ class TipoServicioUsoArchivoSeeder extends Seeder
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'producto_final', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],
             [CodigoTipoServicio::PRODUCTO_GRAFICO, 'archivo_impresion', null, EtapaRequeridaArchivo::ENTREGA, AmbitoArchivo::ENTREGABLE, true],
         ];
+
+        foreach (CodigoTipoServicio::cases() as $servicio) {
+            $requisitos[] = [$servicio, 'linea_grafica', null, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::INICIATIVA, true];
+            $requisitos[] = [$servicio, 'logotipo', null, EtapaRequeridaArchivo::ENVIO, AmbitoArchivo::INICIATIVA, true];
+        }
 
         DB::transaction(function () use ($requisitos): void {
             $tiposServicio = TipoServicio::query()

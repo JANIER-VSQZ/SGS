@@ -14,6 +14,8 @@ class UsoArchivoSeeder extends Seeder
     {
         $usosArchivo = [
             'agenda' => 'Agenda de actividad',
+            'nota_conceptual' => 'Nota conceptual',
+            'linea_grafica' => 'Línea gráfica',
             'terminos_referencia' => 'Términos de referencia',
             'contexto' => 'Documento de contexto',
             'guion' => 'Guion',

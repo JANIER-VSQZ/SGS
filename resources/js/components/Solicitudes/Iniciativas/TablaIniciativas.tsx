@@ -68,7 +68,9 @@ export default function TablaIniciativas({
                                     className="max-w-64 px-4 py-3 text-left"
                                 >
                                     <Link
-                                        href={show(iniciativa.id)}
+                                        href={show({
+                                            codigo: iniciativa.codigo,
+                                        })}
                                         className="font-medium wrap-break-word hover:underline"
                                     >
                                         {iniciativa.nombre_actividad}
@@ -127,7 +129,11 @@ export default function TablaIniciativas({
                                             aria-label="Ver iniciativa"
                                             title="Ver iniciativa"
                                         >
-                                            <Link href={show(iniciativa.id)}>
+                                            <Link
+                                                href={show({
+                                                    codigo: iniciativa.codigo,
+                                                })}
+                                            >
                                                 <Eye />
                                             </Link>
                                         </Button>

@@ -2,6 +2,7 @@
 
 namespace App\Models\Solicitudes\Trabajos;
 
+use App\Enums\Solicitudes\UnidadMedida;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
 use App\Models\Solicitudes\Catalogos\TipoProducto;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
@@ -15,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'cantidad_piezas',
     'dimensiones_id',
+    'ancho_personalizado',
+    'alto_personalizado',
+    'unidad_medida_personalizada',
     'contenido_textual',
     'descripcion',
     'indicaciones_diseno',
@@ -32,6 +36,9 @@ class DetalleProductoGrafico extends Model
     {
         return [
             'cantidad_piezas' => 'integer',
+            'ancho_personalizado' => 'decimal:2',
+            'alto_personalizado' => 'decimal:2',
+            'unidad_medida_personalizada' => UnidadMedida::class,
         ];
     }
 

@@ -235,7 +235,8 @@ export default function ArchivosAdjuntos({
                         )}
                         <p className="basis-full text-xs text-muted-foreground">
                             También puedes arrastrar archivos a esta área. Hasta{' '}
-                            {tamano(limites.max_archivo_kb * 1024)} por archivo.
+                            {tamano(limites.max_archivo_kb * 1024)} por archivo
+                            y {tamano(limites.max_total_kb * 1024)} en total.
                         </p>
                     </div>
                 </>
@@ -338,7 +339,7 @@ export default function ArchivosAdjuntos({
                                                 id={id + fila.clave}
                                                 type="url"
                                                 value={fila.url_externa}
-                                                placeholder="https://"
+                                                placeholder="Pega el enlace https:// del archivo"
                                                 aria-invalid={Boolean(
                                                     errores[
                                                         ubicacion +

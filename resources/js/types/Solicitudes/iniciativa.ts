@@ -32,11 +32,16 @@ export type Catalogos = {
     proyectos: Opcion[];
     efemerides: Opcion[];
     prioridades: Opcion[];
-    modalidades: Opcion[];
+    modalidades: (Opcion & {
+        permite_sede: boolean;
+        permite_reunion_virtual: boolean;
+    })[];
     tipos_cobertura: Opcion[];
-    municipios: Opcion[];
+    departamentos: Opcion[];
+    municipios: (Opcion & { departamento_id: number })[];
     tipos_producto: Opcion[];
-    dimensiones: Opcion[];
+    dimensiones: (Opcion & { ancho: string; alto: string; unidad: string })[];
+    unidades_medida: Opcion[];
     servicios: Servicio[];
     tipos_produccion: Opcion[];
     orientaciones: Opcion[];
@@ -88,6 +93,7 @@ export type Formulario = {
     origen: Origen;
     general: Valores;
     planificacion: Valores;
+    relacionadaConEfemeride: boolean;
     trabajos: TrabajoFormulario[];
     adjuntos: Adjuntos;
 };

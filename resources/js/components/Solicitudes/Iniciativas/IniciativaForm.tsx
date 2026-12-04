@@ -148,11 +148,14 @@ export default function IniciativaForm({
 
     function descartar() {
         salir.current = true;
-        router.visit(iniciativa ? show(iniciativa.id) : index(), {
-            onFinish: () => {
-                salir.current = false;
+        router.visit(
+            iniciativa ? show({ codigo: iniciativa.codigo }) : index(),
+            {
+                onFinish: () => {
+                    salir.current = false;
+                },
             },
-        });
+        );
     }
 
     function guardar(evento: FormEvent<HTMLFormElement>) {

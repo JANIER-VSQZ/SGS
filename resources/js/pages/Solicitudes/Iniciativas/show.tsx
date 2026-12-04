@@ -55,7 +55,10 @@ export default function Show({
     setLayoutProps({
         breadcrumbs: [
             { title: 'Iniciativas comunicacionales', href: index() },
-            { title: iniciativa.codigo, href: show(iniciativa.id) },
+            {
+                title: iniciativa.codigo,
+                href: show({ codigo: iniciativa.codigo }),
+            },
         ],
     });
 

@@ -5,17 +5,19 @@ use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('iniciativas')
     ->name('iniciativas.')
-    ->middleware('can:iniciativas.ver')
+    ->middleware(Authorize::using('viewAny', IniciativaComunicacional::class))
     ->controller(IniciativaController::class)
     ->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::get('crear', 'create')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('{iniciativa}', 'show')->name('show');
+        Route::get('{iniciativa:codigo}', 'show')->name('show');
         Route::get('{iniciativa}/editar', 'edit')->name('edit');
         Route::put('{iniciativa}', 'update')->name('update');
         Route::patch('{iniciativa}/cancelar', 'cancelar')->name('cancelar');

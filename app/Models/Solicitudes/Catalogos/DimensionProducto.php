@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property UnidadMedida $unidad_medida */
 #[Fillable(['nombre', 'ancho', 'alto', 'unidad_medida', 'activo'])]
 class DimensionProducto extends Model
 {

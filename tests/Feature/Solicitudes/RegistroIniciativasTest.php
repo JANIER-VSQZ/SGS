@@ -3,10 +3,13 @@
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
 use App\Enums\Solicitudes\OrigenIniciativa;
+use App\Models\Organigrama\Municipio;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Solicitudes\Archivos\Archivo;
 use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
+use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
 use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Catalogos\Proyecto;
@@ -18,7 +21,9 @@ use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use Database\Seeders\DepartamentosGeograficosSeeder;
 use Database\Seeders\ModuloSeeder;
+use Database\Seeders\MunicipiosSeeder;
 use Database\Seeders\Solicitudes\SolicitudesSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -107,8 +112,10 @@ test('registra una solicitud completa con todos los servicios y repeticiones del
     $datos['creado_por'] = usuarioIniciativas()->id;
     $datos['solicitante_id'] = $datos['creado_por'];
 
-    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $respuesta = $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
     $iniciativa = IniciativaComunicacional::query()->sole();
+    $urlDetalle = '/iniciativas/'.$iniciativa->codigo;
+    $respuesta->assertRedirect($urlDetalle);
     $trabajos = $iniciativa->trabajos()->orderBy('id')->get();
 
     expect($iniciativa->origen)->toBe(OrigenIniciativa::SOLICITUD)
@@ -127,8 +134,9 @@ test('registra una solicitud completa con todos los servicios y repeticiones del
         ->and($trabajos[2]->detalleVideo)->not->toBeNull()
         ->and($trabajos[3]->detallesGraficos)->toHaveCount(2);
 
-    $this->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
+    $this->get($urlDetalle)->assertInertia(fn (Assert $page) => $page
         ->component('Solicitudes/Iniciativas/show')->where('iniciativa.codigo', $iniciativa->codigo)->has('iniciativa.trabajos', 4));
+    $this->get('/iniciativas/'.$iniciativa->id)->assertNotFound();
 });
 
 test('registra planificaciones autorizadas con la fecha de ocurrencia y sin evaluación', function (string $rol) {
@@ -254,6 +262,7 @@ test('los solicitantes ven únicamente sus solicitudes y no pueden planificar ni
         ->component('Solicitudes/Iniciativas/index')->has('iniciativas.data', 1)
         ->where('iniciativas.data.0.id', $propia->id)->where('solicitantes', null)
         ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('iniciativas.index'))));
+    $this->get(route('iniciativas.show', $propia))->assertInertia(fn (Assert $page) => $page->where('iniciativa.id', $propia->id));
     $this->get(route('iniciativas.create'))->assertInertia(fn (Assert $page) => $page->where('puedePlanificar', false));
     $this->get(route('iniciativas.show', $ajena))->assertForbidden();
     $this->get(route('iniciativas.edit', $ajena))->assertForbidden();
@@ -263,6 +272,17 @@ test('los solicitantes ven únicamente sus solicitudes y no pueden planificar ni
     $this->get(route('iniciativas.descargar', [$propia, $archivo]))->assertNotFound();
     $this->postJson(route('iniciativas.store'), ['origen' => 'planificacion'] + datosIniciativa())->assertForbidden();
     $this->getJson(route('iniciativas.index', ['solicitante_id' => $otro->id]))->assertUnprocessable();
+});
+
+test('el permiso de iniciativas propias limita la visibilidad aunque el rol pueda ver todas las solicitudes', function () {
+    $usuario = usuarioIniciativas();
+    $permiso = Permission::query()->where('nombre', 'solicitudes.ver_todas')->sole();
+    $usuario->roles()->sole()->permissions()->attach($permiso);
+    $ajena = IniciativaComunicacional::factory()->conSolicitud()->create();
+
+    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('iniciativas.data', 0)->where('solicitantes', null));
+    $this->get(route('iniciativas.show', $ajena))->assertForbidden();
 });
 
 test('los roles de lectura y los usuarios desactivados respetan los límites del módulo', function () {
@@ -426,4 +446,178 @@ test('una actualización fallida limpia la carga nueva y conserva el archivo que
     expect($iniciativa->refresh()->nombre_actividad)->toBe($datos['nombre_actividad'])
         ->and($iniciativa->asociacionesArchivos()->sole()->id)->toBe($original->id)
         ->and(Storage::disk('local')->allFiles())->toBe([$ruta]);
+});
+
+test('conserva la fecha de planificación al asociar y retirar su efeméride', function () {
+    $efemeride = Efemeride::factory()->create();
+    $datos = [
+        'origen' => 'planificacion',
+        'planificacion' => ['efemerides_id' => $efemeride->id, 'fecha_ocurrencia' => '2027-03-18T09:00'],
+    ] + datosIniciativa();
+    $this->actingAs(usuarioIniciativas('comunicaciones'))
+        ->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $this->assertDatabaseHas($iniciativa->planificacion, ['efemerides_id' => $efemeride->id]);
+
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['planificacion']['efemerides_id'] = null;
+    $this->put(route('iniciativas.update', $iniciativa), $edicion)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas($iniciativa->planificacion, ['efemerides_id' => null, 'fecha_ocurrencia' => '2027-03-18 09:00:00']);
+});
+
+test('guarda las entidades participantes de una cobertura y permite vaciar el campo al editar', function () {
+    $entidades = "Alcaldía municipal\nRed comunitaria\nFundación Horizonte";
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura')]);
+    $datos['trabajos'][0]['cobertura']['entidades_participantes'] = $entidades;
+
+    $this->actingAs(usuarioIniciativas())->post(route('iniciativas.store'), [
+        'datos' => json_encode($datos, JSON_THROW_ON_ERROR),
+    ])->assertSessionHasNoErrors();
+
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $detalle = $iniciativa->trabajos()->sole()->detalleCobertura;
+    $this->assertDatabaseHas($detalle, ['entidades_participantes' => $entidades]);
+    $this->get(route('iniciativas.edit', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->where('iniciativa.trabajos.0.cobertura.entidades_participantes', $entidades));
+
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['trabajos'][0]['cobertura']['entidades_participantes'] = '';
+    $this->post(route('iniciativas.update', $iniciativa), [
+        '_method' => 'PUT', 'datos' => json_encode($edicion, JSON_THROW_ON_ERROR),
+    ])->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas($detalle, ['entidades_participantes' => null]);
+});
+
+test('rechaza con 422 las entidades participantes que no sean texto válido', function (mixed $entidades, string $mensaje) {
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura')]);
+    $datos['trabajos'][0]['cobertura']['entidades_participantes'] = $entidades;
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors(['trabajos.0.cobertura.entidades_participantes' => $mensaje]);
+    $this->assertDatabaseEmpty(IniciativaComunicacional::class);
+})->with([
+    'lista en lugar de texto' => [['Red comunitaria'], 'Ingresa un texto válido.'],
+    'texto demasiado largo' => [str_repeat('a', 10001), 'El valor supera el límite de 10000.'],
+]);
+
+test('admite sede y reunión para cobertura híbrida y limpia la sede al cambiar a virtual', function () {
+    $this->seed([DepartamentosGeograficosSeeder::class, MunicipiosSeeder::class]);
+    $municipio = Municipio::query()->firstOrFail();
+    $virtual = ModalidadCobertura::query()->where('nombre', 'Virtual')->sole();
+    $hibrida = ModalidadCobertura::query()->where('nombre', 'Híbrida')->sole();
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura')]);
+    $datos['trabajos'][0]['cobertura'] = [
+        'modalidad_id' => $hibrida->id,
+        'municipio_id' => $municipio->id,
+        'lugar_evento' => 'Salón comunal',
+        'direccion' => 'Frente a la alcaldía',
+        'enlace_ubicacion' => 'https://example.test/mapa',
+        'enlace_reunion_virtual' => 'https://example.test/reunion',
+    ] + $datos['trabajos'][0]['cobertura'];
+
+    $this->actingAs(usuarioIniciativas())->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $detalle = $iniciativa->trabajos()->sole()->detalleCobertura;
+    $this->assertDatabaseHas($detalle, ['municipio_id' => $municipio->id, 'enlace_reunion_virtual' => 'https://example.test/reunion']);
+
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['trabajos'][0]['cobertura']['modalidad_id'] = $virtual->id;
+    $this->putJson(route('iniciativas.update', $iniciativa), $edicion)->assertUnprocessable()
+        ->assertJsonValidationErrors(['trabajos.0.cobertura.municipio_id', 'trabajos.0.cobertura.enlace_ubicacion']);
+
+    $edicion['trabajos'][0]['cobertura'] = Arr::except($edicion['trabajos'][0]['cobertura'], ['municipio_id', 'lugar_evento', 'direccion', 'enlace_ubicacion']);
+    $this->put(route('iniciativas.update', $iniciativa), $edicion)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas($detalle, [
+        'modalidad_id' => $virtual->id, 'municipio_id' => null, 'lugar_evento' => null,
+        'direccion' => null, 'enlace_ubicacion' => null, 'enlace_reunion_virtual' => 'https://example.test/reunion',
+    ]);
+});
+
+test('rechaza el enlace de reunión en modalidad presencial y el campo retirado de historias', function () {
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura')]);
+    $cobertura = &$datos['trabajos'][0]['cobertura'];
+    $cobertura['modalidad_id'] = ModalidadCobertura::query()->where('nombre', 'Presencial')->sole()->id;
+    $cobertura['enlace_reunion_virtual'] = 'https://example.test/reunion';
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.cobertura.enlace_reunion_virtual');
+    unset($cobertura['enlace_reunion_virtual']);
+    $cobertura['historias_relevantes'] = 'Historia del evento';
+    $this->postJson(route('iniciativas.store'), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.cobertura');
+    $this->assertDatabaseEmpty(IniciativaComunicacional::class);
+});
+
+test('admite nota conceptual, agenda, línea gráfica, logotipos y guion, con un máximo de 50 MB por archivo', function () {
+    $datos = datosIniciativa([trabajoParaIniciativa('cobertura'), trabajoParaIniciativa()]);
+    $datos['archivos'] = [
+        ['uso_archivo_id' => usoAdjuntoIniciativas('linea_grafica'), 'archivo' => UploadedFile::fake()->create('linea.pdf', 51200, 'application/pdf')],
+        ['uso_archivo_id' => usoAdjuntoIniciativas('logotipo'), 'archivo' => imagenAdjuntaIniciativa('logo.png')],
+    ];
+    $datos['trabajos'][0]['archivos'] = [
+        ['uso_archivo_id' => usoAdjuntoIniciativas('nota_conceptual'), 'archivo' => UploadedFile::fake()->create('nota.pdf', 40, 'application/pdf')],
+        ['uso_archivo_id' => usoAdjuntoIniciativas('agenda'), 'archivo' => UploadedFile::fake()->create('programa.pdf', 20, 'application/pdf')],
+    ];
+    $datos['trabajos'][1]['archivos'] = [[
+        'uso_archivo_id' => usoAdjuntoIniciativas('guion'),
+        'archivo' => UploadedFile::fake()->create('guion.docx', 38, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ]];
+    $datos['trabajos'][1]['video'] += ['formato_video' => 'WebM', 'resolucion' => '1440 × 1080', 'relacion_aspecto' => '2.39:1'];
+
+    $this->actingAs(usuarioIniciativas())->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $trabajos = $iniciativa->trabajos()->orderBy('id')->get();
+    expect($iniciativa->asociacionesArchivos()->count())->toBe(2)
+        ->and($trabajos[0]->asociacionesArchivos()->count())->toBe(2)
+        ->and($trabajos[1]->asociacionesArchivos()->sole()->archivo->nombre_original)->toBe('guion.docx');
+    $this->assertDatabaseHas($trabajos[1]->detalleVideo, ['formato_video' => 'WebM', 'resolucion' => '1440 × 1080', 'relacion_aspecto' => '2.39:1']);
+
+    $datos['envio'] = (string) Str::uuid();
+    $datos['archivos'][0]['archivo'] = UploadedFile::fake()->create('linea.pdf', 51201, 'application/pdf');
+    $this->postJson(route('iniciativas.store'), $datos)->assertUnprocessable()->assertJsonValidationErrors('archivos.0.archivo');
+    $this->assertDatabaseCount(IniciativaComunicacional::class, 1);
+});
+
+test('guarda productos sin dimensiones y con medidas personalizadas y permite cambiar al catálogo en edición', function () {
+    $trabajo = trabajoParaIniciativa('producto_grafico');
+    $trabajo['graficos'] = [
+        ['cantidad_piezas' => 1],
+        ['cantidad_piezas' => 2, 'ancho_personalizado' => '21.50', 'alto_personalizado' => '29.70', 'unidad_medida_personalizada' => 'cm'],
+    ];
+    $datos = datosIniciativa([$trabajo]);
+    $this->actingAs(usuarioIniciativas())->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    [$sinMedidas, $personalizado] = $iniciativa->trabajos()->sole()->detallesGraficos()->orderBy('id')->get();
+    $this->assertDatabaseHas($sinMedidas, ['dimensiones_id' => null, 'ancho_personalizado' => null]);
+    $this->assertDatabaseHas($personalizado, ['dimensiones_id' => null, 'ancho_personalizado' => '21.50', 'alto_personalizado' => '29.70', 'unidad_medida_personalizada' => 'cm']);
+
+    $dimension = DimensionProducto::query()->firstOrFail();
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['trabajos'][0]['graficos'] = [
+        ['id' => $sinMedidas->id, 'cantidad_piezas' => 1],
+        ['id' => $personalizado->id, 'cantidad_piezas' => 2, 'dimensiones_id' => $dimension->id],
+    ];
+    $this->put(route('iniciativas.update', $iniciativa), $edicion)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas($personalizado, [
+        'dimensiones_id' => $dimension->id, 'ancho_personalizado' => null, 'alto_personalizado' => null, 'unidad_medida_personalizada' => null,
+    ]);
+});
+
+test('rechaza medidas incompletas, inválidas o combinadas con una dimensión del catálogo', function () {
+    $trabajo = trabajoParaIniciativa('producto_grafico');
+    $dimension = $trabajo['graficos'][0]['dimensiones_id'];
+    $trabajo['graficos'] = [
+        ['cantidad_piezas' => 1, 'ancho_personalizado' => '21.50'],
+        ['cantidad_piezas' => 2, 'dimensiones_id' => $dimension, 'ancho_personalizado' => '0', 'alto_personalizado' => '29.705', 'unidad_medida_personalizada' => 'metros'],
+    ];
+
+    $this->actingAs(usuarioIniciativas())->postJson(route('iniciativas.store'), datosIniciativa([$trabajo]))
+        ->assertUnprocessable()->assertJsonValidationErrors([
+            'trabajos.0.graficos.0.alto_personalizado', 'trabajos.0.graficos.0.unidad_medida_personalizada',
+            'trabajos.0.graficos.1.dimensiones_id', 'trabajos.0.graficos.1.ancho_personalizado',
+            'trabajos.0.graficos.1.alto_personalizado', 'trabajos.0.graficos.1.unidad_medida_personalizada',
+        ]);
+    $this->assertDatabaseEmpty(IniciativaComunicacional::class);
 });

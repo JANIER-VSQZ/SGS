@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Fillable(['nombre', 'descripcion', 'activo'])]
 class ModalidadCobertura extends Model
@@ -30,6 +31,16 @@ class ModalidadCobertura extends Model
         return [
             'activo' => 'boolean',
         ];
+    }
+
+    public function permiteSede(): bool
+    {
+        return Str::slug($this->nombre) !== 'virtual';
+    }
+
+    public function permiteReunionVirtual(): bool
+    {
+        return in_array(Str::slug($this->nombre), ['virtual', 'hibrida'], true);
     }
 
     /** @return HasMany<DetalleCobertura, $this> */

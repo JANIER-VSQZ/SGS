@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Modulo;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Route;
@@ -25,14 +26,15 @@ class MenuService
             ->where('activo', true)
             ->where(fn (Builder $query) => $query
                 ->whereIn('permission_id', $permisos->pluck('id')->unique())
-                ->orWhere('ruta', 'organigrama.index'))
+                ->orWhereIn('ruta', ['organigrama.index', 'iniciativas.index']))
             ->when($user->cannot('organigrama.administrar'), fn (Builder $query) => $query
                 ->where(fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama')->orWhere('ruta', 'organigrama.index')))
             ->when($user->cannot('usuarios.administrar'), fn (Builder $query) => $query
                 ->where('ruta', '!=', 'admin.usuarios.index'))
             ->orderBy('orden')
             ->get()
-            ->filter(fn ($modulo) => Route::has($modulo->ruta))
+            ->filter(fn (Modulo $modulo): bool => Route::has($modulo->ruta)
+                && ($modulo->ruta !== 'iniciativas.index' || $user->can('viewAny', IniciativaComunicacional::class)))
             ->map(fn ($modulo) => [
                 'nombre' => $modulo->nombre,
                 'grupo' => $modulo->grupo,

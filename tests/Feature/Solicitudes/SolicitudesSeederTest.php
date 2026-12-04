@@ -26,8 +26,8 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
         'tipos_cobertura' => 7,
         'tipos_producto' => 31,
         'dimensiones_productos' => 19,
-        'usos_archivos' => 25,
-        'tipo_servicio_uso_archivo' => 17,
+        'usos_archivos' => 27,
+        'tipo_servicio_uso_archivo' => 25,
         'users' => 0,
         'trabajos_comunicacionales' => 0,
     ]);
@@ -43,7 +43,7 @@ test('inicializa los catálogos y requisitos opcionales de solicitudes', functio
         'agenda', 'archivo_editable', 'archivo_impresion', 'audio', 'autorizacion', 'borrador',
         'contenido_textual', 'contexto', 'evidencia_publicacion', 'fotografias_editadas',
         'fotografias_originales', 'fotografias_referencia', 'guion', 'guion_tecnico',
-        'informe_cobertura', 'logotipo', 'manual_marca', 'musica', 'otro', 'producto_final',
+        'informe_cobertura', 'linea_grafica', 'logotipo', 'manual_marca', 'musica', 'nota_conceptual', 'otro', 'producto_final',
         'referencia_visual', 'storyboard', 'terminos_referencia', 'video_final', 'video_original',
     ]);
     $this->assertDatabaseHas(DimensionProducto::class, [
@@ -109,8 +109,8 @@ test('conserva los registros modificados y desactivados al volver a ejecutar el 
         'tipos_cobertura' => 7,
         'tipos_producto' => 31,
         'dimensiones_productos' => 20,
-        'usos_archivos' => 25,
-        'tipo_servicio_uso_archivo' => 17,
+        'usos_archivos' => 27,
+        'tipo_servicio_uso_archivo' => 25,
     ]);
     $this->assertDatabaseHas($prioridad, ['nombre' => 'Habitual', 'nivel' => 8, 'activo' => false]);
     $this->assertDatabaseHas($plataforma, ['activo' => false]);

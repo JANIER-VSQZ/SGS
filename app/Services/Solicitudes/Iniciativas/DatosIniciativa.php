@@ -6,6 +6,8 @@ namespace App\Services\Solicitudes\Iniciativas;
 
 use App\Enums\Solicitudes\OrientacionVideo;
 use App\Enums\Solicitudes\TipoProduccionVideo;
+use App\Enums\Solicitudes\UnidadMedida;
+use App\Models\Organigrama\DepartamentoGeografico;
 use App\Models\Organigrama\Municipio;
 use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
@@ -100,12 +102,41 @@ class DatosIniciativa
             'proyectos' => $this->opciones(Proyecto::class, $soloActivos),
             'efemerides' => $this->opciones(Efemeride::class, $soloActivos),
             'prioridades' => $this->opciones(Prioridad::class, $soloActivos),
-            'modalidades' => $this->opciones(ModalidadCobertura::class, $soloActivos),
+            'modalidades' => ModalidadCobertura::query()->when($soloActivos, fn ($query) => $query->activos())
+                ->orderBy('nombre')->get(['id', 'nombre', 'activo'])
+                ->map(fn (ModalidadCobertura $modalidad): array => [
+                    'id' => $modalidad->id,
+                    'nombre' => $modalidad->nombre,
+                    'activo' => $modalidad->activo,
+                    'permite_sede' => $modalidad->permiteSede(),
+                    'permite_reunion_virtual' => $modalidad->permiteReunionVirtual(),
+                ]),
             'tipos_cobertura' => $this->opciones(TipoCobertura::class, $soloActivos),
+            'departamentos' => DepartamentoGeografico::query()->orderBy('nombre')->get(['id', 'nombre']),
             'municipios' => Municipio::query()->with('departamentoGeografico:id,nombre')->orderBy('nombre')->get()
-                ->map(fn (Municipio $municipio): array => ['id' => $municipio->id, 'nombre' => $municipio->nombre.' · '.$municipio->departamentoGeografico->nombre]),
+                ->map(fn (Municipio $municipio): array => [
+                    'id' => $municipio->id,
+                    'nombre' => $municipio->nombre.' · '.$municipio->departamentoGeografico->nombre,
+                    'departamento_id' => $municipio->departamento_id,
+                ]),
             'tipos_producto' => $this->opciones(TipoProducto::class, $soloActivos),
-            'dimensiones' => $this->opciones(DimensionProducto::class, $soloActivos),
+            'dimensiones' => DimensionProducto::query()->when($soloActivos, fn ($query) => $query->activos())
+                ->orderBy('nombre')->get(['id', 'nombre', 'activo', 'ancho', 'alto', 'unidad_medida'])
+                ->map(fn (DimensionProducto $dimension): array => [
+                    'id' => $dimension->id,
+                    'nombre' => $dimension->nombre,
+                    'activo' => $dimension->activo,
+                    'ancho' => $dimension->ancho,
+                    'alto' => $dimension->alto,
+                    'unidad' => $dimension->unidad_medida->value,
+                ]),
+            'unidades_medida' => array_map(fn (UnidadMedida $unidad): array => ['id' => $unidad->value, 'nombre' => match ($unidad) {
+                UnidadMedida::PIXELES => 'Píxeles (px)',
+                UnidadMedida::MILIMETROS => 'Milímetros (mm)',
+                UnidadMedida::CENTIMETROS => 'Centímetros (cm)',
+                UnidadMedida::METROS => 'Metros (m)',
+                UnidadMedida::PULGADAS => 'Pulgadas (in)',
+            }], UnidadMedida::cases()),
             'servicios' => $servicios,
             'tipos_produccion' => array_map(fn (TipoProduccionVideo $tipo): array => ['id' => $tipo->value, 'nombre' => match ($tipo) {
                 TipoProduccionVideo::PRODUCCION => 'Producción',
@@ -116,7 +147,11 @@ class DatosIniciativa
             'requisitos_adjuntos' => $this->requisitos->paraServicios(array_values($servicios->map(fn (TipoServicio $servicio): int => $servicio->id)->all()))->map(fn (TipoServicioUsoArchivo $regla): array => [
                 'tipo_servicio_id' => $regla->tipo_servicio_id,
                 'id' => $regla->uso_archivo_id,
-                'nombre' => $regla->usoArchivo->nombre,
+                'nombre' => match ($regla->usoArchivo->codigo) {
+                    'agenda' => 'Agenda o programa',
+                    'logotipo' => 'Logotipos oficiales',
+                    default => $regla->usoArchivo->nombre,
+                },
                 'ambito' => $regla->ambito->value,
                 'cantidad_minima' => $regla->cantidad_minima,
                 'cantidad_maxima' => $regla->cantidad_maxima,

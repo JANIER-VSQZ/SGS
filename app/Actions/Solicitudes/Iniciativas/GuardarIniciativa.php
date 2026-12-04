@@ -167,7 +167,15 @@ class GuardarIniciativa
             match ($tipo) {
                 CodigoTipoServicio::COBERTURA => $this->guardarCobertura($trabajo, $fila['cobertura'], "$campo.cobertura"),
                 CodigoTipoServicio::VIDEO => $this->guardar($trabajo->detalleVideo()->firstOrNew()->fill($fila['video'])),
-                CodigoTipoServicio::PRODUCTO_GRAFICO => $this->sincronizar($trabajo->detallesGraficos(), $fila['graficos'], "$campo.graficos"),
+                CodigoTipoServicio::PRODUCTO_GRAFICO => $this->sincronizar($trabajo->detallesGraficos(), array_values(array_map(
+                    fn (array $producto): array => $producto + [
+                        'dimensiones_id' => null,
+                        'ancho_personalizado' => null,
+                        'alto_personalizado' => null,
+                        'unidad_medida_personalizada' => null,
+                    ],
+                    $fila['graficos'],
+                )), "$campo.graficos"),
             };
 
             $this->guardarAdjuntos($trabajo, $usuario, $fila, "$campo.", $rutasNuevas);
@@ -185,7 +193,15 @@ class GuardarIniciativa
     private function guardarCobertura(TrabajoComunicacional $trabajo, array $datos, string $campo): void
     {
         $detalle = $trabajo->detalleCobertura()->firstOrNew();
-        $this->guardar($detalle->fill(Arr::except($datos, ['tipos_cobertura', 'momentos_clave', 'vocerias', 'personas_testimonios'])));
+        $detalle->fill(Arr::except($datos, ['tipos_cobertura', 'momentos_clave', 'vocerias', 'personas_testimonios']));
+        $modalidad = $detalle->modalidad()->firstOrFail();
+        if (! $modalidad->permiteSede()) {
+            $detalle->fill(['municipio_id' => null, 'lugar_evento' => null, 'direccion' => null, 'enlace_ubicacion' => null]);
+        }
+        if (! $modalidad->permiteReunionVirtual()) {
+            $detalle->enlace_reunion_virtual = null;
+        }
+        $this->guardar($detalle);
         $detalle->tiposCobertura()->sync($datos['tipos_cobertura'] ?? []);
         $this->sincronizar($detalle->momentosClave(), $datos['momentos_clave'] ?? [], "$campo.momentos_clave");
         $this->sincronizar($detalle->vocerias(), $datos['vocerias'] ?? [], "$campo.vocerias");

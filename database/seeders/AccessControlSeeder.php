@@ -57,7 +57,7 @@ class AccessControlSeeder extends Seeder
 
             Role::SOLICITANTE => [
                 'dashboard.ver',
-                'iniciativas.ver',
+                'iniciativas.ver_propias',
                 'solicitudes.crear',
                 'solicitudes.ver_propias',
             ],

@@ -3,6 +3,7 @@ import type {
     Errores,
     Formulario,
     Persona,
+    Valor,
 } from '@/types/Solicitudes/iniciativa';
 import { CampoEditable, Campos } from './Campos';
 import {
@@ -26,6 +27,13 @@ export default function InformacionGeneral({
     seleccionOrigen: boolean;
     persona: Persona;
 }) {
+    const generales = camposGenerales(catalogos);
+    const actualizarGeneral = (nombre: string, valor: Valor) =>
+        actualizar({
+            ...datos,
+            general: { ...datos.general, [nombre]: valor },
+        });
+
     return (
         <div className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -37,6 +45,8 @@ export default function InformacionGeneral({
                             tipo: 'select',
                             opciones: origenes,
                             requerido: true,
+                            placeholder:
+                                'Selecciona el origen de la iniciativa',
                         }}
                         valor={datos.origen}
                         onChange={(valor) =>
@@ -80,33 +90,64 @@ export default function InformacionGeneral({
                 </div>
             </div>
             <Campos
-                campos={camposGenerales(catalogos)}
+                campos={generales.slice(0, 2)}
                 valores={datos.general}
                 errores={errores}
-                actualizar={(nombre, valor) =>
-                    actualizar({
-                        ...datos,
-                        general: { ...datos.general, [nombre]: valor },
-                    })
-                }
+                actualizar={actualizarGeneral}
             />
             {datos.origen === 'planificacion' && (
-                <Campos
-                    campos={camposPlanificacion(catalogos)}
-                    valores={datos.planificacion}
-                    errores={errores}
-                    prefijo="planificacion."
-                    actualizar={(nombre, valor) =>
-                        actualizar({
-                            ...datos,
-                            planificacion: {
-                                ...datos.planificacion,
-                                [nombre]: valor,
-                            },
-                        })
-                    }
-                />
+                <div className="grid gap-4">
+                    <CampoEditable
+                        campo={{
+                            nombre: 'relacionadaConEfemeride',
+                            etiqueta:
+                                '¿El evento está relacionado con una fecha festiva o emblemática?',
+                            tipo: 'boolean',
+                        }}
+                        valor={datos.relacionadaConEfemeride}
+                        onChange={(valor) =>
+                            actualizar({
+                                ...datos,
+                                relacionadaConEfemeride: valor === true,
+                                planificacion: {
+                                    ...datos.planificacion,
+                                    efemerides_id: null,
+                                },
+                            })
+                        }
+                    />
+                    <Campos
+                        campos={camposPlanificacion(catalogos)
+                            .filter(
+                                ({ nombre }) =>
+                                    nombre !== 'efemerides_id' ||
+                                    datos.relacionadaConEfemeride,
+                            )
+                            .map((campo) => ({
+                                ...campo,
+                                requerido: campo.nombre === 'efemerides_id',
+                            }))}
+                        valores={datos.planificacion}
+                        errores={errores}
+                        prefijo="planificacion."
+                        actualizar={(nombre, valor) =>
+                            actualizar({
+                                ...datos,
+                                planificacion: {
+                                    ...datos.planificacion,
+                                    [nombre]: valor,
+                                },
+                            })
+                        }
+                    />
+                </div>
             )}
+            <Campos
+                campos={generales.slice(2)}
+                valores={datos.general}
+                errores={errores}
+                actualizar={actualizarGeneral}
+            />
         </div>
     );
 }

@@ -42,6 +42,7 @@ return [
 
         // Solicitudes
         'iniciativas.ver',
+        'iniciativas.ver_propias',
         'solicitudes.crear',
         'solicitudes.ver_propias',
         'solicitudes.ver_todas',

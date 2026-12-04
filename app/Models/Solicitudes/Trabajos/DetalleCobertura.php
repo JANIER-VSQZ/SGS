@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'municipio_id',
     'modalidad_id',
     'publico_participante',
+    'entidades_participantes',
     'historias_relevantes',
     'fecha_limite_cobertura',
     'requiere_transporte',

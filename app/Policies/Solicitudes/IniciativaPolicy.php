@@ -17,13 +17,14 @@ class IniciativaPolicy
 {
     public function viewAny(User $usuario): bool
     {
-        return $this->permiso($usuario, 'iniciativas.ver')
-            && ($this->verTodas($usuario) || $this->permiso($usuario, 'solicitudes.ver_propias'));
+        return $this->verTodas($usuario)
+            || ($this->permiso($usuario, 'solicitudes.ver_propias')
+                && ($this->permiso($usuario, 'iniciativas.ver_propias') || $this->permiso($usuario, 'iniciativas.ver')));
     }
 
     public function verTodas(User $usuario): bool
     {
-        return $this->permiso($usuario, 'solicitudes.ver_todas');
+        return $this->permiso($usuario, 'iniciativas.ver') && $this->permiso($usuario, 'solicitudes.ver_todas');
     }
 
     public function view(User $usuario, IniciativaComunicacional $iniciativa): bool

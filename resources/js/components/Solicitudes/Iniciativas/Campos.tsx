@@ -57,7 +57,15 @@ export function CampoEditable({
     const accesibilidad = {
         id,
         'aria-invalid': Boolean(error),
-        'aria-describedby': error ? id + '-error' : undefined,
+        'aria-describedby':
+            [
+                error && id + '-error',
+                campo.tipo === 'datetime-local' &&
+                    campo.placeholder &&
+                    id + '-ayuda',
+            ]
+                .filter(Boolean)
+                .join(' ') || undefined,
         'aria-required': campo.requerido,
     };
     const texto =
@@ -74,7 +82,8 @@ export function CampoEditable({
                 onChange={(evento) => onChange(evento.target.value)}
             >
                 <option value="">
-                    {campo.requerido ? 'Seleccionar' : 'Sin seleccionar'}
+                    {campo.placeholder ??
+                        (campo.requerido ? 'Seleccionar' : 'Sin seleccionar')}
                 </option>
                 {campo.opciones
                     ?.filter(
@@ -95,6 +104,7 @@ export function CampoEditable({
             <textarea
                 {...accesibilidad}
                 value={texto}
+                placeholder={campo.placeholder}
                 maxLength={campo.max}
                 rows={3}
                 className={claseControl}
@@ -118,7 +128,10 @@ export function CampoEditable({
             <Input
                 {...accesibilidad}
                 min={campo.min}
+                max={campo.limiteNumerico}
+                step={campo.paso}
                 maxLength={campo.max}
+                placeholder={campo.placeholder}
                 type={
                     campo.tipo === 'texto' || !campo.tipo ? 'text' : campo.tipo
                 }
@@ -129,17 +142,17 @@ export function CampoEditable({
     }
 
     return (
-        <div
-            className={cn(
-                'grid content-start gap-2',
-                campo.tipo === 'parrafo' && 'sm:col-span-2',
-            )}
-        >
+        <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor={id}>
                 {campo.etiqueta}
                 {campo.requerido && <span aria-hidden="true">*</span>}
             </Label>
             {control}
+            {campo.tipo === 'datetime-local' && campo.placeholder && (
+                <p id={id + '-ayuda'} className="text-xs text-muted-foreground">
+                    {campo.placeholder}
+                </p>
+            )}
             <InputError id={id + '-error'} message={error} />
         </div>
     );
