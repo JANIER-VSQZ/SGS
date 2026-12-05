@@ -384,6 +384,7 @@ export function DetalleVideo({
                             key={nombre}
                             campo={entrada}
                             valor={valores[nombre]}
+                            ruta={campo + '.' + nombre}
                             error={error}
                             onChange={(valor) =>
                                 actualizar({ ...valores, [nombre]: valor })
@@ -411,6 +412,7 @@ export function DetalleVideo({
                                 ],
                             }}
                             valor={personalizada ? 'otro' : valores[nombre]}
+                            ruta={campo + '.' + nombre}
                             error={personalizada ? undefined : error}
                             onChange={(valor) =>
                                 actualizar({

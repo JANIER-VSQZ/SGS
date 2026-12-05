@@ -1,6 +1,6 @@
 <?php
 
-declare(strict_types= 1);
+declare(strict_types=1);
 
 namespace App\Http\Requests\Solicitudes;
 
@@ -9,10 +9,10 @@ use App\Http\Requests\Solicitudes\Iniciativas\GuardarIniciativaRequest;
 
 class GuardarSolicitudRequest extends GuardarIniciativaRequest
 {
-   protected function prepareForValidation(): void
-   {
+    protected function prepareForValidation(): void
+    {
         parent::prepareForValidation();
 
         $this->merge(['origen' => OrigenIniciativa::SOLICITUD->value]);
-   }
+    }
 }

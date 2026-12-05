@@ -9,6 +9,13 @@ import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { edit, index, show } from '@/routes/iniciativas';
 import { index as planificaciones } from '@/routes/planificaciones';
+import RevisionSolicitudDetalle from '@/components/Solicitudes/Iniciativas/RevisionSolicitudDetalle';
+import CorregirSolicitudAviso from '@/components/Solicitudes/Iniciativas/CorregirSolicitudAviso';
+import HistorialRevisiones from '@/components/Solicitudes/Iniciativas/HistorialRevisiones';
+import {
+    index as aprobaciones,
+    show as mostrarAprobacion,
+} from '@/routes/solicitudes/aprobaciones';
 import type {
     Catalogos,
     EventoIniciativa,
@@ -47,21 +54,32 @@ function Eventos({
 export default function Show({
     iniciativa,
     catalogos,
+    evaluacion,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
+    evaluacion?: {
+        version: number;
+        cantidad: number;
+        puedeSolicitarCambios: boolean;
+    };
 }) {
     const [confirmar, setConfirmar] = useState(false);
     const esPlanificacion = iniciativa.origen === 'planificacion';
     useFlashToast();
+    const listado = evaluacion
+        ? { title: 'Aprobación de solicitudes', href: aprobaciones() }
+        : esPlanificacion
+          ? { title: 'Planificaciones', href: planificaciones() }
+          : { title: 'Iniciativas comunicacionales', href: index() };
     setLayoutProps({
         breadcrumbs: [
-            esPlanificacion
-                ? { title: 'Planificaciones', href: planificaciones() }
-                : { title: 'Iniciativas comunicacionales', href: index() },
+            listado,
             {
                 title: iniciativa.codigo,
-                href: show({ codigo: iniciativa.codigo }),
+                href: evaluacion
+                    ? mostrarAprobacion({ iniciativa: iniciativa.codigo })
+                    : show({ codigo: iniciativa.codigo }),
             },
         ],
     });
@@ -79,14 +97,14 @@ export default function Show({
                     </h1>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {iniciativa.puede_editar && (
+                    {!evaluacion && iniciativa.puede_editar && (
                         <Button variant="outline" asChild>
                             <Link href={edit(iniciativa.id)}>
                                 <Pencil /> Editar
                             </Link>
                         </Button>
                     )}
-                    {iniciativa.puede_cancelar && (
+                    {!evaluacion && iniciativa.puede_cancelar && (
                         <Button
                             type="button"
                             variant="outline"
@@ -100,21 +118,39 @@ export default function Show({
                     )}
                 </div>
             </header>
-            <ResumenIniciativa
-                formulario={formularioInicial(catalogos, iniciativa)}
-                catalogos={catalogos}
-                persona={{
-                    nombre: iniciativa.persona,
-                    empleado: iniciativa.empleado,
-                }}
-                registro={iniciativa}
-            />
+            {evaluacion ? (
+                <RevisionSolicitudDetalle
+                    key={iniciativa.codigo}
+                    formulario={formularioInicial(catalogos, iniciativa)}
+                    iniciativa={iniciativa}
+                    catalogos={catalogos}
+                    evaluacion={evaluacion}
+                />
+            ) : (
+                <>
+                    <CorregirSolicitudAviso iniciativa={iniciativa} />
+                    <ResumenIniciativa
+                        formulario={formularioInicial(catalogos, iniciativa)}
+                        catalogos={catalogos}
+                        persona={{
+                            nombre: iniciativa.persona,
+                            empleado: iniciativa.empleado,
+                        }}
+                        registro={iniciativa}
+                    />
+                    <HistorialRevisiones
+                        revisiones={iniciativa.revisiones}
+                        trabajos={iniciativa.trabajos}
+                        catalogos={catalogos}
+                    />
+                </>
+            )}
             <Eventos
                 titulo="Observaciones registradas"
                 eventos={iniciativa.comentarios}
             />
             <Eventos titulo="Historial" eventos={iniciativa.historial} />
-            {confirmar && (
+            {!evaluacion && confirmar && (
                 <CancelarIniciativaDialog
                     iniciativa={iniciativa}
                     cerrar={() => setConfirmar(false)}

@@ -120,6 +120,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'solicitudes.ver_todas',
                 'orden' => 5,
             ],
+            [
+                'nombre' => 'Aprobación de solicitudes',
+                'ruta' => 'solicitudes.aprobaciones.index',
+                'grupo' => 'Solicitudes',
+                'icono' => 'ScrollText',
+                'permiso' => 'solicitudes.ver_todas',
+                'orden' => 6,
+            ],
 
         ];
 

@@ -34,7 +34,11 @@ use Illuminate\Support\Str;
 
 class DatosIniciativa
 {
-    public function __construct(private IniciativaPolicy $policy, private RequisitosAdjuntos $requisitos) {}
+    public function __construct(
+        private IniciativaPolicy $policy,
+        private RequisitosAdjuntos $requisitos,
+        private RevisionesSolicitud $revisiones,
+    ) {}
 
     /** @return array<string, mixed> */
     public function encabezado(IniciativaComunicacional $iniciativa, User $usuario): array
@@ -68,6 +72,20 @@ class DatosIniciativa
     /** @return array<string, mixed> */
     public function detalle(IniciativaComunicacional $iniciativa, User $usuario, ?int $version = null): array
     {
+        $contenido = $this->contenido($iniciativa, $usuario);
+
+        return [
+            ...$this->encabezado($iniciativa, $usuario),
+            ...$contenido,
+            'puede_corregir' => $this->policy->corregirSolicitud($usuario, $iniciativa),
+            'revisiones' => $iniciativa->solicitud === null ? [] : $this->revisiones->historial($iniciativa->solicitud),
+            ...($version !== null ? ['version' => $version] : $this->seguimiento($iniciativa, $usuario)),
+        ];
+    }
+
+    /** @return array{adjuntos: list<array<string, mixed>>, trabajos: list<array<string, mixed>>, ...<string, mixed>} */
+    public function contenido(IniciativaComunicacional $iniciativa, User $usuario): array
+    {
         $iniciativa->loadMissing([
             'proyecto', 'creador.empleado', 'solicitud.solicitante.empleado', 'planificacion',
             'trabajos.tipoServicio', 'trabajos.detalleCobertura.tiposCobertura',
@@ -80,16 +98,13 @@ class DatosIniciativa
         $persona = $iniciativa->esSolicitud() ? $iniciativa->solicitud?->solicitante : $iniciativa->creador;
 
         return [
-            ...$this->encabezado($iniciativa, $usuario),
-            ...$this->campos($iniciativa),
             'empleado' => $persona?->empleado?->nombre_completo,
             'creador' => $iniciativa->creador->name,
             'fecha_envio' => $iniciativa->solicitud?->fecha_envio->format('Y-m-d\TH:i'),
             'planificacion' => $this->campos($iniciativa->planificacion),
             'adjuntos' => $this->adjuntos($iniciativa->asociacionesArchivos, $usuario),
-            'trabajos' => $iniciativa->trabajos->map(fn (TrabajoComunicacional $trabajo): array => $this->trabajo($trabajo, $usuario)),
-            ...($version !== null ? ['version' => $version] : $this->seguimiento($iniciativa, $usuario)),
-        ];
+            'trabajos' => array_values($iniciativa->trabajos->map(fn (TrabajoComunicacional $trabajo): array => $this->trabajo($trabajo, $usuario))->all()),
+        ] + ($this->campos($iniciativa) ?? []);
     }
 
     /** @return array<string, mixed> */
@@ -234,6 +249,7 @@ class DatosIniciativa
                 'url_externa' => $adjunto->archivo->esArchivoExterno() && in_array(parse_url($adjunto->archivo->url_externa ?? '', PHP_URL_SCHEME), ['http', 'https'], true)
                     ? $adjunto->archivo->url_externa : null,
                 'descargable' => ! $adjunto->archivo->esArchivoExterno() && $adjunto->archivo->disco === 'local',
+                'es_interno' => $adjunto->es_interno,
             ])->all());
     }
 
@@ -242,7 +258,10 @@ class DatosIniciativa
     {
         return [
             'historial' => $iniciativa->historial()->with('usuario:id,name')
-                ->whereIn('accion', ['iniciativa_registrada', 'iniciativa_actualizada', 'trabajo_retirado_de_registro', 'trabajo_cancelado', 'iniciativa_cancelada'])
+                ->whereIn('accion', [
+                    'iniciativa_registrada', 'iniciativa_actualizada', 'trabajo_retirado_de_registro', 'trabajo_cancelado', 'iniciativa_cancelada',
+                    'cambios_solicitados', 'solicitud_reenviada', 'observaciones_confirmadas', 'trabajo_aceptado', 'trabajo_rechazado',
+                ])
                 ->latest()->orderByDesc('id')->get()->map(fn (HistorialIniciativa $evento): array => [
                     'id' => $evento->id,
                     'descripcion' => $evento->descripcion,

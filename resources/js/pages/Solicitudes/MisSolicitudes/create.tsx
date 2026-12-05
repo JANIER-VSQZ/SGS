@@ -4,7 +4,7 @@ import type { Catalogos, Persona } from '@/types/Solicitudes/iniciativa';
 
 export default function Create(props: {
     catalogos: Catalogos;
-    persona : Persona;
+    persona: Persona;
     envio: string;
 }) {
     return (
@@ -22,7 +22,7 @@ export default function Create(props: {
 
 Create.layout = {
     breadcrumbs: [
-        {title: 'Mis Solicitudes', href: index()},
-        {title: 'Nueva Solicitud', href: create()},
-    ]
-}
+        { title: 'Mis Solicitudes', href: index() },
+        { title: 'Nueva Solicitud', href: create() },
+    ],
+};

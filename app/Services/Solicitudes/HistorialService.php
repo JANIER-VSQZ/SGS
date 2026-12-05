@@ -10,12 +10,24 @@ use RuntimeException;
 
 class HistorialService
 {
-    public function registrarIniciativa(IniciativaComunicacional $iniciativa, User $usuario, string $accion, string $descripcion): HistorialIniciativa
-    {
+    /**
+     * @param  array<string, mixed>|null  $valoresAnteriores
+     * @param  array<string, mixed>|null  $valoresNuevos
+     */
+    public function registrarIniciativa(
+        IniciativaComunicacional $iniciativa,
+        User $usuario,
+        string $accion,
+        string $descripcion,
+        ?array $valoresAnteriores = null,
+        ?array $valoresNuevos = null,
+    ): HistorialIniciativa {
         $historial = $iniciativa->historial()->make();
         $historial->usuario()->associate($usuario);
         $historial->accion = $accion;
         $historial->descripcion = $descripcion;
+        $historial->valores_anteriores = $valoresAnteriores;
+        $historial->valores_nuevos = $valoresNuevos;
 
         if (! $historial->save()) {
             throw new RuntimeException('No se pudo guardar el historial de la iniciativa.');

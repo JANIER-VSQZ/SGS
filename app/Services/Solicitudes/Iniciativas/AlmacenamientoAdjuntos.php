@@ -24,11 +24,13 @@ class AlmacenamientoAdjuntos
     private const string DISCO = 'local';
 
     /**
-     * @param  list<array{uso_archivo_id: int|string, archivo?: UploadedFile|null, url_externa?: string|null}>  $adjuntos
+     * @param  list<array{uso_archivo_id: int|string, archivo?: UploadedFile|null, url_externa?: string|null, reemplaza_id?: int|string}>  $adjuntos
      * @param  list<string>  $rutasNuevas
+     * @return array<int, int>
      */
-    public function adjuntar(IniciativaComunicacional|TrabajoComunicacional $registro, User $usuario, array $adjuntos, array &$rutasNuevas): void
+    public function adjuntar(IniciativaComunicacional|TrabajoComunicacional $registro, User $usuario, array $adjuntos, array &$rutasNuevas): array
     {
+        $reemplazos = [];
         foreach ($adjuntos as $datos) {
             $archivo = new Archivo;
             $archivo->autorCarga()->associate($usuario);
@@ -73,7 +75,12 @@ class AlmacenamientoAdjuntos
             if (! $asociacion->save()) {
                 throw new RuntimeException('No se pudo asociar el archivo.');
             }
+            if (isset($datos['reemplaza_id'])) {
+                $reemplazos[(int) $datos['reemplaza_id']] = $asociacion->id;
+            }
         }
+
+        return $reemplazos;
     }
 
     public function quitar(IniciativaArchivo|TrabajoArchivo $adjunto): void

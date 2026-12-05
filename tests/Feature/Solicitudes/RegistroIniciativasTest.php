@@ -706,3 +706,113 @@ test('el listado personal y la ficha excluyen solicitudes de otra cuenta', funct
     $this->get(route('solicitudes.show', ['codigo' => $ajena->codigo]))
         ->assertNotFound();
 });
+
+test('comunicaciones resuelve únicamente los trabajos evaluables de la solicitud', function (CodigoEstadoAprobacion $decision, ?string $motivo) {
+    $revisor = usuarioIniciativas(Role::COMUNICACIONES);
+    $solicitante = usuarioIniciativas();
+    $iniciativa = IniciativaComunicacional::factory()->for($solicitante, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($solicitante, 'solicitante'))->create();
+    $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa');
+    $pendiente = $fabrica->pendiente()->create();
+    $enRevision = $fabrica->enRevision()->create();
+    $retirado = $fabrica->retirado()->create();
+    $parametros = ['iniciativa' => $iniciativa->codigo];
+    $version = (int) $iniciativa->historial()->max('id');
+    $urlResolver = route('solicitudes.aprobaciones.resolver', $parametros);
+    $urlDetalle = route('solicitudes.aprobaciones.show', $parametros);
+    $datos = ['decision' => $decision->value, 'motivo' => $motivo, 'version' => $version];
+
+    $this->actingAs($revisor)->get($urlDetalle)->assertInertia(fn (Assert $page) => $page
+        ->where('evaluacion.cantidad', 2)->where('evaluacion.version', $version));
+    $this->patch($urlResolver, $datos)->assertSessionHasNoErrors()->assertRedirect($urlDetalle);
+
+    foreach ([$pendiente, $enRevision] as $trabajo) {
+        $trabajo->refresh();
+
+        expect($trabajo->estado_aprobacion)->toBe($decision)
+            ->and($trabajo->evaluado_por)->toBe($revisor->id)
+            ->and($trabajo->fecha_evaluacion)->not->toBeNull()
+            ->and($trabajo->motivo_rechazo)->toBe($motivo);
+    }
+
+    expect($retirado->refresh()->estado_aprobacion)->toBe(CodigoEstadoAprobacion::RETIRADA);
+    $this->patchJson($urlResolver, $datos)->assertUnprocessable()->assertJsonValidationErrors('version');
+    expect($iniciativa->historial()->count())->toBe(2);
+
+    $this->get(route('solicitudes.aprobaciones.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('solicitudes.data', 0));
+    $this->actingAs($solicitante)->get(route('solicitudes.show', ['codigo' => $iniciativa->codigo]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('iniciativa.trabajos.0.estado_aprobacion', $decision->value)
+            ->where('iniciativa.trabajos.0.motivo_rechazo', $motivo));
+})->with([
+    'aprobación' => [CodigoEstadoAprobacion::ACEPTADA, null],
+    'rechazo' => [CodigoEstadoAprobacion::RECHAZADA, 'El equipo tiene un compromiso previo.'],
+]);
+
+test('la bandeja admite la longitud del buscador y excluye iniciativas sin solicitud enviada', function () {
+    $nombre = str_repeat('a', 255);
+    $solicitud = IniciativaComunicacional::factory()->conSolicitud()->create(['nombre_actividad' => $nombre]);
+    $planificacion = IniciativaComunicacional::factory()->conPlanificacion()->create(['nombre_actividad' => $nombre]);
+    $sinSolicitud = IniciativaComunicacional::factory()->deSolicitud()->create(['nombre_actividad' => $nombre]);
+
+    foreach ([$solicitud, $planificacion, $sinSolicitud] as $iniciativa) {
+        TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->pendiente()->create();
+    }
+
+    $this->actingAs(usuarioIniciativas(Role::COMUNICACIONES))
+        ->get(route('solicitudes.aprobaciones.index', ['buscar' => $nombre]))
+        ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Aprobaciones/index')
+            ->has('solicitudes.data', 1)->where('solicitudes.data.0.id', $solicitud->id)
+            ->where('solicitudes.data.0.trabajos_evaluables', 1)
+            ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('solicitudes.aprobaciones.index'))));
+
+    foreach ([$planificacion, $sinSolicitud] as $iniciativa) {
+        $parametros = ['iniciativa' => $iniciativa->codigo];
+        $this->get(route('solicitudes.aprobaciones.show', $parametros))->assertForbidden();
+        $this->patchJson(route('solicitudes.aprobaciones.resolver', $parametros), [
+            'decision' => 'aceptada', 'version' => 0,
+        ])->assertForbidden();
+    }
+});
+
+test('el rechazo exige un motivo antes de modificar los trabajos', function () {
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $trabajo = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->pendiente()->create();
+
+    $this->actingAs(usuarioIniciativas(Role::COMUNICACIONES))
+        ->patchJson(route('solicitudes.aprobaciones.resolver', ['iniciativa' => $iniciativa->codigo]), [
+            'decision' => 'rechazada', 'version' => 0, 'motivo' => '   ',
+        ])->assertUnprocessable()->assertJsonValidationErrors('motivo');
+
+    expect($trabajo->refresh()->estado_aprobacion)->toBe(CodigoEstadoAprobacion::PENDIENTE);
+    expect($iniciativa->historial()->exists())->toBeFalse();
+});
+
+test('solo comunicaciones tiene acceso a la bandeja y a las decisiones de solicitudes', function (string $rol) {
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $parametros = ['iniciativa' => $iniciativa->codigo];
+
+    $this->actingAs(usuarioIniciativas($rol))->get(route('solicitudes.aprobaciones.index'))->assertForbidden();
+    $this->get(route('solicitudes.aprobaciones.show', $parametros))->assertForbidden();
+    $this->patchJson(route('solicitudes.aprobaciones.resolver', $parametros), [
+        'decision' => 'aceptada', 'version' => 0,
+    ])->assertForbidden();
+    $this->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', route('solicitudes.aprobaciones.index'))));
+})->with([Role::ADMINISTRADOR, Role::SOLICITANTE, 'solo_lectura']);
+
+test('administración puede consultar solicitudes y sus acciones son de solo lectura', function () {
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
+    TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->pendiente()->create();
+
+    $this->actingAs(usuarioIniciativas(Role::ADMINISTRADOR))->get(route('iniciativas.show', $iniciativa))
+        ->assertInertia(fn (Assert $page) => $page->where('iniciativa.puede_editar', false)
+            ->where('iniciativa.puede_cancelar', false)->missing('evaluacion'));
+
+    $this->get(route('solicitudes.create'))->assertForbidden();
+    $this->postJson(route('solicitudes.store'), datosIniciativa())->assertForbidden();
+    $this->get(route('iniciativas.edit', $iniciativa))->assertForbidden();
+    $this->putJson(route('iniciativas.update', $iniciativa), [])->assertForbidden();
+    $this->patchJson(route('iniciativas.cancelar', $iniciativa), ['motivo' => 'Motivo de prueba.'])->assertForbidden();
+});

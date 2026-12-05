@@ -5,6 +5,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import AvisoObservaciones from './AvisoObservaciones';
+import { useObservacionesCampo } from './observaciones-contexto';
 import type { Campo } from './campos-iniciativa';
 import { esEnlace, fechaVisible } from './campos-iniciativa';
 import type { Errores, Valor, Valores } from '@/types/Solicitudes/iniciativa';
@@ -36,6 +38,7 @@ export function Campos({
                     valor={valores[campo.nombre]}
                     onChange={(valor) => actualizar(campo.nombre, valor)}
                     error={errores[prefijo + campo.nombre]}
+                    ruta={prefijo + campo.nombre}
                 />
             ))}
         </div>
@@ -47,19 +50,23 @@ export function CampoEditable({
     valor,
     onChange,
     error,
+    ruta,
 }: {
     campo: Campo;
     valor: Valor | undefined;
     onChange: (valor: Valor) => void;
     error?: string;
+    ruta?: string;
 }) {
     const id = useId();
+    const observaciones = useObservacionesCampo(ruta ?? '');
     const accesibilidad = {
         id,
         'aria-invalid': Boolean(error),
         'aria-describedby':
             [
                 error && id + '-error',
+                observaciones.length > 0 && id + '-observaciones',
                 campo.tipo === 'datetime-local' &&
                     campo.placeholder &&
                     id + '-ayuda',
@@ -113,13 +120,22 @@ export function CampoEditable({
         );
     } else if (campo.tipo === 'boolean') {
         return (
-            <div className="flex items-center gap-2">
-                <Checkbox
-                    {...accesibilidad}
-                    checked={valor === true}
-                    onCheckedChange={(marcado) => onChange(marcado === true)}
-                />
-                <Label htmlFor={id}>{campo.etiqueta}</Label>
+            <div className="grid gap-2">
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        {...accesibilidad}
+                        checked={valor === true}
+                        onCheckedChange={(marcado) =>
+                            onChange(marcado === true)
+                        }
+                    />
+                    <Label htmlFor={id}>{campo.etiqueta}</Label>
+                </div>
+                {observaciones.length > 0 && (
+                    <div id={id + '-observaciones'}>
+                        <AvisoObservaciones observaciones={observaciones} />
+                    </div>
+                )}
                 <InputError id={id + '-error'} message={error} />
             </div>
         );
@@ -147,6 +163,11 @@ export function CampoEditable({
                 {campo.etiqueta}
                 {campo.requerido && <span aria-hidden="true">*</span>}
             </Label>
+            {observaciones.length > 0 && (
+                <div id={id + '-observaciones'}>
+                    <AvisoObservaciones observaciones={observaciones} />
+                </div>
+            )}
             {control}
             {campo.tipo === 'datetime-local' && campo.placeholder && (
                 <p id={id + '-ayuda'} className="text-xs text-muted-foreground">
@@ -161,19 +182,26 @@ export function CampoEditable({
 export function CamposLectura({
     campos,
     valores,
+    accion,
 }: {
     campos: Campo[];
     valores: Valores;
+    accion?: (campo: Campo) => ReactNode;
 }) {
     return (
         <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             {campos.map((campo) => {
                 const valor = valores[campo.nombre];
-                if (valor == null || valor === '') {
+                if ((valor == null || valor === '') && !accion) {
                     return null;
                 }
-                let contenido: ReactNode = String(valor);
-                if (campo.tipo === 'select') {
+                let contenido: ReactNode =
+                    valor == null || valor === ''
+                        ? 'Sin indicar'
+                        : String(valor);
+                if (valor == null || valor === '') {
+                    contenido = 'Sin indicar';
+                } else if (campo.tipo === 'select') {
                     contenido =
                         campo.opciones?.find(
                             (opcion) => String(opcion.id) === String(valor),
@@ -209,6 +237,7 @@ export function CamposLectura({
                         <dd className="text-sm wrap-break-word whitespace-pre-wrap">
                             {contenido}
                         </dd>
+                        {accion?.(campo)}
                     </div>
                 );
             })}

@@ -225,4 +225,18 @@ class TrabajoComunicacional extends Model
             && $this->estaAceptado()
             && in_array($this->estado_ejecucion, CodigoEstadoEjecucion::CODIGOS_PENDIENTES, true);
     }
+
+    /** @param Builder<static> $query */
+    public function scopeEvaluablesParaAprobacion(Builder $query): void
+    {
+        $query
+            ->whereIn($query->qualifyColumn('estado_aprobacion'), [
+                CodigoEstadoAprobacion::PENDIENTE->value,
+                CodigoEstadoAprobacion::EN_REVISION->value,
+            ])
+            ->where(
+                $query->qualifyColumn('estado_ejecucion'),
+                CodigoEstadoEjecucion::SIN_INICIAR->value,
+            );
+    }
 }

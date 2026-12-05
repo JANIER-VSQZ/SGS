@@ -25,9 +25,13 @@ export default function Dashboard({
             {puedeVerSolicitudes && (
                 <section className="grid gap-4 rounded-xl border bg-card p-4">
                     <header className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-lg font-semibold">Mis solicitudes</h2>
+                        <h2 className="text-lg font-semibold">
+                            Mis solicitudes
+                        </h2>
                         <Button variant="outline" asChild>
-                            <Link href={index()}>Ver todas mis solicitudes</Link>
+                            <Link href={index()}>
+                                Ver todas mis solicitudes
+                            </Link>
                         </Button>
                     </header>
 
@@ -38,7 +42,10 @@ export default function Dashboard({
                     ) : (
                         <ul className="divide-y">
                             {solicitudesRecientes.map((solicitud) => (
-                                <li key={solicitud.codigo} className="grid gap-2 py-3">
+                                <li
+                                    key={solicitud.codigo}
+                                    className="grid gap-2 py-3"
+                                >
                                     <Link
                                         href={show(solicitud.codigo)}
                                         className="font-medium hover:underline"

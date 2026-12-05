@@ -4,6 +4,7 @@ namespace App\Actions\Solicitudes\Trabajos;
 
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\HistorialService;
@@ -17,6 +18,8 @@ class IniciarRevisionTrabajo
     public function execute(TrabajoComunicacional $trabajo, User $usuario): TrabajoComunicacional
     {
         return $trabajo->getConnection()->transaction(function () use ($trabajo, $usuario): TrabajoComunicacional {
+            IniciativaComunicacional::query()->lockForUpdate()->findOrFail($trabajo->iniciativa_id);
+
             $trabajo = $trabajo->newQuery()
                 ->lockForUpdate()
                 ->findOrFail($trabajo->id);

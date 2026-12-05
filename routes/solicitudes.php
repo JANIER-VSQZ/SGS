@@ -5,6 +5,7 @@ use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
+use App\Http\Controllers\Solicitudes\AprobacionSolicitudController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
@@ -77,6 +78,16 @@ Route::prefix('catalogos/tipos-cobertura')
         Route::patch('{tipoCobertura}/estado', 'updateEstado')->name('estado');
     });
 
+Route::prefix('solicitudes/aprobaciones')
+    ->name('solicitudes.aprobaciones.')
+    ->middleware(Authorize::using('revisarSolicitudes', IniciativaComunicacional::class))
+    ->controller(AprobacionSolicitudController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('{iniciativa:codigo}', 'show')->name('show');
+        Route::patch('{iniciativa:codigo}', 'resolver')->name('resolver');
+    });
+
 Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(
     'iniciativas.index',
     ['origen' => OrigenIniciativa::SOLICITUD->value],
@@ -96,4 +107,6 @@ Route::prefix('solicitudes')
         Route::get('crear', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('{codigo}', 'show')->name('show');
+        Route::get('{iniciativa:codigo}/corregir', 'corregir')->name('corregir');
+        Route::post('{iniciativa:codigo}/reenviar', 'reenviar')->name('reenviar');
     });

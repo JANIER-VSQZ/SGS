@@ -1,5 +1,7 @@
 import type { CatalogoPaginado } from '@/types/Solicitudes/Catalogos/catalogo';
 
+import type { Revision } from './revision';
+
 export type Origen = 'solicitud' | 'planificacion';
 export type ServicioCodigo = 'cobertura' | 'video' | 'producto_grafico';
 export type Valor = string | number | boolean | null;
@@ -50,6 +52,7 @@ export type Catalogos = {
 };
 
 export type AdjuntoExistente = {
+    es_interno: boolean;
     id: number;
     archivo_id: number;
     uso_archivo_id: number;
@@ -61,6 +64,7 @@ export type AdjuntoExistente = {
     descargable: boolean;
 };
 export type AdjuntoNuevo = {
+    reemplaza_id?: number;
     clave: string;
     uso_archivo_id: number;
     archivo: File | null;
@@ -148,6 +152,8 @@ export type EventoIniciativa = {
     fecha: string | null;
 };
 export type IniciativaDetalle = Encabezado & {
+    puede_corregir: boolean;
+    revisiones: Revision[];
     proyecto_id: number | null;
     objetivo_comunicacional: string;
     descripcion: string | null;

@@ -15,7 +15,9 @@ use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Services\Solicitudes\HistorialService;
 use App\Services\Solicitudes\Iniciativas\AlmacenamientoAdjuntos;
+use App\Services\Solicitudes\Iniciativas\CambiosSolicitud;
 use App\Services\Solicitudes\Iniciativas\RequisitosAdjuntos;
+use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
@@ -34,6 +36,8 @@ class GuardarIniciativa
         private RequisitosAdjuntos $requisitos,
         private HistorialService $historial,
         private IniciativaPolicy $policy,
+        private RevisionesSolicitud $revisiones,
+        private CambiosSolicitud $cambios,
     ) {}
 
     /** @param array<string, mixed> $datos */
@@ -86,16 +90,40 @@ class GuardarIniciativa
     /** @param array<string, mixed> $datos */
     public function actualizar(IniciativaComunicacional $iniciativa, User $usuario, array $datos): void
     {
+        $this->guardarEdicion($iniciativa, $usuario, $datos, false);
+    }
+
+    /** @param array<string, mixed> $datos */
+    public function reenviar(IniciativaComunicacional $iniciativa, User $usuario, array $datos): void
+    {
+        $this->guardarEdicion($iniciativa, $usuario, $datos, true);
+    }
+
+    /** @param array<string, mixed> $datos */
+    private function guardarEdicion(IniciativaComunicacional $iniciativa, User $usuario, array $datos, bool $reenvio): void
+    {
         $rutasNuevas = [];
 
         try {
-            DB::transaction(function () use ($iniciativa, $usuario, $datos, &$rutasNuevas): void {
+            DB::transaction(function () use ($iniciativa, $usuario, $datos, $reenvio, &$rutasNuevas): void {
+                $usuario = User::query()->lockForUpdate()->findOrFail($usuario->id);
                 $iniciativa = IniciativaComunicacional::query()->lockForUpdate()->findOrFail($iniciativa->id);
-                $iniciativa->setRelation('trabajos', $iniciativa->trabajos()->lockForUpdate()->get());
-                Gate::authorize('update', $iniciativa);
+                $iniciativa->setRelation('trabajos', $iniciativa->trabajos()->orderBy('id')->lockForUpdate()->get());
 
-                if ((int) $iniciativa->historial()->max('id') !== (int) $datos['version']) {
+                $version = (int) $datos['version'];
+                if ((int) $iniciativa->historial()->max('id') !== $version) {
                     throw ValidationException::withMessages(['version' => 'La iniciativa cambió desde que abriste el formulario. Vuelve a abrirla para editar la versión actual.']);
+                }
+                Gate::forUser($usuario)->authorize($reenvio ? 'corregirSolicitud' : 'update', $iniciativa);
+
+                $revision = $reenvio ? $iniciativa->solicitud()->firstOrFail()->ultimaRevision()->firstOrFail() : null;
+                $antes = [];
+                if ($revision !== null) {
+                    $this->revisiones->responder($revision, $datos['respuestas']);
+                    $antes = $this->cambios->capturar($iniciativa, $usuario);
+                    $iniciativa->setRelation('trabajos', $iniciativa->trabajos->filter(
+                        fn (TrabajoComunicacional $trabajo): bool => $trabajo->estado_aprobacion === CodigoEstadoAprobacion::REQUIERE_CAMBIOS,
+                    ));
                 }
 
                 $validator = Validator::make([], []);
@@ -109,9 +137,13 @@ class GuardarIniciativa
                     $this->guardar($iniciativa->planificacion()->firstOrNew()->fill($datos['planificacion'] ?? []));
                 }
 
-                $this->guardarTrabajos($iniciativa, $usuario, $datos['trabajos'], $rutasNuevas);
-                $this->guardarAdjuntos($iniciativa, $usuario, $datos, '', $rutasNuevas);
-                $this->historial->registrarIniciativa($iniciativa, $usuario, 'iniciativa_actualizada', 'Se actualizó la iniciativa.');
+                $reemplazos = $this->guardarTrabajos($iniciativa, $usuario, $datos['trabajos'], $rutasNuevas, $reenvio)
+                    + $this->guardarAdjuntos($iniciativa, $usuario, $datos, '', $rutasNuevas, $reenvio);
+                if ($revision !== null) {
+                    $this->cambios->registrarReenvio($iniciativa, $usuario, $revision, $version, $antes, $reemplazos);
+                } else {
+                    $this->historial->registrarIniciativa($iniciativa, $usuario, 'iniciativa_actualizada', 'Se actualizó la iniciativa.');
+                }
             });
         } catch (Throwable $error) {
             $this->archivos->limpiar($rutasNuevas);
@@ -126,18 +158,20 @@ class GuardarIniciativa
      */
     private function camposGenerales(array $datos): array
     {
-        return Arr::only($datos, ['proyecto_id', 'nombre_actividad', 'objetivo_comunicacional', 'descripcion', 'publico_objetivo', 'mensaje_principal', 'observaciones']);
+        return Arr::only($datos, RevisionesSolicitud::CAMPOS_GENERALES);
     }
 
     /**
      * @param  list<array<string, mixed>>  $datos
      * @param  list<string>  $rutasNuevas
+     * @return array<string, string>
      */
-    private function guardarTrabajos(IniciativaComunicacional $iniciativa, User $usuario, array $datos, array &$rutasNuevas): void
+    private function guardarTrabajos(IniciativaComunicacional $iniciativa, User $usuario, array $datos, array &$rutasNuevas, bool $reenvio = false): array
     {
         $existentes = $iniciativa->trabajos->keyBy('id');
         $servicios = TipoServicio::query()->whereKey(array_column($datos, 'tipo_servicio_id'))->get()->keyBy('id');
         $conservados = [];
+        $reemplazos = [];
 
         foreach ($datos as $indice => $fila) {
             $campo = "trabajos.$indice";
@@ -178,15 +212,22 @@ class GuardarIniciativa
                 )), "$campo.graficos"),
             };
 
-            $this->guardarAdjuntos($trabajo, $usuario, $fila, "$campo.", $rutasNuevas);
+            $reemplazos += $this->guardarAdjuntos($trabajo, $usuario, $fila, "$campo.", $rutasNuevas, $reenvio);
         }
 
         foreach ($existentes->except($conservados) as $retirado) {
+            if ($reenvio) {
+                foreach ($retirado->asociacionesArchivos()->noInternos()->get() as $adjunto) {
+                    $this->archivos->quitar($adjunto);
+                }
+            }
             if (! $retirado->delete()) {
                 throw new RuntimeException('No se pudo retirar el trabajo de la iniciativa.');
             }
             $this->historial->registrarTrabajo($retirado, $usuario, 'trabajo_retirado_de_registro', 'Se retiró el trabajo al editar la iniciativa.');
         }
+
+        return $reemplazos;
     }
 
     /** @param array<string, mixed> $datos */
@@ -241,18 +282,32 @@ class GuardarIniciativa
     /**
      * @param  array<string, mixed>  $datos
      * @param  list<string>  $rutasNuevas
+     * @return array<string, string>
      */
-    private function guardarAdjuntos(IniciativaComunicacional|TrabajoComunicacional $registro, User $usuario, array $datos, string $prefijo, array &$rutasNuevas): void
+    private function guardarAdjuntos(IniciativaComunicacional|TrabajoComunicacional $registro, User $usuario, array $datos, string $prefijo, array &$rutasNuevas, bool $reenvio): array
     {
-        foreach (array_unique($datos['archivos_eliminados'] ?? []) as $id) {
+        $eliminados = array_unique(array_map('intval', $datos['archivos_eliminados'] ?? []));
+        if ($reenvio) {
+            $originales = array_map('intval', array_column($datos['archivos'] ?? [], 'reemplaza_id'));
+            if (count($originales) !== count(array_unique($originales)) || array_diff($originales, $eliminados) !== []) {
+                throw ValidationException::withMessages([$prefijo.'archivos' => 'Cada reemplazo debe corresponder a un adjunto retirado de esta sección.']);
+            }
+        }
+
+        foreach ($eliminados as $id) {
             $asociacion = $registro->asociacionesArchivos()->with('archivo')->find((int) $id);
-            if ($asociacion === null || ! $this->policy->verAdjunto($usuario, $asociacion)) {
+            if ($asociacion === null || ($reenvio && $asociacion->es_interno) || ! $this->policy->verAdjunto($usuario, $asociacion)) {
                 throw ValidationException::withMessages([$prefijo.'archivos_eliminados' => 'El adjunto seleccionado no está disponible en este registro.']);
             }
 
             $this->archivos->quitar($asociacion);
         }
-        $this->archivos->adjuntar($registro, $usuario, $datos['archivos'] ?? [], $rutasNuevas);
+        $reemplazos = [];
+        foreach ($this->archivos->adjuntar($registro, $usuario, $datos['archivos'] ?? [], $rutasNuevas) as $original => $nuevo) {
+            $reemplazos[$this->cambios->claveAdjunto($registro, $original)] = $this->cambios->claveAdjunto($registro, $nuevo);
+        }
+
+        return $reemplazos;
     }
 
     private function guardar(Model $modelo): void

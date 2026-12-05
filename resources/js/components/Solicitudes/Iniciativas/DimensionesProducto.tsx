@@ -37,6 +37,7 @@ export default function DimensionesProducto({
                     tipo: 'boolean',
                 }}
                 valor={incluir}
+                ruta={incluir ? undefined : prefijo + 'dimensiones_id'}
                 onChange={(valor) =>
                     actualizar({
                         ...valores,
@@ -62,6 +63,7 @@ export default function DimensionesProducto({
                             ],
                         }}
                         valor={personalizar ? 'otro' : valores.dimensiones_id}
+                        ruta={prefijo + 'dimensiones_id'}
                         error={errores[prefijo + 'dimensiones_id']}
                         onChange={(valor) =>
                             actualizar({

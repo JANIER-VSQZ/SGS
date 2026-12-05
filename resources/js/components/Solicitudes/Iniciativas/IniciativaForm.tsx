@@ -15,6 +15,7 @@ import {
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { cn } from '@/lib/utils';
 import { index, show, store, update } from '@/routes/iniciativas';
+import { reenviar, show as mostrarSolicitud } from '@/routes/solicitudes';
 import type {
     Catalogos,
     Errores,
@@ -23,10 +24,18 @@ import type {
     Origen,
     Persona,
 } from '@/types/Solicitudes/iniciativa';
+import type {
+    RespuestasRevision,
+    Revision,
+} from '@/types/Solicitudes/revision';
+import AvisoObservaciones from './AvisoObservaciones';
 import DetallesYAdjuntos from './DetallesYAdjuntos';
 import InformacionGeneral from './InformacionGeneral';
 import ResumenIniciativa from './ResumenIniciativa';
+import RespuestasObservaciones from './RespuestasObservaciones';
 import SelectorServicios from './SelectorServicios';
+import { fechaVisible } from './campos-iniciativa';
+import { ContextoCorreccion } from './observaciones-contexto';
 import {
     formularioInicial,
     pasoDeError,
@@ -52,8 +61,18 @@ type Props = {
         listado: ReturnType<typeof index>;
     };
 } & (
-    | { envio: string; puedePlanificar: boolean; iniciativa?: never }
-    | { iniciativa: IniciativaEditable; envio?: never; puedePlanificar?: never }
+    | {
+          envio: string;
+          puedePlanificar: boolean;
+          iniciativa?: never;
+          correccion?: never;
+      }
+    | {
+          iniciativa: IniciativaEditable;
+          envio?: never;
+          puedePlanificar?: never;
+          correccion?: Revision;
+      }
 );
 
 export default function IniciativaForm({
@@ -64,6 +83,7 @@ export default function IniciativaForm({
     iniciativa,
     origenInicial,
     navegacionRegistro,
+    correccion,
 }: Props) {
     const form = useForm<Formulario>(
         formularioInicial(catalogos, iniciativa, origenInicial),
@@ -72,26 +92,32 @@ export default function IniciativaForm({
     const [locales, setLocales] = useState<Errores>({});
     const [fallo, setFallo] = useState('');
     const [confirmarSalida, setConfirmarSalida] = useState(false);
+    const [respuestas, setRespuestas] = useState<RespuestasRevision>({});
     const encabezado = useRef<HTMLHeadingElement>(null);
     const consecutivo = useRef(0);
     const enviando = useRef(false);
     const salir = useRef(false);
     const errores: Errores = { ...form.errors, ...locales };
 
-    const titulo = iniciativa
-        ? iniciativa.origen === 'planificacion'
-            ? 'Editar planificación'
-            : 'Editar iniciativa'
-        : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
+    const titulo = correccion
+        ? 'Corregir solicitud'
+        : iniciativa
+          ? iniciativa.origen === 'planificacion'
+              ? 'Editar planificación'
+              : 'Editar iniciativa'
+          : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
 
     const destino = iniciativa
-        ? update.url(iniciativa.id)
+        ? correccion
+            ? reenviar.url(iniciativa.codigo)
+            : update.url(iniciativa.id)
         : (navegacionRegistro?.destino ?? store.url());
+    const hayCambios = form.isDirty || Object.keys(respuestas).length > 0;
 
     useFlashToast();
 
     useEffect(() => {
-        if (!form.isDirty) {
+        if (!hayCambios) {
             return;
         }
 
@@ -139,7 +165,7 @@ export default function IniciativaForm({
             navegacion?.removeEventListener('navigate', antesDeVolver);
             retirarListener();
         };
-    }, [destino, form.isDirty]);
+    }, [destino, hayCambios]);
 
     function clave() {
         consecutivo.current += 1;
@@ -172,7 +198,9 @@ export default function IniciativaForm({
         salir.current = true;
         router.visit(
             iniciativa
-                ? show({ codigo: iniciativa.codigo })
+                ? correccion
+                    ? mostrarSolicitud(iniciativa.codigo)
+                    : show({ codigo: iniciativa.codigo })
                 : (navegacionRegistro?.listado ?? index()),
         );
     }
@@ -196,11 +224,36 @@ export default function IniciativaForm({
             }
         }
 
+        if (correccion) {
+            const pendientes = correccion.observaciones.filter(
+                ({ id }) =>
+                    !respuestas[id]?.atendida &&
+                    !respuestas[id]?.respuesta.trim(),
+            );
+            if (pendientes.length > 0) {
+                setLocales(
+                    Object.fromEntries(
+                        pendientes.map(({ id }) => [
+                            'respuestas.' + id,
+                            'Marca la observación como atendida o escribe una respuesta.',
+                        ]),
+                    ),
+                );
+                return;
+            }
+        }
+
         enviando.current = true;
         form.clearErrors();
         setFallo('');
         form.transform((datos) =>
-            prepararEnvio(datos, catalogos, envio, iniciativa?.version),
+            prepararEnvio(
+                datos,
+                catalogos,
+                envio,
+                iniciativa?.version,
+                correccion ? respuestas : undefined,
+            ),
         );
         form.post(destino, {
             forceFormData: true,
@@ -253,6 +306,19 @@ export default function IniciativaForm({
                     </p>
                 )}
             </header>
+            {correccion && (
+                <div className="grid gap-2 text-sm">
+                    <p className="font-medium">
+                        Cambios solicitados el {fechaVisible(correccion.fecha)}{' '}
+                        · Ronda {correccion.ronda}
+                    </p>
+                    <AvisoObservaciones
+                        observaciones={correccion.observaciones.filter(
+                            (observacion) => observacion.tipo === 'general',
+                        )}
+                    />
+                </div>
+            )}
             <nav
                 aria-label="Pasos del formulario"
                 className="rounded-xl border bg-card p-3"
@@ -317,49 +383,76 @@ export default function IniciativaForm({
                             errores.version ?? errores.datos ?? errores.envio
                         }
                     />
-                    <fieldset
-                        disabled={form.processing}
-                        className="grid min-w-0 gap-5"
+                    <ContextoCorreccion.Provider
+                        value={
+                            correccion
+                                ? {
+                                      observaciones: correccion.observaciones,
+                                      trabajos: form.data.trabajos,
+                                  }
+                                : null
+                        }
                     >
-                        {paso === 0 && (
-                            <InformacionGeneral
-                                catalogos={catalogos}
-                                datos={form.data}
-                                actualizar={cambiar}
-                                errores={errores}
-                                seleccionOrigen={Boolean(puedePlanificar)}
-                                persona={persona}
-                            />
-                        )}
-                        {paso === 1 && (
-                            <SelectorServicios
-                                catalogos={catalogos}
-                                trabajos={form.data.trabajos}
-                                cambiar={(trabajos) =>
-                                    cambiar({ ...form.data, trabajos })
-                                }
-                                clave={clave}
-                                errores={errores}
-                            />
-                        )}
-                        {paso === 2 && (
-                            <DetallesYAdjuntos
-                                catalogos={catalogos}
-                                datos={form.data}
-                                actualizar={cambiar}
-                                clave={clave}
-                                errores={errores}
-                                iniciativa={iniciativa?.id}
-                            />
-                        )}
-                        {paso === 3 && (
-                            <ResumenIniciativa
-                                formulario={form.data}
-                                catalogos={catalogos}
-                                persona={persona}
-                            />
-                        )}
-                    </fieldset>
+                        <fieldset
+                            disabled={form.processing}
+                            className="grid min-w-0 gap-5"
+                        >
+                            {paso === 0 && (
+                                <InformacionGeneral
+                                    catalogos={catalogos}
+                                    datos={form.data}
+                                    actualizar={cambiar}
+                                    errores={errores}
+                                    seleccionOrigen={Boolean(puedePlanificar)}
+                                    persona={persona}
+                                />
+                            )}
+                            {paso === 1 && (
+                                <SelectorServicios
+                                    catalogos={catalogos}
+                                    trabajos={form.data.trabajos}
+                                    cambiar={(trabajos) =>
+                                        cambiar({ ...form.data, trabajos })
+                                    }
+                                    clave={clave}
+                                    errores={errores}
+                                />
+                            )}
+                            {paso === 2 && (
+                                <DetallesYAdjuntos
+                                    catalogos={catalogos}
+                                    datos={form.data}
+                                    actualizar={cambiar}
+                                    clave={clave}
+                                    errores={errores}
+                                    iniciativa={iniciativa?.id}
+                                />
+                            )}
+                            {paso === 3 && (
+                                <>
+                                    <ResumenIniciativa
+                                        formulario={form.data}
+                                        catalogos={catalogos}
+                                        persona={persona}
+                                    />
+                                    {correccion && (
+                                        <RespuestasObservaciones
+                                            observaciones={
+                                                correccion.observaciones
+                                            }
+                                            respuestas={respuestas}
+                                            actualizar={(nuevas) => {
+                                                setRespuestas(nuevas);
+                                                setLocales({});
+                                            }}
+                                            errores={errores}
+                                            catalogos={catalogos}
+                                        />
+                                    )}
+                                </>
+                            )}
+                        </fieldset>
+                    </ContextoCorreccion.Provider>
                     {form.progress && (
                         <label className="grid gap-2 text-sm">
                             Carga de archivos · {form.progress.percentage ?? 0}%
@@ -377,9 +470,7 @@ export default function IniciativaForm({
                         variant="ghost"
                         disabled={form.processing}
                         onClick={() =>
-                            form.isDirty
-                                ? setConfirmarSalida(true)
-                                : descartar()
+                            hayCambios ? setConfirmarSalida(true) : descartar()
                         }
                     >
                         Cancelar
@@ -399,7 +490,11 @@ export default function IniciativaForm({
                             {paso === 3 ? (
                                 <>
                                     <Save />{' '}
-                                    {form.processing ? 'Guardando…' : 'Guardar'}
+                                    {form.processing
+                                        ? 'Guardando…'
+                                        : correccion
+                                          ? 'Reenviar solicitud'
+                                          : 'Guardar'}
                                 </>
                             ) : (
                                 <>

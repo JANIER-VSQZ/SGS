@@ -7,8 +7,19 @@ import type {
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';
 import { Campos } from './Campos';
+import AvisoObservaciones from './AvisoObservaciones';
+import { useObservacionesTrabajo } from './observaciones-contexto';
 import { camposTrabajo } from './campos-iniciativa';
 import { trabajoFormulario } from './formulario-iniciativa';
+
+function AvisoTrabajo({ id }: { id?: number }) {
+    const observaciones = useObservacionesTrabajo(id);
+    return (
+        <AvisoObservaciones
+            observaciones={observaciones.filter(({ campo }) => campo === null)}
+        />
+    );
+}
 
 export default function SelectorServicios({
     catalogos,
@@ -86,6 +97,7 @@ export default function SelectorServicios({
                             }
                         </legend>
                         <div className="grid gap-3">
+                            <AvisoTrabajo id={trabajo.id} />
                             <Campos
                                 campos={camposTrabajo(catalogos)}
                                 valores={trabajo.valores}

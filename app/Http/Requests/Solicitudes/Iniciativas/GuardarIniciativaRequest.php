@@ -289,7 +289,11 @@ class GuardarIniciativaRequest extends FormRequest
 
         return [
             $campo => ['sometimes', 'array', 'list', 'max:'.config('iniciativas.adjuntos.max_archivos')],
-            "$campo.*" => ['required', 'array:uso_archivo_id,archivo,url_externa'],
+            "$campo.*" => ['required', Rule::array([
+                'uso_archivo_id', 'archivo', 'url_externa',
+                ...($this->permiteReemplazos() && ! $creando ? ['reemplaza_id'] : []),
+            ])],
+            ...($this->permiteReemplazos() && ! $creando ? ["$campo.*.reemplaza_id" => ['sometimes', 'required', 'integer', 'min:1']] : []),
             "$campo.*.uso_archivo_id" => ['required', 'integer', $this->activo('usos_archivos')],
             "$campo.*.archivo" => [
                 'nullable', "required_without:$campo.*.url_externa", "prohibits:$campo.*.url_externa",
@@ -299,6 +303,11 @@ class GuardarIniciativaRequest extends FormRequest
             $prefijo.'archivos_eliminados' => $creando ? ['missing'] : ['sometimes', 'array', 'list'],
             $prefijo.'archivos_eliminados.*' => ['integer', 'min:1'],
         ];
+    }
+
+    protected function permiteReemplazos(): bool
+    {
+        return false;
     }
 
     /** @return array<string, list<mixed>> */

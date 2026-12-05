@@ -33,11 +33,15 @@ class MenuService
                 ->where('ruta', '!=', 'admin.usuarios.index'))
             ->orderBy('orden')
             ->get()
-            ->filter(fn (Modulo $modulo): bool => Route::has($modulo->ruta)
+            ->filter(fn ($modulo): bool => Route::has($modulo->ruta)
                 && match ($modulo->ruta) {
                     'iniciativas.index' => $user->can('viewany', IniciativaComunicacional::class),
                     'solicitudes.todas' => $user->can('verTodas', IniciativaComunicacional::class),
                     'planificaciones.index' => $user->can('verPlanificaciones', IniciativaComunicacional::class),
+                    'solicitudes.aprobaciones.index' => $user->can(
+                        'revisarSolicitudes',
+                        IniciativaComunicacional::class,
+                    ),
                     default => true,
                 })
             ->map(fn ($modulo) => [

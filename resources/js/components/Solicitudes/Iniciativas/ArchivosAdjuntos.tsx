@@ -9,11 +9,18 @@ import { descargar } from '@/routes/iniciativas';
 import type {
     Adjuntos,
     AdjuntoExistente,
+    AdjuntoNuevo,
     Errores,
     LimitesAdjuntos,
     RequisitoAdjunto,
 } from '@/types/Solicitudes/iniciativa';
 import { claseControl } from './Campos';
+import AvisoObservaciones from './AvisoObservaciones';
+import {
+    ContextoCorreccion,
+    useObservacionesAdjunto,
+} from './observaciones-contexto';
+import { useContext } from 'react';
 
 export function tamano(bytes: number): string {
     const formato = new Intl.NumberFormat('es-HN', {
@@ -95,7 +102,19 @@ type Props = {
     campo: string;
     errores: Errores;
     iniciativa?: number;
+    trabajoId?: number;
 };
+
+function AvisoAdjunto({
+    trabajo,
+    adjunto,
+}: {
+    trabajo?: number;
+    adjunto?: number;
+}) {
+    const observaciones = useObservacionesAdjunto(trabajo, adjunto);
+    return <AvisoObservaciones observaciones={observaciones} />;
+}
 
 export default function ArchivosAdjuntos({
     titulo,
@@ -107,9 +126,15 @@ export default function ArchivosAdjuntos({
     campo,
     errores,
     iniciativa,
+    trabajoId,
 }: Props) {
     const [seleccion, setSeleccion] = useState(0);
     const [arrastrando, setArrastrando] = useState(false);
+    const [reemplazando, setReemplazando] = useState<AdjuntoExistente | null>(
+        null,
+    );
+    const esCorreccion = useContext(ContextoCorreccion) !== null;
+    const controles = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const id = useId();
     const opciones = [
@@ -122,28 +147,41 @@ export default function ArchivosAdjuntos({
         uso
             .filter((opcion) => opcion.id === regla.id)
             .every((opcion) => opcion.permite_enlace_externo);
-    const eliminar = (claveFila: string) =>
+    function quitarNuevo(fila: AdjuntoNuevo) {
         actualizar({
             ...adjuntos,
-            nuevos: adjuntos.nuevos.filter((fila) => fila.clave !== claveFila),
+            nuevos: adjuntos.nuevos.filter(
+                (actual) => actual.clave !== fila.clave,
+            ),
+            eliminados: adjuntos.eliminados.filter(
+                (id) => id !== fila.reemplaza_id,
+            ),
         });
+    }
 
-    function agregar(archivos: File[]) {
+    function agregar(archivos: (File | null)[]) {
         if (!regla || archivos.length === 0) {
             return;
         }
         actualizar({
             ...adjuntos,
+            eliminados: reemplazando
+                ? [...adjuntos.eliminados, reemplazando.id]
+                : adjuntos.eliminados,
             nuevos: [
                 ...adjuntos.nuevos,
-                ...archivos.map((archivo) => ({
-                    clave: clave(),
-                    archivo,
-                    uso_archivo_id: regla.id,
-                    url_externa: '',
-                })),
+                ...(reemplazando ? archivos.slice(0, 1) : archivos).map(
+                    (archivo) => ({
+                        clave: clave(),
+                        archivo,
+                        uso_archivo_id: regla.id,
+                        url_externa: '',
+                        reemplaza_id: reemplazando?.id,
+                    }),
+                ),
             ],
         });
+        setReemplazando(null);
     }
 
     return (
@@ -154,9 +192,10 @@ export default function ArchivosAdjuntos({
             <h3 id={id + '-titulo'} className="font-medium">
                 {titulo}
             </h3>
+            <AvisoAdjunto trabajo={trabajoId} />
             {regla && (
                 <>
-                    <div className="grid gap-2 sm:max-w-sm">
+                    <div ref={controles} className="grid gap-2 sm:max-w-sm">
                         <Label htmlFor={id}>Uso del adjunto</Label>
                         <select
                             id={id}
@@ -173,6 +212,25 @@ export default function ArchivosAdjuntos({
                             ))}
                         </select>
                     </div>
+                    {reemplazando && (
+                        <div
+                            role="status"
+                            className="flex flex-wrap items-center gap-2 text-sm"
+                        >
+                            <span>
+                                Selecciona el reemplazo para{' '}
+                                {reemplazando.nombre}.
+                            </span>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setReemplazando(null)}
+                            >
+                                Cancelar reemplazo
+                            </Button>
+                        </div>
+                    )}
                     <div
                         className={cn(
                             'flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-4',
@@ -192,7 +250,7 @@ export default function ArchivosAdjuntos({
                         <input
                             ref={input}
                             type="file"
-                            multiple
+                            multiple={!reemplazando}
                             hidden
                             accept={limites.extensiones
                                 .map((extension) => '.' + extension)
@@ -215,20 +273,7 @@ export default function ArchivosAdjuntos({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() =>
-                                    actualizar({
-                                        ...adjuntos,
-                                        nuevos: [
-                                            ...adjuntos.nuevos,
-                                            {
-                                                clave: clave(),
-                                                archivo: null,
-                                                uso_archivo_id: regla.id,
-                                                url_externa: '',
-                                            },
-                                        ],
-                                    })
-                                }
+                                onClick={() => agregar([null])}
                             >
                                 <Link2 /> Agregar enlace
                             </Button>
@@ -271,17 +316,58 @@ export default function ArchivosAdjuntos({
                                     )}
                                     <p className="text-xs text-muted-foreground">
                                         {eliminado
-                                            ? 'Se retirará al guardar'
+                                            ? adjuntos.nuevos.some(
+                                                  (fila) =>
+                                                      fila.reemplaza_id ===
+                                                      adjunto.id,
+                                              )
+                                                ? 'Se reemplazará al reenviar'
+                                                : 'Se retirará al guardar'
                                             : adjunto.uso}
                                     </p>
+                                    <AvisoAdjunto
+                                        trabajo={trabajoId}
+                                        adjunto={adjunto.id}
+                                    />
                                 </div>
+                                {esCorreccion &&
+                                    !eliminado &&
+                                    !adjunto.es_interno &&
+                                    regla && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                setReemplazando(adjunto);
+                                                setSeleccion(
+                                                    adjunto.uso_archivo_id,
+                                                );
+                                                controles.current
+                                                    ?.querySelector('select')
+                                                    ?.focus();
+                                            }}
+                                        >
+                                            Reemplazar
+                                        </Button>
+                                    )}
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant="ghost"
+                                    disabled={
+                                        esCorreccion && adjunto.es_interno
+                                    }
                                     onClick={() =>
                                         actualizar({
                                             ...adjuntos,
+                                            nuevos: eliminado
+                                                ? adjuntos.nuevos.filter(
+                                                      (fila) =>
+                                                          fila.reemplaza_id !==
+                                                          adjunto.id,
+                                                  )
+                                                : adjuntos.nuevos,
                                             eliminados: eliminado
                                                 ? adjuntos.eliminados.filter(
                                                       (id) => id !== adjunto.id,
@@ -384,6 +470,11 @@ export default function ArchivosAdjuntos({
                                             errores[ubicacion + '.url_externa']
                                         }
                                     />
+                                    <InputError
+                                        message={
+                                            errores[ubicacion + '.reemplaza_id']
+                                        }
+                                    />
                                 </div>
                                 <Button
                                     type="button"
@@ -393,7 +484,7 @@ export default function ArchivosAdjuntos({
                                         'Quitar ' +
                                         (fila.archivo?.name ?? 'enlace')
                                     }
-                                    onClick={() => eliminar(fila.clave)}
+                                    onClick={() => quitarNuevo(fila)}
                                 >
                                     <X />
                                 </Button>

@@ -44,7 +44,9 @@ class IniciativaPolicy
 
     public function create(User $usuario): bool
     {
-        return $this->viewAny($usuario) && $this->permiso($usuario, 'solicitudes.crear');
+        return $this->viewAny($usuario)
+            && ! $usuario->roles->contains('nombre', Role::ADMINISTRADOR)
+            && $this->permiso($usuario, 'solicitudes.crear');
     }
 
     public function planificar(User $usuario): bool
@@ -61,7 +63,7 @@ class IniciativaPolicy
         $iniciativa->loadMissing('trabajos');
         $estadosEditables = $iniciativa->origen === OrigenIniciativa::PLANIFICACION
             ? [Aprobacion::ACEPTADA]
-            : [Aprobacion::PENDIENTE, Aprobacion::REQUIERE_CAMBIOS];
+            : [Aprobacion::PENDIENTE];
 
         return $iniciativa->trabajos->isNotEmpty() && $iniciativa->trabajos->every(
             fn (TrabajoComunicacional $trabajo): bool => $trabajo->estado_ejecucion === Ejecucion::SIN_INICIAR
@@ -104,10 +106,67 @@ class IniciativaPolicy
         return $this->permiso($usuario, 'solicitudes.gestionar');
     }
 
+    public function revisarSolicitudes(User $usuario): bool
+    {
+        return $this->verTodas($usuario)
+            && $usuario->roles->contains('nombre', Role::COMUNICACIONES)
+            && ! $usuario->roles->contains('nombre', Role::ADMINISTRADOR);
+    }
+
+    public function revisarSolicitud(
+        User $usuario,
+        IniciativaComunicacional $iniciativa,
+    ): bool {
+        return $this->revisarSolicitudes($usuario)
+            && $iniciativa->esSolicitud()
+            && $iniciativa->solicitud !== null;
+    }
+
+    public function decidirSolicitud(User $usuario, IniciativaComunicacional $iniciativa): bool
+    {
+        return $this->revisarSolicitud($usuario, $iniciativa)
+            && ! $this->esPropia($usuario, $iniciativa);
+    }
+
+    public function corregirSolicitud(User $usuario, IniciativaComunicacional $iniciativa): bool
+    {
+        if (! $this->enviarCorreccion($usuario, $iniciativa)) {
+            return false;
+        }
+
+        $revision = $iniciativa->solicitud?->ultimaRevision;
+
+        return $revision?->decision === Aprobacion::REQUIERE_CAMBIOS && $revision->reenvio_id === null
+            && $this->trabajosEnEtapa($iniciativa, Aprobacion::REQUIERE_CAMBIOS);
+    }
+
+    public function enviarCorreccion(User $usuario, IniciativaComunicacional $iniciativa): bool
+    {
+        return $this->create($usuario) && $this->permiso($usuario, 'solicitudes.ver_propias') && $this->esPropia($usuario, $iniciativa);
+    }
+
+    public function trabajosEnEtapa(IniciativaComunicacional $iniciativa, Aprobacion ...$estados): bool
+    {
+        $trabajos = $iniciativa->loadMissing('trabajos')->trabajos
+            ->reject(fn (TrabajoComunicacional $trabajo): bool => $trabajo->estado_aprobacion === Aprobacion::RETIRADA);
+
+        return $trabajos->isNotEmpty() && $trabajos->every(
+            fn (TrabajoComunicacional $trabajo): bool => $trabajo->estado_ejecucion === Ejecucion::SIN_INICIAR
+                && in_array($trabajo->estado_aprobacion, $estados, true),
+        );
+    }
+
     private function puedeModificar(User $usuario, IniciativaComunicacional $iniciativa): bool
     {
-        return $this->view($usuario, $iniciativa) && ($this->gestionar($usuario)
-            || ($this->permiso($usuario, 'solicitudes.crear') && $this->esPropia($usuario, $iniciativa)));
+        return $this->view($usuario, $iniciativa)
+        && ! $usuario->roles->contains('nombre', Role::ADMINISTRADOR)
+        && (
+            $this->gestionar($usuario)
+            || (
+                $this->permiso($usuario, 'solicitudes.crear')
+                && $this->esPropia($usuario, $iniciativa)
+            )
+        );
     }
 
     private function esPropia(User $usuario, IniciativaComunicacional $iniciativa): bool

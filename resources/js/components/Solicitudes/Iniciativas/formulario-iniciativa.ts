@@ -418,6 +418,9 @@ export function validarPaso(
 }
 
 export function pasoDeError(campo: string): number {
+    if (campo.startsWith('respuestas')) {
+        return 3;
+    }
     if (
         campo.startsWith('archivos') ||
         /^trabajos\.\d+\.(cobertura|video|graficos|archivos)/.test(campo)
@@ -433,6 +436,9 @@ function metadatos(adjuntos: Adjuntos) {
         archivos: adjuntos.nuevos.map((adjunto) => ({
             uso_archivo_id: adjunto.uso_archivo_id,
             url_externa: adjunto.archivo ? null : adjunto.url_externa,
+            ...(adjunto.reemplaza_id !== undefined
+                ? { reemplaza_id: adjunto.reemplaza_id }
+                : {}),
         })),
         ...(adjuntos.eliminados.length > 0
             ? { archivos_eliminados: adjuntos.eliminados }
@@ -449,6 +455,7 @@ export function prepararEnvio(
     catalogos: Catalogos,
     envio: string | undefined,
     version: number | undefined,
+    respuestas?: import('@/types/Solicitudes/revision').RespuestasRevision,
 ) {
     const {
         origen,
@@ -461,6 +468,7 @@ export function prepararEnvio(
     const datos = {
         ...general,
         ...(version === undefined ? { origen, envio } : { version }),
+        ...(respuestas !== undefined ? { respuestas } : {}),
         ...(origen === 'planificacion'
             ? {
                   planificacion: {
@@ -520,7 +528,9 @@ export function prepararEnvio(
 
     return {
         datos: JSON.stringify(datos),
-        ...(version !== undefined ? { _method: 'PUT' } : {}),
+        ...(version !== undefined && respuestas === undefined
+            ? { _method: 'PUT' }
+            : {}),
         archivos: cargas(adjuntos),
         trabajos: trabajos.map((trabajo) => ({
             archivos: cargas(trabajo.adjuntos),

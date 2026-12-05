@@ -21,19 +21,19 @@ class DashboardController extends Controller
     {
         $puedeVerSolicitudes = Gate::allows('solicitudes.ver_propias')
             && Gate::allows('viewAny', IniciativaComunicacional::class);
-        
+
         $solicitudesRecientes = [];
 
         if ($puedeVerSolicitudes) {
             $solicitudesRecientes = IniciativaComunicacional::query()
                 ->solicitudes()
-                ->whereRelation('solicitud','solicitante_id', $request->user()->id)
+                ->whereRelation('solicitud', 'solicitante_id', $request->user()->id)
                 ->with('trabajos.tipoServicio:id,nombre')
                 ->latest()
                 ->orderByDesc('id')
                 ->limit(3)
                 ->get(['id', 'codigo', 'nombre_actividad'])
-                ->map(fn (IniciativaComunicacional $iniciativa): array => [
+                ->map(fn ($iniciativa): array => [
                     'codigo' => $iniciativa->codigo,
                     'nombre_actividad' => $iniciativa->nombre_actividad,
                     'trabajos' => $iniciativa->trabajos->map(

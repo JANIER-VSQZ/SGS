@@ -5,6 +5,8 @@ import type {
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';
 import ArchivosAdjuntos from './ArchivosAdjuntos';
+import AvisoObservaciones from './AvisoObservaciones';
+import { useObservacionesTrabajo } from './observaciones-contexto';
 import {
     DetalleCobertura,
     DetalleProductoGrafico,
@@ -23,6 +25,17 @@ type Props = {
     errores: Errores;
     iniciativa?: number;
 };
+
+function AvisoDetalleTrabajo({ id }: { id?: number }) {
+    const observaciones = useObservacionesTrabajo(id);
+    return (
+        <AvisoObservaciones
+            observaciones={observaciones.filter(
+                ({ campo }) => !campo || campo.includes('.'),
+            )}
+        />
+    );
+}
 
 export default function DetallesYAdjuntos({
     catalogos,
@@ -72,6 +85,7 @@ export default function DetallesYAdjuntos({
                                 {servicio?.nombre}
                             </p>
                         </header>
+                        <AvisoDetalleTrabajo id={trabajo.id} />
                         {servicio?.codigo === 'cobertura' && (
                             <DetalleCobertura
                                 catalogos={catalogos}
@@ -119,6 +133,7 @@ export default function DetallesYAdjuntos({
                             campo={campo + 'archivos'}
                             errores={errores}
                             iniciativa={iniciativa}
+                            trabajoId={trabajo.id ?? 0}
                         />
                     </section>
                 );

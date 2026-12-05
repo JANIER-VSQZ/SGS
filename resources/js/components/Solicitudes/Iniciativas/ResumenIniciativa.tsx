@@ -1,4 +1,5 @@
-import { FileText, Link2 } from 'lucide-react';
+import { FileText, Link2, MessageSquarePlus, Paperclip } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import type {
     Adjuntos,
     Catalogos,
@@ -17,13 +18,40 @@ import {
 } from './campos-iniciativa';
 import { DetalleLectura } from './DetallesTrabajo';
 import { EstadosTrabajo } from './EstadosTrabajo';
+import type { DestinoRevision } from './campos-revision';
+
+function Observar({
+    etiqueta,
+    agregar,
+}: {
+    etiqueta: string;
+    agregar: () => void;
+}) {
+    return (
+        <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="size-7 justify-self-start"
+            aria-label={'Observar ' + etiqueta}
+            title={'Observar ' + etiqueta}
+            onClick={agregar}
+        >
+            <MessageSquarePlus />
+        </Button>
+    );
+}
 
 function AdjuntosLectura({
     adjuntos,
     iniciativa,
+    observar,
+    trabajo,
 }: {
     adjuntos: Adjuntos;
     iniciativa?: number;
+    observar?: (destino: DestinoRevision) => void;
+    trabajo?: { id: number; titulo: string; codigo: string };
 }) {
     const existentes = adjuntos.existentes.filter(
         (adjunto) => !adjuntos.eliminados.includes(adjunto.id),
@@ -57,6 +85,25 @@ function AdjuntosLectura({
                             {adjunto.tipo && ' · ' + adjunto.tipo}
                         </p>
                     </div>
+                    {observar && !adjunto.es_interno && (
+                        <Observar
+                            etiqueta={adjunto.nombre ?? 'adjunto'}
+                            agregar={() =>
+                                observar({
+                                    tipo: 'archivo',
+                                    trabajo_id: trabajo?.id,
+                                    adjunto_id: adjunto.id,
+                                    etiqueta: [
+                                        trabajo?.titulo,
+                                        trabajo?.codigo,
+                                        adjunto.nombre ?? 'Adjunto',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · '),
+                                })
+                            }
+                        />
+                    )}
                 </li>
             ))}
             {adjuntos.nuevos.map((adjunto) => (
@@ -83,6 +130,7 @@ function AdjuntosLectura({
 }
 
 type Props = {
+    observar?: (destino: DestinoRevision) => void;
     formulario: Formulario;
     catalogos: Catalogos;
     persona: Persona;
@@ -100,6 +148,7 @@ export default function ResumenIniciativa({
     catalogos,
     persona,
     registro,
+    observar,
 }: Props) {
     const origen = origenes.find(
         (origen) => origen.id === formulario.origen,
@@ -107,7 +156,24 @@ export default function ResumenIniciativa({
     return (
         <div className="grid gap-5">
             <section className="grid gap-4 rounded-lg border p-4 sm:p-5">
-                <h3 className="font-semibold">Información general</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold">Información general</h3>
+                    {observar && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                                observar({
+                                    tipo: 'general',
+                                    etiqueta: 'Observación general',
+                                })
+                            }
+                        >
+                            <MessageSquarePlus /> Observación general
+                        </Button>
+                    )}
+                </div>
                 <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                     <div>
                         <dt className="text-muted-foreground">Origen</dt>
@@ -158,6 +224,21 @@ export default function ResumenIniciativa({
                 <CamposLectura
                     campos={camposGenerales(catalogos)}
                     valores={formulario.general}
+                    accion={
+                        observar &&
+                        ((campo) => (
+                            <Observar
+                                etiqueta={campo.etiqueta}
+                                agregar={() =>
+                                    observar({
+                                        tipo: 'campo',
+                                        campo: campo.nombre,
+                                        etiqueta: campo.etiqueta,
+                                    })
+                                }
+                            />
+                        ))
+                    }
                 />
                 {formulario.origen === 'planificacion' && (
                     <CamposLectura
@@ -166,10 +247,30 @@ export default function ResumenIniciativa({
                     />
                 )}
                 <div className="grid gap-2 border-t pt-3">
-                    <h4 className="text-sm font-medium">Adjuntos generales</h4>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-medium">
+                            Adjuntos generales
+                        </h4>
+                        {observar && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                    observar({
+                                        tipo: 'archivo_faltante',
+                                        etiqueta: 'Adjunto general faltante',
+                                    })
+                                }
+                            >
+                                <Paperclip /> Señalar adjunto faltante
+                            </Button>
+                        )}
+                    </div>
                     <AdjuntosLectura
                         adjuntos={formulario.adjuntos}
                         iniciativa={registro?.id}
+                        observar={observar}
                     />
                 </div>
             </section>
@@ -187,6 +288,16 @@ export default function ResumenIniciativa({
                     const detalle = registro?.trabajos.find(
                         (detalle) => detalle.id === trabajo.id,
                     );
+                    const observador =
+                        detalle &&
+                        ['pendiente', 'en_revision'].includes(
+                            detalle.estado_aprobacion ?? '',
+                        )
+                            ? observar
+                            : undefined;
+                    const etiquetaTrabajo = detalle
+                        ? detalle.titulo + ' · ' + detalle.codigo
+                        : '';
                     return (
                         <article
                             key={trabajo.clave}
@@ -204,6 +315,23 @@ export default function ResumenIniciativa({
                                 </div>
                                 {detalle && (
                                     <EstadosTrabajo trabajo={detalle} />
+                                )}
+                                {observador && detalle && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            observador({
+                                                tipo: 'trabajo',
+                                                trabajo_id: detalle.id,
+                                                servicio: servicio?.codigo,
+                                                etiqueta: etiquetaTrabajo,
+                                            })
+                                        }
+                                    >
+                                        <MessageSquarePlus /> Observar trabajo
+                                    </Button>
                                 )}
                             </div>
                             <CamposLectura
@@ -234,12 +362,35 @@ export default function ResumenIniciativa({
                                 </p>
                             )}
                             <div className="grid gap-2 border-t pt-3">
-                                <h5 className="text-sm font-medium">
-                                    Adjuntos del trabajo
-                                </h5>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h5 className="text-sm font-medium">
+                                        Adjuntos del trabajo
+                                    </h5>
+                                    {observador && detalle && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                observador({
+                                                    tipo: 'archivo_faltante',
+                                                    trabajo_id: detalle.id,
+                                                    etiqueta:
+                                                        etiquetaTrabajo +
+                                                        ' · Adjunto faltante',
+                                                })
+                                            }
+                                        >
+                                            <Paperclip /> Señalar adjunto
+                                            faltante
+                                        </Button>
+                                    )}
+                                </div>
                                 <AdjuntosLectura
                                     adjuntos={trabajo.adjuntos}
                                     iniciativa={registro?.id}
+                                    observar={observador}
+                                    trabajo={detalle}
                                 />
                             </div>
                         </article>

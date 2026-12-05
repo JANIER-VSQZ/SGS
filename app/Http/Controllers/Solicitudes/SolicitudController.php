@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Solicitudes;
 
 use App\Actions\Solicitudes\Iniciativas\GuardarIniciativa;
+use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Solicitudes\GuardarSolicitudRequest;
+use App\Http\Requests\Solicitudes\ReenviarSolicitudRequest;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
@@ -17,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +27,10 @@ class SolicitudController extends Controller
 {
     public function index(Request $request, DatosIniciativa $datos): Response
     {
+        $filtros = $request->validate(['estado_aprobacion' => ['nullable', Rule::enum(Aprobacion::class)]]);
+        $estado = $filtros['estado_aprobacion'] ?? '';
         $solicitudes = $this->propias($request->user())
+            ->when($estado !== '', fn (Builder $query) => $query->whereRelation('trabajos', 'estado_aprobacion', $estado))
             ->with(['solicitud', 'proyecto:id,nombre', 'trabajos.tipoServicio:id,nombre'])
             ->orderByDesc(
                 Solicitud::query()->select('fecha_envio')
@@ -32,7 +38,8 @@ class SolicitudController extends Controller
             )
             ->orderByDesc('id')
             ->paginate(15)
-            ->through(fn (IniciativaComunicacional $iniciativa):array =>[
+            ->withQueryString()
+            ->through(fn (IniciativaComunicacional $iniciativa): array => [
                 'codigo' => $iniciativa->codigo,
                 'nombre_actividad' => $iniciativa->nombre_actividad,
                 'proyecto' => $iniciativa->proyecto?->nombre,
@@ -45,23 +52,23 @@ class SolicitudController extends Controller
         return Inertia::render('Solicitudes/MisSolicitudes/index', [
             'solicitudes' => $solicitudes,
             'puedeCrear' => Gate::allows('create', IniciativaComunicacional::class),
+            'estado' => $estado,
         ]);
     }
 
-    public function create(Request $request, DatosIniciativa $datos):Response
+    public function create(Request $request, DatosIniciativa $datos): Response
     {
         Gate::authorize('create', IniciativaComunicacional::class);
 
         $usuario = $request->user();
 
-        return Inertia::render('Solicitudes/MisSolicitudes/create',[
+        return Inertia::render('Solicitudes/MisSolicitudes/create', [
             'catalogos' => $datos->catalogos(true),
             'envio' => (string) Str::uuid(),
             'persona' => [
                 'nombre' => $usuario->name,
                 'empleado' => $usuario->empleado?->nombre_completo,
             ],
-
         ]);
     }
 
@@ -71,7 +78,7 @@ class SolicitudController extends Controller
         $iniciativa = $guardar->Registrar($usuario, $request->validated());
 
         abort_unless(
-            $iniciativa->esSolicitud() && $iniciativa->solicitud?->solicitante_id===$usuario->id,
+            $iniciativa->esSolicitud() && $iniciativa->solicitud?->solicitante_id === $usuario->id,
             409
         );
 
@@ -81,20 +88,44 @@ class SolicitudController extends Controller
         ]);
 
         return to_route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
-
     }
 
-    public function show(Request $request, string $codigo, DatosIniciativa $datos): Response{
+    public function show(Request $request, string $codigo, DatosIniciativa $datos): Response
+    {
         $iniciativa = $this->propias($request->user())
             ->where('codigo', $codigo)
             ->firstOrFail();
-        
+
         Gate::authorize('view', $iniciativa);
 
-        Return Inertia::render('Solicitudes/MisSolicitudes/show', [
+        return Inertia::render('Solicitudes/MisSolicitudes/show', [
             'iniciativa' => $datos->detalle($iniciativa, $request->user()),
             'catalogos' => $datos->catalogos(false),
         ]);
+    }
+
+    public function corregir(Request $request, IniciativaComunicacional $iniciativa, DatosIniciativa $datos): Response
+    {
+        Gate::authorize('corregirSolicitud', $iniciativa);
+        $version = (int) $iniciativa->historial()->max('id');
+        $detalle = $datos->detalle($iniciativa, $request->user(), $version);
+        $detalle['trabajos'] = array_values(array_filter(
+            $detalle['trabajos'],
+            fn (array $trabajo): bool => $trabajo['estado_aprobacion'] === Aprobacion::REQUIERE_CAMBIOS->value,
+        ));
+
+        return Inertia::render('Solicitudes/MisSolicitudes/corregir', [
+            'iniciativa' => $detalle,
+            'catalogos' => $datos->catalogos(false),
+        ]);
+    }
+
+    public function reenviar(ReenviarSolicitudRequest $request, IniciativaComunicacional $iniciativa, GuardarIniciativa $guardar): RedirectResponse
+    {
+        $guardar->reenviar($iniciativa, $request->user(), $request->validated());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Solicitud reenviada a Comunicaciones.']);
+
+        return to_route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
     }
 
     /** @return Builder<IniciativaComunicacional> */
