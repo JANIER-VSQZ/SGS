@@ -13,7 +13,7 @@
     <x-organigrama::input :name="$nombre.'[apellidos]'" label="Apellidos" :value="$contacto['apellidos'] ?? ''" maxlength="100" />
     <x-organigrama::select :name="$nombre.'[parentesco_id]'" label="Parentesco" :options="$opcionesParentesco" :value="$contacto['parentesco_id'] ?? ''" placeholder="Seleccione un parentesco" />
     @include('organigrama::empleados.partials.residencia', ['prefijoClave' => $clave.'.', 'prefijoNombre' => $nombre, 'municipioId' => $contacto['municipio_residencia_id'] ?? null])
-    @foreach(['id' => 'Contacto', 'nombres' => 'Nombres', 'apellidos' => 'Apellidos', 'parentesco_id' => 'Parentesco', 'observaciones' => 'Observaciones'] as $campo => $etiqueta)
+    @foreach(['id' => 'Contacto', 'observaciones' => 'Observaciones'] as $campo => $etiqueta)
         @error($clave.'.'.$campo)<p class="text-xs text-destructive sm:col-span-2">{{ $etiqueta }}. {{ $message }}</p>@enderror
     @endforeach
 

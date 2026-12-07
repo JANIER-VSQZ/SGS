@@ -20,7 +20,7 @@ class EmpleadoRequest extends RegistroRequest
         foreach (['correos', 'telefonos'] as $campo) {
             $items = $this->input($campo);
             if (is_array($items)) {
-                $this->merge([$campo => array_values(array_filter($items, function ($item) use ($campo): bool {
+                $this->merge([$campo => array_filter($items, function ($item) use ($campo): bool {
                     if (! is_array($item)) {
                         return true;
                     }
@@ -29,7 +29,7 @@ class EmpleadoRequest extends RegistroRequest
                     }
 
                     return collect($item)->contains(fn ($value) => is_scalar($value) && filled($value));
-                }))]);
+                })]);
             }
         }
 
@@ -60,36 +60,39 @@ class EmpleadoRequest extends RegistroRequest
     public function rules(): array
     {
         $empleado = $this->route('empleado');
+        $registrando = $this->isMethod('POST');
+        $seleccion = $registrando ? 'required' : 'nullable';
+        $lista = $registrando ? 'required' : 'sometimes';
 
         return [
             'nombres' => ['bail', 'required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
             'apellidos' => ['bail', 'required', 'string', 'min:2', 'max:100', new NombrePersonaValido],
             'fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'after_or_equal:0001-01-01', 'before_or_equal:'.Empleado::fechaNacimientoMaxima()],
             'fecha_ingreso' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:fecha_nacimiento', 'before_or_equal:today'],
-            'departamento_geografico_id' => ['nullable', 'integer', 'exists:departamentos_geograficos,id', 'required_with:municipio_residencia_id'],
-            'municipio_residencia_id' => ['nullable', 'integer', 'exists:municipios,id', 'required_with:departamento_geografico_id'],
-            'sede_id' => ['nullable', 'integer', 'exists:sedes,id'],
-            'tipo_vinculacion_id' => ['nullable', 'integer', 'exists:tipos_vinculacion,id'],
+            'departamento_geografico_id' => ['bail', $registrando ? 'required' : 'required_with:municipio_residencia_id', 'nullable', 'integer', 'exists:departamentos_geograficos,id'],
+            'municipio_residencia_id' => ['bail', $registrando ? 'required' : 'required_with:departamento_geografico_id', 'nullable', 'integer', 'exists:municipios,id'],
+            'sede_id' => ['bail', $seleccion, 'integer', 'exists:sedes,id'],
+            'tipo_vinculacion_id' => ['bail', $seleccion, 'integer', 'exists:tipos_vinculacion,id'],
 
             'proyectos_presentes' => ['sometimes', 'accepted'],
             'proyecto_ids' => ['sometimes', 'array', 'list'],
             'proyecto_ids.*' => ['bail', 'required', 'integer', 'min:1', 'distinct'],
 
             'correos_presentes' => ['sometimes', 'accepted'],
-            'correos' => ['sometimes', 'array', 'max:10'],
+            'correos' => ['bail', $lista, 'array', 'max:10'],
             'correos.*' => ['array:correo,tipo,es_principal'],
-            'correos.*.correo' => ['required', 'string', 'email:rfc,spoof', 'max:254'],
+            'correos.*.correo' => ['bail', 'required', 'string', 'email:rfc,spoof', 'max:254'],
             'correos.*.tipo' => ['required', 'in:personal,institucional'],
             'correos.*.es_principal' => ['sometimes', 'boolean'],
 
             'telefonos_presentes' => ['sometimes', 'accepted'],
-            'telefonos' => ['sometimes', 'array', 'max:10'],
+            'telefonos' => ['bail', $lista, 'array', 'max:10'],
             'telefonos.*' => ['array:numero,es_principal'],
-            'telefonos.*.numero' => ['required', 'string', 'max:25', 'regex:/\A\+?[0-9() -]+\z/', 'regex:/[0-9]/'],
+            'telefonos.*.numero' => ['bail', 'required', 'string', 'max:25', 'regex:/\A\+?[0-9() -]+\z/', 'regex:/[0-9]/'],
             'telefonos.*.es_principal' => ['sometimes', 'boolean'],
 
             'contactos_presentes' => ['sometimes', 'accepted'],
-            'contactos_emergencia' => ['sometimes', 'array', 'max:2'],
+            'contactos_emergencia' => ['bail', $lista, 'array', 'max:2'],
             'contactos_emergencia.*' => ['array:id,parentesco_id,nombres,apellidos,departamento_geografico_id,municipio_residencia_id,telefonos,observaciones'],
             'contactos_emergencia.*.id' => ['bail', 'sometimes', 'integer', 'distinct', Rule::exists('contactos_emergencia', 'id')
                 ->where('empleado_id', $empleado instanceof Empleado ? $empleado->getKey() : null)],
@@ -100,7 +103,7 @@ class EmpleadoRequest extends RegistroRequest
             'contactos_emergencia.*.municipio_residencia_id' => ['required', 'integer', 'exists:municipios,id'],
             'contactos_emergencia.*.telefonos' => ['sometimes', 'array'],
             'contactos_emergencia.*.telefonos.*' => ['array:numero,es_principal'],
-            'contactos_emergencia.*.telefonos.*.numero' => ['required', 'string', 'max:25', 'regex:/\A\+?[0-9() -]+\z/', 'regex:/[0-9]/'],
+            'contactos_emergencia.*.telefonos.*.numero' => ['bail', 'required', 'string', 'max:25', 'regex:/\A\+?[0-9() -]+\z/', 'regex:/[0-9]/'],
             'contactos_emergencia.*.telefonos.*.es_principal' => ['sometimes', 'boolean'],
             'contactos_emergencia.*.observaciones' => ['nullable', 'string', 'max:10000'],
 
@@ -123,7 +126,7 @@ class EmpleadoRequest extends RegistroRequest
                     ->filter(fn ($dato) => is_array($dato) && filter_var($dato['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN))
                     ->count();
                 if ($principales > 1) {
-                    $validator->errors()->add($campo, 'Solo puedes marcar un registro como principal.');
+                    $validator->errors()->add($campo, __('validation.registro_principal', locale: 'es'));
                 }
             }
 
@@ -137,13 +140,13 @@ class EmpleadoRequest extends RegistroRequest
                     $campo = "contactos_emergencia.{$indice}.telefonos.{$fila}";
                     if (is_string($numero) && $numero !== '') {
                         if (in_array($numero, $numeros, true)) {
-                            $validator->errors()->add("{$campo}.numero", 'Este número ya está registrado para este contacto.');
+                            $validator->errors()->add("{$campo}.numero", __('validation.telefono_contacto_duplicado', locale: 'es'));
                         }
                         $numeros[] = $numero;
                     }
 
                     if (in_array($telefono['es_principal'] ?? null, [true, 1, '1'], true) && ++$principales > 1) {
-                        $validator->errors()->add("{$campo}.es_principal", 'Marca solo un teléfono principal para este contacto.');
+                        $validator->errors()->add("{$campo}.es_principal", __('validation.telefono_contacto_principal', locale: 'es'));
                     }
                 }
             }
@@ -180,7 +183,7 @@ class EmpleadoRequest extends RegistroRequest
         }
 
         if (! DB::table('municipios')->where('id', $municipioId)->where('departamento_id', $departamentoId)->exists()) {
-            $validator->errors()->add($campoMunicipio, 'Selecciona un municipio del departamento geográfico indicado.');
+            $validator->errors()->add($campoMunicipio, __('validation.municipio_departamento', locale: 'es'));
         }
     }
 
@@ -188,7 +191,6 @@ class EmpleadoRequest extends RegistroRequest
     {
         return [
             'fecha_nacimiento.before_or_equal' => 'El empleado debe tener al menos '.Empleado::EDAD_MINIMA.' años cumplidos.',
-            'contactos_emergencia.max' => 'Puedes registrar hasta dos contactos de emergencia.',
         ];
     }
 }

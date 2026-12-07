@@ -1,10 +1,11 @@
 @props(['name', 'label', 'options' => [], 'value' => '', 'required' => false, 'placeholder' => 'Todos', 'hint' => '', 'searchable' => false, 'multiple' => false])
 @php
-    $current = old($name, $value);
+    $field = str_replace(['[', ']'], ['.', ''], $name);
+    $current = old($field, $value);
     $selected = $multiple
         ? array_map('strval', array_filter((array) $current, 'is_scalar'))
         : [$current instanceof BackedEnum ? (string) $current->value : (is_scalar($current) ? (string) $current : '')];
-    $error = $errors->first($name) ?: ($multiple ? $errors->first($name.'.*') : '');
+    $error = $errors->first($field) ?: ($multiple ? $errors->first($field.'.*') : '');
 @endphp
 <div {{ $attributes->only('class') }} @if($searchable) data-combobox @endif>
     <label for="{{ $name }}" class="form-label">{{ $label }} @if($required)<span class="text-green-ink" aria-hidden="true">*</span>@endif</label>

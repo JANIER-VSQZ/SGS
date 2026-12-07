@@ -11,8 +11,8 @@
     if (old('contactos_presentes')) {
         $contactosFormulario = array_filter((array) old('contactos_emergencia', []), 'is_array');
     }
-    $correosFormulario = count($correosFormulario) ? array_values($correosFormulario) : [['correo' => '', 'tipo' => 'personal', 'es_principal' => false]];
-    $telefonosFormulario = count($telefonosFormulario) ? array_values($telefonosFormulario) : [['numero' => '', 'es_principal' => false]];
+    $correosFormulario = $correosFormulario ?: [['correo' => '', 'tipo' => 'personal', 'es_principal' => false]];
+    $telefonosFormulario = $telefonosFormulario ?: [['numero' => '', 'es_principal' => false]];
     $contactosFormulario = $contactosFormulario ?: [[]];
     $opcionesParentesco = $parentescos->mapWithKeys(fn ($parentesco) => [$parentesco->id => $parentesco->nombre.($parentesco->estado->value === 'inactivo' ? ' (inactivo)' : '')]);
     $proyectosSeleccionados = $editando && ! old('proyectos_presentes') ? $empleado->proyectos->modelKeys() : [];
@@ -23,7 +23,7 @@
         <a class="button-secondary" href="{{ $editando ? route('organigrama.empleados.show', $empleado) : route('organigrama.empleados.index') }}">Volver</a>
     </x-organigrama::page-header>
 
-    <form method="POST" action="{{ $editando ? route('organigrama.empleados.update', $empleado) : route('organigrama.empleados.store') }}" enctype="multipart/form-data" class="panel max-w-5xl space-y-8 p-5 sm:p-8">
+    <form method="POST" action="{{ $editando ? route('organigrama.empleados.update', $empleado) : route('organigrama.empleados.store') }}" enctype="multipart/form-data" class="panel max-w-5xl space-y-8 p-5 sm:p-8" @if(!$editando) novalidate @endif>
         @csrf
         @if($editando) @method('PUT') @endif
 
@@ -35,17 +35,17 @@
                 <x-organigrama::input type="date" name="fecha_nacimiento" label="Fecha de nacimiento" :value="$empleado->fecha_nacimiento?->toDateString()" required min="0001-01-01"
                     :max="Empleado::fechaNacimientoMaxima()" :hint="'El empleado debe tener al menos '.Empleado::EDAD_MINIMA.' años cumplidos.'" />
                 <x-organigrama::input type="date" name="fecha_ingreso" label="Fecha de ingreso (opcional)" :value="$empleado->fecha_ingreso?->toDateString()" min="0001-01-01" :max="today()->toDateString()" />
-                <x-organigrama::select name="tipo_vinculacion_id" label="Tipo de vinculación" :options="$tiposVinculacion->mapWithKeys(fn ($tipo) => [$tipo->id => $tipo->nombre.($tipo->estado->value === 'inactivo' ? ' (inactivo)' : '')])" :value="$empleado->tipo_vinculacion_id" placeholder="Sin especificar" />
+                <x-organigrama::select name="tipo_vinculacion_id" label="Tipo de vinculación" :options="$tiposVinculacion->mapWithKeys(fn ($tipo) => [$tipo->id => $tipo->nombre.($tipo->estado->value === 'inactivo' ? ' (inactivo)' : '')])" :value="$empleado->tipo_vinculacion_id" :required="! $editando" :placeholder="$editando ? 'Sin especificar' : 'Seleccione un tipo de vinculación'" />
                 @if(!$editando)
                     <x-organigrama::select name="estado" label="Estado inicial" :options="['activo' => 'Activo', 'inactivo' => 'Inactivo']" value="activo" required placeholder="Seleccione un estado" />
                 @else
                     <div><p class="form-label">Estado actual</p><x-organigrama::state-badge :state="$empleado->estado" /><p class="mt-2 text-xs text-muted-foreground">Puedes cambiarlo desde el perfil del empleado.</p></div>
                 @endif
-                @include('organigrama::empleados.partials.residencia', ['prefijoClave' => '', 'prefijoNombre' => '', 'municipioId' => $empleado->municipio_residencia_id])
+                @include('organigrama::empleados.partials.residencia', ['prefijoClave' => '', 'prefijoNombre' => '', 'municipioId' => $empleado->municipio_residencia_id, 'residenciaObligatoria' => ! $editando])
                 @if($departamentosGeograficos->isEmpty() || $municipios->isEmpty())
                     <p class="text-xs text-muted-foreground sm:col-span-2">Carga departamentos y municipios en sus catálogos para poder seleccionarlos.</p>
                 @endif
-                <x-organigrama::select name="sede_id" label="Sede" :options="$sedes->mapWithKeys(fn ($sede) => [$sede->id => $sede->nombre.($sede->estado->value === 'inactivo' ? ' (inactiva)' : '')])" :value="$empleado->sede_id" placeholder="Sin especificar" />
+                <x-organigrama::select name="sede_id" label="Sede" :options="$sedes->mapWithKeys(fn ($sede) => [$sede->id => $sede->nombre.($sede->estado->value === 'inactivo' ? ' (inactiva)' : '')])" :value="$empleado->sede_id" :required="! $editando" :placeholder="$editando ? 'Sin especificar' : 'Seleccione una sede'" />
             </div>
         </section>
 
@@ -64,12 +64,12 @@
         </fieldset>
 
         <section class="border-t border-border pt-7" aria-labelledby="correos-titulo">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="correos-titulo" class="text-lg font-semibold text-foreground">Correos electrónicos</h2><p class="mt-1 text-sm text-muted-foreground">Puedes registrar hasta diez y marcar uno como principal.</p></div><button type="button" class="button-secondary" data-repeater-add="correos">Agregar correo</button></div>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="correos-titulo" class="text-lg font-semibold text-foreground">Correos electrónicos</h2><p class="mt-1 text-sm text-muted-foreground">{{ $editando ? 'Puedes registrar hasta diez y marcar uno como principal.' : 'Registra entre uno y diez correos electrónicos. Puedes marcar uno como principal.' }}</p></div><button type="button" class="button-secondary" data-repeater-add="correos">Agregar correo</button></div>
             <input type="hidden" name="correos_presentes" value="1">
             <div class="space-y-4" data-repeater-list="correos">
                 @foreach($correosFormulario as $indice => $correo)
-                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item>
-                        <legend class="sr-only">Correo {{ $indice + 1 }}</legend>
+                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item data-repeater-index="{{ $indice }}">
+                        <legend class="sr-only">Correo {{ $loop->iteration }}</legend>
                         <x-organigrama::input type="email" name="correos[{{ $indice }}][correo]" label="Correo" :value="$correo['correo'] ?? ''" maxlength="254" autocomplete="email" />
                         <x-organigrama::select name="correos[{{ $indice }}][tipo]" label="Tipo" :options="['personal' => 'Personal', 'institucional' => 'Institucional']" :value="$correo['tipo'] ?? 'personal'" placeholder="Seleccione" />
                         <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="correos[{{ $indice }}][es_principal]" value="1" @checked(filter_var($correo['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN)) class="size-4 accent-green-dark"> Principal</label>
@@ -77,7 +77,7 @@
                     </fieldset>
                 @endforeach
             </div>
-            <template data-repeater-template="correos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item>
+            <template data-repeater-template="correos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item data-repeater-index="__INDEX__">
                 <x-organigrama::input type="email" name="correos[__INDEX__][correo]" label="Correo" maxlength="254" autocomplete="email" />
                 <x-organigrama::select name="correos[__INDEX__][tipo]" label="Tipo" :options="['personal' => 'Personal', 'institucional' => 'Institucional']" value="personal" placeholder="Seleccione" />
                 <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="correos[__INDEX__][es_principal]" value="1" class="size-4 accent-green-dark"> Principal</label>
@@ -87,18 +87,18 @@
         </section>
 
         <section class="border-t border-border pt-7" aria-labelledby="telefonos-titulo">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="telefonos-titulo" class="text-lg font-semibold text-foreground">Teléfonos del empleado</h2><p class="mt-1 text-sm text-muted-foreground">Puedes registrar hasta diez y marcar uno como principal.</p></div><button type="button" class="button-secondary" data-repeater-add="telefonos">Agregar teléfono</button></div>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="telefonos-titulo" class="text-lg font-semibold text-foreground">Teléfonos del empleado</h2><p class="mt-1 text-sm text-muted-foreground">{{ $editando ? 'Puedes registrar hasta diez y marcar uno como principal.' : 'Registra entre uno y diez teléfonos. Puedes marcar uno como principal.' }}</p></div><button type="button" class="button-secondary" data-repeater-add="telefonos">Agregar teléfono</button></div>
             <input type="hidden" name="telefonos_presentes" value="1">
             <div class="space-y-4" data-repeater-list="telefonos">
                 @foreach($telefonosFormulario as $indice => $telefono)
-                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item>
+                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item data-repeater-index="{{ $indice }}">
                         <x-organigrama::input type="tel" name="telefonos[{{ $indice }}][numero]" label="Número" :value="$telefono['numero'] ?? ''" maxlength="25" autocomplete="tel" />
                         <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="telefonos[{{ $indice }}][es_principal]" value="1" @checked(filter_var($telefono['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN)) class="size-4 accent-green-dark"> Principal</label>
                         <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
                     </fieldset>
                 @endforeach
             </div>
-            <template data-repeater-template="telefonos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item>
+            <template data-repeater-template="telefonos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item data-repeater-index="__INDEX__">
                 <x-organigrama::input type="tel" name="telefonos[__INDEX__][numero]" label="Número" maxlength="25" autocomplete="tel" />
                 <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="telefonos[__INDEX__][es_principal]" value="1" class="size-4 accent-green-dark"> Principal</label>
                 <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
@@ -107,7 +107,7 @@
         </section>
 
         <section class="border-t border-border pt-7" aria-labelledby="contactos-titulo">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="contactos-titulo" class="text-lg font-semibold text-foreground">Contactos de emergencia</h2><p class="mt-1 text-sm text-muted-foreground">Hasta dos contactos, ordenados por prioridad.</p></div><button type="button" class="button-secondary" data-repeater-add="contactos_emergencia">Agregar contacto</button></div>
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 id="contactos-titulo" class="text-lg font-semibold text-foreground">Contactos de emergencia</h2><p class="mt-1 text-sm text-muted-foreground">{{ $editando ? 'Hasta dos contactos, ordenados por prioridad.' : 'Registra al menos un contacto. Puedes agregar hasta dos por orden de prioridad.' }}</p></div><button type="button" class="button-secondary" data-repeater-add="contactos_emergencia">Agregar contacto</button></div>
             <input type="hidden" name="contactos_presentes" value="1">
             <div class="space-y-5" data-repeater-list="contactos_emergencia">
                 @foreach($contactosFormulario as $indice => $contacto)

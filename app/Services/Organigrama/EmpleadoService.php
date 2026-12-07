@@ -22,8 +22,8 @@ class EmpleadoService
         $telefonos = $datos['telefonos'] ?? [];
         $contactos = $datos['contactos_emergencia'] ?? [];
         $proyectos = $datos['proyecto_ids'] ?? (array_key_exists('proyectos_presentes', $datos) ? [] : null);
-        $sincronizarCorreos = array_key_exists('correos_presentes', $datos);
-        $sincronizarTelefonos = array_key_exists('telefonos_presentes', $datos);
+        $sincronizarCorreos = ! $empleado->exists || array_key_exists('correos_presentes', $datos);
+        $sincronizarTelefonos = ! $empleado->exists || array_key_exists('telefonos_presentes', $datos);
         $sincronizarContactos = array_key_exists('contactos_presentes', $datos) || array_key_exists('contactos_emergencia', $datos);
         unset($datos['correos'], $datos['telefonos'], $datos['contactos_emergencia'], $datos['departamento_geografico_id'],
             $datos['correos_presentes'], $datos['telefonos_presentes'], $datos['contactos_presentes'], $datos['proyecto_ids'], $datos['proyectos_presentes']);

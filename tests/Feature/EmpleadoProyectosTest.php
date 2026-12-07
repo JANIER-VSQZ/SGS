@@ -1,6 +1,11 @@
 <?php
 
+use App\Models\Organigrama\DepartamentoGeografico;
 use App\Models\Organigrama\Empleado;
+use App\Models\Organigrama\Municipio;
+use App\Models\Organigrama\Parentesco;
+use App\Models\Organigrama\Sede;
+use App\Models\Organigrama\TipoVinculacion;
 use App\Models\Role;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\User;
@@ -15,6 +20,42 @@ beforeEach(function () {
     $rol = Role::query()->where('nombre', 'comunicaciones')->sole();
     $this->actingAs(User::factory()->hasAttached($rol, [], 'roles')->create());
 });
+
+/**
+ * @return array{
+ *     nombres: string, apellidos: string, fecha_nacimiento: string, estado: string,
+ *     tipo_vinculacion_id: int, departamento_geografico_id: int, municipio_residencia_id: int, sede_id: int,
+ *     correos: list<array{correo: string, tipo: string}>, telefonos: list<array{numero: string}>,
+ *     contactos_emergencia: list<array{nombres: string, apellidos: string, parentesco_id: int, municipio_residencia_id: int}>
+ * }
+ */
+function datosDeRegistroParaEmpleadoConProyectos(): array
+{
+    $departamento = DepartamentoGeografico::query()->create(['nombre' => 'Cortés']);
+    $municipio = Municipio::query()->create(['nombre' => 'San Pedro Sula', 'departamento_id' => $departamento->id]);
+    $sede = Sede::query()->create(['nombre' => 'Oficina central', 'municipio_id' => $municipio->id]);
+    $vinculacion = TipoVinculacion::query()->create(['nombre' => 'Permanente']);
+    $parentesco = Parentesco::query()->create(['nombre' => 'Hermana']);
+
+    return [
+        'nombres' => 'Ana',
+        'apellidos' => 'Reyes',
+        'fecha_nacimiento' => '1992-05-12',
+        'estado' => 'activo',
+        'tipo_vinculacion_id' => $vinculacion->id,
+        'departamento_geografico_id' => $departamento->id,
+        'municipio_residencia_id' => $municipio->id,
+        'sede_id' => $sede->id,
+        'correos' => [['correo' => 'ana@example.com', 'tipo' => 'personal']],
+        'telefonos' => [['numero' => '+504 9999-0000']],
+        'contactos_emergencia' => [[
+            'nombres' => 'Elena',
+            'apellidos' => 'Reyes',
+            'parentesco_id' => $parentesco->id,
+            'municipio_residencia_id' => $municipio->id,
+        ]],
+    ];
+}
 
 test('la ficha muestra los proyectos del empleado, incluidos los inactivos ya vinculados', function () {
     $activo = Proyecto::factory()->create(['nombre' => 'Acceso a agua potable']);
@@ -50,10 +91,7 @@ test('permite asignar varios proyectos desde el registro de un empleado', functi
         ->assertDontSeeText($inactivo->nombre);
 
     $this->post(route('organigrama.empleados.store'), [
-        'nombres' => 'Ana',
-        'apellidos' => 'Reyes',
-        'fecha_nacimiento' => '1992-05-12',
-        'estado' => 'activo',
+        ...datosDeRegistroParaEmpleadoConProyectos(),
         'proyectos_presentes' => '1',
         'proyecto_ids' => $proyectos->modelKeys(),
     ])->assertRedirect()->assertSessionHasNoErrors();
@@ -63,15 +101,22 @@ test('permite asignar varios proyectos desde el registro de un empleado', functi
 });
 
 test('permite registrar un empleado con el selector de proyectos vacío', function () {
+    $datos = datosDeRegistroParaEmpleadoConProyectos();
+
     $this->post(route('organigrama.empleados.store'), [
-        'nombres' => 'Ana',
-        'apellidos' => 'Reyes',
-        'fecha_nacimiento' => '1992-05-12',
-        'estado' => 'activo',
+        ...$datos,
         'proyectos_presentes' => '1',
     ])->assertRedirect()->assertSessionHasNoErrors();
 
-    $this->assertDatabaseCount(Empleado::class, 1);
+    $empleado = Empleado::query()->sole();
+    expect($empleado->only(['tipo_vinculacion_id', 'municipio_residencia_id', 'sede_id']))->toBe([
+        'tipo_vinculacion_id' => $datos['tipo_vinculacion_id'],
+        'municipio_residencia_id' => $datos['municipio_residencia_id'],
+        'sede_id' => $datos['sede_id'],
+    ]);
+    expect($empleado->correos()->sole()->correo)->toBe('ana@example.com');
+    expect($empleado->telefonos()->sole()->numero)->toBe('+504 9999-0000');
+    expect($empleado->contactosEmergencia()->sole()->nombres)->toBe('Elena');
     $this->assertDatabaseEmpty('empleado_proyecto');
 });
 

@@ -16,10 +16,10 @@
             $seleccion = $seleccionResidencia[$campo];
         @endphp
         <div>
-            <label for="{{ $idCampo }}" class="form-label">{{ $etiqueta }}</label>
+            <label for="{{ $idCampo }}" class="form-label">{{ $etiqueta }} @if($residenciaObligatoria ?? false)<span class="text-green-ink" aria-hidden="true">*</span>@endif</label>
             <select id="{{ $idCampo }}" name="{{ $nombreCampo }}" class="form-input"
                 @if($esDepartamento) data-departamento-select @else data-municipio-select @endif
-                aria-invalid="{{ $errors->has($claveCampo) ? 'true' : 'false' }}" aria-describedby="{{ $idCampo }}-error">
+                @required($residenciaObligatoria ?? false) aria-invalid="{{ $errors->has($claveCampo) ? 'true' : 'false' }}" aria-describedby="{{ $idCampo }}-error">
                 <option value="">{{ $esDepartamento ? 'Seleccione un departamento' : 'Seleccione un municipio' }}</option>
                 @foreach($esDepartamento ? $departamentosGeograficos : $municipios as $opcion)
                     <option value="{{ $opcion->id }}"
