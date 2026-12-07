@@ -1,5 +1,13 @@
 <?php
 
+$permisosSoloComunicaciones = [
+    'trabajos.asignar',
+    'trabajos.reasignar',
+    'trabajos.gestionar',
+    'trabajos.ejecutar',
+    'trabajos.cancelar',
+];
+
 $permisosAdministracionUsuarios = [
     'usuarios.ver',
     'usuarios.crear',
@@ -51,6 +59,11 @@ return [
         'kanban.ver',
         'informes.ver',
 
+        // Trabajos
+        'trabajos.ver',
+        'trabajos.ver_todos',
+        ...$permisosSoloComunicaciones,
+
         // Organigrama
         'organigrama.ver',
         'empleados.gestionar',
@@ -73,5 +86,6 @@ return [
 
     'permisos_administracion_usuarios' => $permisosAdministracionUsuarios,
     'permisos_catalogos' => $permisosCatalogos,
+    'permisos_solo_comunicaciones' => $permisosSoloComunicaciones,
 
 ];

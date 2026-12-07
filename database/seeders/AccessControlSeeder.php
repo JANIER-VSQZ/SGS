@@ -12,6 +12,7 @@ class AccessControlSeeder extends Seeder
     {
         $permissions = config('access.permissions');
         $permisosCatalogos = config('access.permisos_catalogos');
+        $permisosSoloComunicaciones = config('access.permisos_solo_comunicaciones');
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate([
@@ -21,7 +22,7 @@ class AccessControlSeeder extends Seeder
 
         $roles = [
 
-            Role::ADMINISTRADOR => $permissions,
+            Role::ADMINISTRADOR => array_values(array_diff($permissions, $permisosSoloComunicaciones)),
 
             'comunicaciones' => [
                 'dashboard.ver',
@@ -53,6 +54,10 @@ class AccessControlSeeder extends Seeder
                 'patrocinadores.cambiar_estado',
 
                 ...$permisosCatalogos,
+
+                'trabajos.ver',
+                'trabajos.ver_todos',
+                ...$permisosSoloComunicaciones,
             ],
 
             Role::SOLICITANTE => [
@@ -72,6 +77,8 @@ class AccessControlSeeder extends Seeder
                 'proyectos.ver',
                 'patrocinadores.ver',
                 ...array_filter($permisosCatalogos, fn (string $permiso): bool => str_ends_with($permiso, '.ver')),
+                'trabajos.ver',
+                'trabajos.ver_todos',
             ],
         ];
 
@@ -80,6 +87,12 @@ class AccessControlSeeder extends Seeder
             $role = Role::firstOrCreate([
                 'nombre' => $name,
             ]);
+
+            if ($name === Role::ADMINISTRADOR) {
+                $role->permissions()->detach(
+                    Permission::query()->whereIn('nombre', $permisosSoloComunicaciones)->pluck('id')->all(),
+                );
+            }
 
             $ids = Permission::whereIn('nombre', $permissions)
                 ->pluck('id')

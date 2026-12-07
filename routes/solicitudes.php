@@ -8,7 +8,9 @@ use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\AprobacionSolicitudController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
+use App\Http\Controllers\Solicitudes\TrabajoController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +96,11 @@ Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(
 ))
     ->middleware(Authorize::using('verTodas', IniciativaComunicacional::class))
     ->name('solicitudes.todas');
+
+Route::get('trabajos/{trabajo:codigo}/archivos/{adjunto}', [TrabajoController::class, 'descargar'])
+    ->middleware(Authorize::using('viewAny', TrabajoComunicacional::class))
+    ->whereNumber('adjunto')
+    ->name('trabajos.descargar');
 
 Route::prefix('solicitudes')
     ->name('solicitudes.')

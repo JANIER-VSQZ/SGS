@@ -167,6 +167,25 @@ class TrabajoComunicacional extends Model
     }
 
     /** @param Builder<static> $query */
+    public function scopeConOrigenOperativo(Builder $query): void
+    {
+        $query->aceptados()->whereHas('iniciativa', function (Builder $iniciativa): void {
+            $iniciativa->where(function (Builder $origen): void {
+                $origen
+                    ->where(fn (Builder $solicitudes): Builder => $solicitudes->solicitudes()->has('solicitud'))
+                    ->orWhere(fn (Builder $planificaciones): Builder => $planificaciones->planificaciones()->has('planificacion'));
+            });
+        });
+    }
+
+    /** @param Builder<static> $query */
+    public function scopeDisponiblesParaEjecucion(Builder $query): void
+    {
+        $query->conOrigenOperativo()
+            ->whereIn($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::CODIGOS_PENDIENTES);
+    }
+
+    /** @param Builder<static> $query */
     public function scopeRechazados(Builder $query): void
     {
         $query->where($query->qualifyColumn('estado_aprobacion'), CodigoEstadoAprobacion::RECHAZADA->value);

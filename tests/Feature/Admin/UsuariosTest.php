@@ -506,3 +506,28 @@ test('los seeders preservan permisos ajenos y limitan los permisos de usuarios a
     expect($permisoUsuarios->roles()->pluck('nombre')->all())->toBe(['administrador']);
     $this->assertDatabaseHas('modulos', ['ruta' => 'admin.usuarios.index', 'permission_id' => $permisoUsuarios->id]);
 });
+
+test('el seeder concede al administrador solo permisos de consulta de trabajos', function (): void {
+    $administrador = rolUsuarios(Role::ADMINISTRADOR);
+    $consulta = ['trabajos.ver', 'trabajos.ver_todos'];
+    $permisosOperativos = Permission::query()->whereIn('nombre', [
+        'trabajos.asignar',
+        'trabajos.reasignar',
+        'trabajos.gestionar',
+        'trabajos.ejecutar',
+        'trabajos.cancelar',
+    ])->pluck('id')->all();
+
+    expect($permisosOperativos)->toHaveCount(5);
+    expect($administrador->permissions()->where('nombre', 'like', 'trabajos.%')->orderBy('nombre')->pluck('nombre')->all())
+        ->toBe($consulta);
+
+    $permisoPersonalizado = Permission::query()->create(['nombre' => 'personalizado.ver']);
+    $administrador->permissions()->attach([...$permisosOperativos, $permisoPersonalizado->id]);
+
+    $this->seed(AccessControlSeeder::class);
+
+    expect($administrador->permissions()->where('nombre', 'like', 'trabajos.%')->orderBy('nombre')->pluck('nombre')->all())
+        ->toBe($consulta);
+    expect($administrador->permissions()->whereKey($permisoPersonalizado->id)->exists())->toBeTrue();
+});

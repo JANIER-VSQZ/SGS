@@ -736,6 +736,9 @@ test('comunicaciones resuelve únicamente los trabajos evaluables de la solicitu
     }
 
     expect($retirado->refresh()->estado_aprobacion)->toBe(CodigoEstadoAprobacion::RETIRADA);
+    $disponibles = $iniciativa->trabajos()->disponiblesParaEjecucion()->orderBy('id')->pluck('id')->all();
+    expect($disponibles)->toBe($decision === CodigoEstadoAprobacion::ACEPTADA ? [$pendiente->id, $enRevision->id] : []);
+
     $this->patchJson($urlResolver, $datos)->assertUnprocessable()->assertJsonValidationErrors('version');
     expect($iniciativa->historial()->count())->toBe(2);
 

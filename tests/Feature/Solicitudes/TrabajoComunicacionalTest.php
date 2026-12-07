@@ -93,6 +93,60 @@ test('los scopes seleccionan trabajos por estado, servicio, iniciativa y asignac
     expect($terminado->estaTerminado())->toBeTrue();
 });
 
+test('selecciona trabajos abiertos de solicitudes y planificaciones aunque falte programarlos', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $solicitud = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $planificacion = IniciativaComunicacional::factory()->conPlanificacion()->create();
+    $trabajosSolicitados = TrabajoComunicacional::factory()->for($solicitud, 'iniciativa');
+    $trabajosPlanificados = TrabajoComunicacional::factory()->for($planificacion, 'iniciativa');
+    $solicitado = $trabajosSolicitados->aceptado()->create(['fecha_entrega_acordada' => null]);
+    $planificado = $trabajosPlanificados->aceptado()->create(['fecha_entrega_acordada' => null]);
+    $enCurso = $trabajosSolicitados->enCurso()->create();
+    $enPausa = $trabajosPlanificados->enPausa()->create();
+
+    expect(TrabajoComunicacional::disponiblesParaEjecucion()->orderBy('id')->pluck('id')->all())
+        ->toBe([$solicitado->id, $planificado->id, $enCurso->id, $enPausa->id]);
+    expect(TrabajoComunicacional::deIniciativa($solicitud->id)->disponiblesParaEjecucion()->orderBy('id')->pluck('id')->all())
+        ->toBe([$solicitado->id, $enCurso->id]);
+});
+
+test('excluye trabajos sin aprobación y conserva los terminales aceptados para consulta', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $solicitud = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $planificacion = IniciativaComunicacional::factory()->conPlanificacion()->create();
+    $base = TrabajoComunicacional::factory()->for($solicitud, 'iniciativa');
+    $base->pendiente()->create();
+    $base->enRevision()->create();
+    $base->requiereCambios()->create();
+    $base->rechazado()->create();
+    $base->retirado()->create();
+    $aceptado = $base->aceptado()->create();
+    $terminado = $base->terminado()->create();
+    $cancelado = $base->aceptado()->cancelado()->create();
+    TrabajoComunicacional::factory()->for($planificacion, 'iniciativa')->pendiente()->create();
+
+    expect(TrabajoComunicacional::conOrigenOperativo()->orderBy('id')->pluck('id')->all())
+        ->toBe([$aceptado->id, $terminado->id, $cancelado->id]);
+    expect(TrabajoComunicacional::disponiblesParaEjecucion()->pluck('id')->all())->toBe([$aceptado->id]);
+});
+
+test('excluye trabajos con origen incompleto o con registros eliminados lógicamente', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $solicitudIncompleta = IniciativaComunicacional::factory()->deSolicitud()->create();
+    $planificacionIncompleta = IniciativaComunicacional::factory()->dePlanificacion()->create();
+    $planificacionEliminada = IniciativaComunicacional::factory()->conPlanificacion()->create();
+    $solicitudVigente = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $base = TrabajoComunicacional::factory()->aceptado();
+    $base->for($solicitudIncompleta, 'iniciativa')->create();
+    $base->for($planificacionIncompleta, 'iniciativa')->create();
+    $base->for($planificacionEliminada, 'iniciativa')->create();
+    $trabajoEliminado = $base->for($solicitudVigente, 'iniciativa')->create();
+    $planificacionEliminada->delete();
+    $trabajoEliminado->delete();
+
+    expect(TrabajoComunicacional::conOrigenOperativo()->exists())->toBeFalse();
+});
+
 test('fill conserva el título editable y protege la evaluación y la cancelación', function () {
     $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
     $trabajo = TrabajoComunicacional::factory()->pendiente()->create();
