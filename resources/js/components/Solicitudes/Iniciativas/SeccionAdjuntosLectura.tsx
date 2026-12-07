@@ -1,0 +1,156 @@
+import { FileText, Link2, Paperclip } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import type { Adjuntos } from '@/types/Solicitudes/iniciativa';
+import { EnlaceAdjunto, tamano } from './EnlaceAdjunto';
+import BotonObservar from './BotonObservar';
+import type { DestinoRevision } from './campos-revision';
+
+type AdjuntosLecturaProps = {
+    adjuntos: Adjuntos;
+    iniciativa?: number;
+    observar?: (destino: DestinoRevision) => void;
+    trabajo?: { id: number; titulo: string; codigo: string };
+    compacto: boolean;
+};
+
+export default function SeccionAdjuntosLectura(
+    props: AdjuntosLecturaProps & { lecturaTrabajo?: boolean },
+) {
+    const { compacto, observar, trabajo, lecturaTrabajo = false } = props;
+    const Encabezado = lecturaTrabajo ? 'h5' : 'h4';
+
+    return (
+        <div
+            className={cn(
+                'grid border-t',
+                compacto ? 'gap-1 pt-2' : 'gap-2 pt-3',
+            )}
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <Encabezado className="text-sm font-medium">
+                    {lecturaTrabajo
+                        ? 'Adjuntos del trabajo'
+                        : 'Adjuntos generales'}
+                </Encabezado>
+                {observar && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                            observar(
+                                trabajo
+                                    ? {
+                                          tipo: 'archivo_faltante',
+                                          trabajo_id: trabajo.id,
+                                          etiqueta:
+                                              trabajo.titulo +
+                                              ' · ' +
+                                              trabajo.codigo +
+                                              ' · Adjunto faltante',
+                                      }
+                                    : {
+                                          tipo: 'archivo_faltante',
+                                          etiqueta: 'Adjunto general faltante',
+                                      },
+                            )
+                        }
+                    >
+                        <Paperclip /> Señalar adjunto faltante
+                    </Button>
+                )}
+            </div>
+            <AdjuntosLectura {...props} />
+        </div>
+    );
+}
+
+function AdjuntosLectura({
+    adjuntos,
+    iniciativa,
+    observar,
+    trabajo,
+    compacto,
+}: AdjuntosLecturaProps) {
+    const existentes = adjuntos.existentes.filter(
+        (adjunto) => !adjuntos.eliminados.includes(adjunto.id),
+    );
+    if (existentes.length === 0 && adjuntos.nuevos.length === 0) {
+        return <p className="text-sm text-muted-foreground">Sin adjuntos.</p>;
+    }
+
+    return (
+        <ul className="divide-y text-sm">
+            {existentes.map((adjunto) => (
+                <li
+                    key={adjunto.id}
+                    className={cn(
+                        'flex items-start gap-2',
+                        compacto ? 'py-1' : 'py-2',
+                    )}
+                >
+                    {adjunto.url_externa ? (
+                        <Link2 className="size-4 shrink-0" />
+                    ) : (
+                        <FileText className="size-4 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                        {iniciativa ? (
+                            <EnlaceAdjunto
+                                adjunto={adjunto}
+                                iniciativa={iniciativa}
+                            />
+                        ) : (
+                            adjunto.nombre
+                        )}
+                        <p className="text-xs wrap-anywhere text-muted-foreground">
+                            {adjunto.uso}
+                            {adjunto.tamano_bytes != null &&
+                                ' · ' + tamano(adjunto.tamano_bytes)}
+                            {adjunto.tipo && ' · ' + adjunto.tipo}
+                        </p>
+                    </div>
+                    {observar && !adjunto.es_interno && (
+                        <BotonObservar
+                            etiqueta={adjunto.nombre ?? 'adjunto'}
+                            agregar={() =>
+                                observar({
+                                    tipo: 'archivo',
+                                    trabajo_id: trabajo?.id,
+                                    adjunto_id: adjunto.id,
+                                    etiqueta: [
+                                        trabajo?.titulo,
+                                        trabajo?.codigo,
+                                        adjunto.nombre ?? 'Adjunto',
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · '),
+                                })
+                            }
+                        />
+                    )}
+                </li>
+            ))}
+            {adjuntos.nuevos.map((adjunto) => (
+                <li key={adjunto.clave} className="flex items-start gap-2 py-2">
+                    {adjunto.archivo ? (
+                        <FileText className="size-4 shrink-0" />
+                    ) : (
+                        <Link2 className="size-4 shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                        <p className="font-medium wrap-break-word">
+                            {adjunto.archivo?.name ?? adjunto.url_externa}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            {adjunto.archivo
+                                ? tamano(adjunto.archivo.size)
+                                : 'Enlace externo'}
+                        </p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
+}

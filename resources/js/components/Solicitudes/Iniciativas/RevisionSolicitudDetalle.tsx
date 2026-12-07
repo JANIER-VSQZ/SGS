@@ -1,172 +1,20 @@
 import { Pencil, Trash2 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import type {
     Catalogos,
     Formulario,
     IniciativaDetalle,
 } from '@/types/Solicitudes/iniciativa';
-import type {
-    AccionArchivo,
-    BorradorObservacion,
-} from '@/types/Solicitudes/revision';
+import type { BorradorObservacion } from '@/types/Solicitudes/revision';
 import { accionesArchivo } from './AvisoObservaciones';
-import { claseControl } from './Campos';
-import { etiquetaCampo, opcionesTrabajo } from './campos-revision';
+import { etiquetaCampo } from './campos-revision';
 import type { DestinoRevision } from './campos-revision';
+import EditarObservacion from './EditarObservacion';
+import type { Borrador } from './EditarObservacion';
 import HistorialRevisiones from './HistorialRevisiones';
 import ResolverSolicitudForm from './ResolverSolicitudForm';
 import ResumenIniciativa from './ResumenIniciativa';
-
-type Borrador = { id: number; destino: DestinoRevision; descripcion: string };
-
-function EditarObservacion({
-    borrador,
-    catalogos,
-    cerrar,
-    guardar,
-}: {
-    borrador: Borrador;
-    catalogos: Catalogos;
-    cerrar: () => void;
-    guardar: (borrador: Borrador) => void;
-}) {
-    const [actual, setActual] = useState(borrador);
-    const id = useId();
-    const destino = actual.destino;
-    return (
-        <Dialog open onOpenChange={(abierto) => !abierto && cerrar()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Observación de revisión</DialogTitle>
-                    <DialogDescription>{destino.etiqueta}</DialogDescription>
-                </DialogHeader>
-                <form
-                    className="grid gap-3"
-                    onSubmit={(evento) => {
-                        evento.preventDefault();
-                        if (actual.descripcion.trim()) {
-                            guardar({
-                                ...actual,
-                                descripcion: actual.descripcion.trim(),
-                            });
-                        }
-                    }}
-                >
-                    {destino.tipo === 'trabajo' && (
-                        <div className="grid gap-2">
-                            <Label htmlFor={id + '-campo'}>
-                                Campo del trabajo
-                            </Label>
-                            <select
-                                id={id + '-campo'}
-                                className={claseControl}
-                                value={destino.campo ?? ''}
-                                onChange={(evento) =>
-                                    setActual({
-                                        ...actual,
-                                        destino: {
-                                            ...destino,
-                                            campo:
-                                                evento.target.value ||
-                                                undefined,
-                                        },
-                                    })
-                                }
-                            >
-                                <option value="">Trabajo completo</option>
-                                {opcionesTrabajo(
-                                    catalogos,
-                                    destino.servicio,
-                                ).map((campo) => (
-                                    <option
-                                        key={campo.nombre}
-                                        value={campo.nombre}
-                                    >
-                                        {campo.etiqueta}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    {destino.tipo === 'archivo' && (
-                        <div className="grid gap-2">
-                            <Label htmlFor={id + '-accion'}>
-                                Acción solicitada
-                            </Label>
-                            <select
-                                id={id + '-accion'}
-                                className={claseControl}
-                                value={destino.accion_archivo ?? 'revisar'}
-                                onChange={(evento) =>
-                                    setActual({
-                                        ...actual,
-                                        destino: {
-                                            ...destino,
-                                            accion_archivo: evento.target
-                                                .value as AccionArchivo,
-                                        },
-                                    })
-                                }
-                            >
-                                {Object.entries(accionesArchivo).map(
-                                    ([valor, etiqueta]) => (
-                                        <option key={valor} value={valor}>
-                                            {etiqueta}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
-                        </div>
-                    )}
-                    <div className="grid gap-2">
-                        <Label htmlFor={id + '-descripcion'}>
-                            Cambio requerido
-                        </Label>
-                        <textarea
-                            id={id + '-descripcion'}
-                            className={claseControl}
-                            value={actual.descripcion}
-                            maxLength={3000}
-                            required
-                            rows={4}
-                            onChange={(evento) =>
-                                setActual({
-                                    ...actual,
-                                    descripcion: evento.target.value,
-                                })
-                            }
-                        />
-                    </div>
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={cerrar}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={!actual.descripcion.trim()}
-                        >
-                            Listo
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 function etiquetaBorrador(destino: DestinoRevision, catalogos: Catalogos) {
     return [
@@ -265,7 +113,7 @@ export default function RevisionSolicitudDetalle({
                 }
             />
             {puedeObservar && borradores.length > 0 && (
-                <section className="grid gap-2 rounded-lg border p-4 sm:p-5">
+                <section className="grid gap-2 rounded-lg border bg-card p-3 sm:px-4">
                     <h2 className="font-semibold">Observaciones para enviar</h2>
                     <ul className="divide-y">
                         {borradores.map((borrador) => (

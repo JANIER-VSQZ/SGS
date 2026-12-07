@@ -4,14 +4,14 @@ import { aprobaciones, ejecuciones } from './campos-iniciativa';
 
 export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
     return (
-        <div className="flex flex-wrap gap-1.5">
+        <span className="inline-flex flex-wrap gap-1.5">
             <EstadoAprobacion estado={trabajo.estado_aprobacion} />
             <Badge variant="outline" aria-label="Estado de ejecución">
                 {ejecuciones.find(
                     (estado) => estado.id === trabajo.estado_ejecucion,
                 )?.nombre ?? '—'}
             </Badge>
-        </div>
+        </span>
     );
 }
 

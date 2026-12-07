@@ -1,5 +1,4 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
@@ -13,7 +12,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { cn } from '@/lib/utils';
 import { index, show, store, update } from '@/routes/iniciativas';
 import { reenviar, show as mostrarSolicitud } from '@/routes/solicitudes';
 import type {
@@ -29,19 +27,14 @@ import type {
     Revision,
 } from '@/types/Solicitudes/revision';
 import AvisoObservaciones from './AvisoObservaciones';
-import DetallesYAdjuntos from './DetallesYAdjuntos';
-import InformacionGeneral from './InformacionGeneral';
-import ResumenIniciativa from './ResumenIniciativa';
-import RespuestasObservaciones from './RespuestasObservaciones';
-import SelectorServicios from './SelectorServicios';
 import { fechaVisible } from './campos-iniciativa';
-import { ContextoCorreccion } from './observaciones-contexto';
+import { formularioInicial, prepararEnvio } from './formulario-iniciativa';
 import {
-    formularioInicial,
-    pasoDeError,
-    prepararEnvio,
-    validarPaso,
-} from './formulario-iniciativa';
+    ContenidoPasoIniciativa,
+    NavegacionPasosIniciativa,
+    PiePasoIniciativa,
+} from './PasosIniciativa';
+import { pasoDeError, validarPaso } from './validar-formulario-iniciativa';
 
 const pasos = [
     'Información general',
@@ -319,43 +312,12 @@ export default function IniciativaForm({
                     />
                 </div>
             )}
-            <nav
-                aria-label="Pasos del formulario"
-                className="rounded-xl border bg-card p-3"
-            >
-                <ol className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                    {pasos.map((nombre, indice) => (
-                        <li key={nombre}>
-                            <button
-                                type="button"
-                                disabled={form.processing || indice > paso}
-                                aria-current={
-                                    indice === paso ? 'step' : undefined
-                                }
-                                className={cn(
-                                    'flex h-full w-full items-center gap-2 rounded-md p-2 text-left text-sm disabled:cursor-default',
-                                    indice === paso
-                                        ? 'bg-primary text-primary-foreground'
-                                        : 'text-muted-foreground enabled:hover:bg-accent',
-                                )}
-                                onClick={() => navegar(indice)}
-                            >
-                                <span
-                                    className="grid size-6 shrink-0 place-items-center rounded-full border text-xs"
-                                    aria-hidden="true"
-                                >
-                                    {indice < paso ? (
-                                        <Check className="size-3.5" />
-                                    ) : (
-                                        indice + 1
-                                    )}
-                                </span>
-                                {nombre}
-                            </button>
-                        </li>
-                    ))}
-                </ol>
-            </nav>
+            <NavegacionPasosIniciativa
+                pasos={pasos}
+                paso={paso}
+                procesando={form.processing}
+                navegar={navegar}
+            />
             <form
                 data-iniciativa-form
                 onSubmit={guardar}
@@ -383,76 +345,24 @@ export default function IniciativaForm({
                             errores.version ?? errores.datos ?? errores.envio
                         }
                     />
-                    <ContextoCorreccion.Provider
-                        value={
-                            correccion
-                                ? {
-                                      observaciones: correccion.observaciones,
-                                      trabajos: form.data.trabajos,
-                                  }
-                                : null
-                        }
-                    >
-                        <fieldset
-                            disabled={form.processing}
-                            className="grid min-w-0 gap-5"
-                        >
-                            {paso === 0 && (
-                                <InformacionGeneral
-                                    catalogos={catalogos}
-                                    datos={form.data}
-                                    actualizar={cambiar}
-                                    errores={errores}
-                                    seleccionOrigen={Boolean(puedePlanificar)}
-                                    persona={persona}
-                                />
-                            )}
-                            {paso === 1 && (
-                                <SelectorServicios
-                                    catalogos={catalogos}
-                                    trabajos={form.data.trabajos}
-                                    cambiar={(trabajos) =>
-                                        cambiar({ ...form.data, trabajos })
-                                    }
-                                    clave={clave}
-                                    errores={errores}
-                                />
-                            )}
-                            {paso === 2 && (
-                                <DetallesYAdjuntos
-                                    catalogos={catalogos}
-                                    datos={form.data}
-                                    actualizar={cambiar}
-                                    clave={clave}
-                                    errores={errores}
-                                    iniciativa={iniciativa?.id}
-                                />
-                            )}
-                            {paso === 3 && (
-                                <>
-                                    <ResumenIniciativa
-                                        formulario={form.data}
-                                        catalogos={catalogos}
-                                        persona={persona}
-                                    />
-                                    {correccion && (
-                                        <RespuestasObservaciones
-                                            observaciones={
-                                                correccion.observaciones
-                                            }
-                                            respuestas={respuestas}
-                                            actualizar={(nuevas) => {
-                                                setRespuestas(nuevas);
-                                                setLocales({});
-                                            }}
-                                            errores={errores}
-                                            catalogos={catalogos}
-                                        />
-                                    )}
-                                </>
-                            )}
-                        </fieldset>
-                    </ContextoCorreccion.Provider>
+                    <ContenidoPasoIniciativa
+                        paso={paso}
+                        datos={form.data}
+                        catalogos={catalogos}
+                        cambiar={cambiar}
+                        clave={clave}
+                        errores={errores}
+                        puedePlanificar={Boolean(puedePlanificar)}
+                        persona={persona}
+                        iniciativa={iniciativa?.id}
+                        procesando={form.processing}
+                        correccion={correccion}
+                        respuestas={respuestas}
+                        actualizarRespuestas={(nuevas) => {
+                            setRespuestas(nuevas);
+                            setLocales({});
+                        }}
+                    />
                     {form.progress && (
                         <label className="grid gap-2 text-sm">
                             Carga de archivos · {form.progress.percentage ?? 0}%
@@ -464,46 +374,15 @@ export default function IniciativaForm({
                         </label>
                     )}
                 </section>
-                <footer className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 sm:px-6">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        disabled={form.processing}
-                        onClick={() =>
-                            hayCambios ? setConfirmarSalida(true) : descartar()
-                        }
-                    >
-                        Cancelar
-                    </Button>
-                    <div className="flex gap-2">
-                        {paso > 0 && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={form.processing}
-                                onClick={() => navegar(paso - 1)}
-                            >
-                                <ArrowLeft /> Anterior
-                            </Button>
-                        )}
-                        <Button type="submit" disabled={form.processing}>
-                            {paso === 3 ? (
-                                <>
-                                    <Save />{' '}
-                                    {form.processing
-                                        ? 'Guardando…'
-                                        : correccion
-                                          ? 'Reenviar solicitud'
-                                          : 'Guardar'}
-                                </>
-                            ) : (
-                                <>
-                                    Siguiente <ArrowRight />
-                                </>
-                            )}
-                        </Button>
-                    </div>
-                </footer>
+                <PiePasoIniciativa
+                    paso={paso}
+                    procesando={form.processing}
+                    corrigiendo={Boolean(correccion)}
+                    navegar={navegar}
+                    cancelar={() =>
+                        hayCambios ? setConfirmarSalida(true) : descartar()
+                    }
+                />
             </form>
             <Dialog open={confirmarSalida} onOpenChange={setConfirmarSalida}>
                 <DialogContent>

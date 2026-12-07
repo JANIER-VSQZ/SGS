@@ -7,15 +7,9 @@ import type {
 import ArchivosAdjuntos from './ArchivosAdjuntos';
 import AvisoObservaciones from './AvisoObservaciones';
 import { useObservacionesTrabajo } from './observaciones-contexto';
-import {
-    DetalleCobertura,
-    DetalleProductoGrafico,
-    DetalleVideo,
-} from './DetallesTrabajo';
-import {
-    requisitosGenerales,
-    requisitosTrabajo,
-} from './formulario-iniciativa';
+import DetalleCobertura from './DetalleCobertura';
+import { DetalleProductoGrafico, DetalleVideo } from './DetallesTrabajo';
+import { requisitosGenerales, requisitosTrabajo } from './requisitos-adjuntos';
 
 type Props = {
     catalogos: Catalogos;

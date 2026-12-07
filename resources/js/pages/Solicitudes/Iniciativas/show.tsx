@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Pencil, XCircle } from 'lucide-react';
+import { ChevronRight, Pencil, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import CancelarIniciativaDialog from '@/components/Solicitudes/Iniciativas/CancelarIniciativaDialog';
 import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
@@ -33,9 +33,18 @@ function Eventos({
         return null;
     }
     return (
-        <section className="grid gap-2 rounded-lg border p-4 sm:p-5">
-            <h2 className="font-semibold">{titulo}</h2>
-            <ul className="divide-y">
+        <details className="group rounded-lg border bg-card">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-sm px-3 text-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-4 [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground group-open:rotate-90"
+                />
+                <span>{titulo}</span>
+                <span className="text-xs font-normal text-muted-foreground">
+                    ({eventos.length})
+                </span>
+            </summary>
+            <ul className="divide-y border-t px-3 sm:px-4">
                 {eventos.map((evento) => (
                     <li key={evento.id} className="grid gap-1 py-2 text-sm">
                         <p className="wrap-break-word whitespace-pre-wrap">
@@ -47,7 +56,7 @@ function Eventos({
                     </li>
                 ))}
             </ul>
-        </section>
+        </details>
     );
 }
 
@@ -85,20 +94,20 @@ export default function Show({
     });
 
     return (
-        <main className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
+        <main className="grid min-w-0 gap-3 p-3 sm:px-5 sm:py-4">
             <Head title={iniciativa.nombre_actividad} />
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div className="grid gap-1">
+            <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <div className="min-w-0">
                     <p className="text-xs wrap-anywhere text-muted-foreground">
                         {iniciativa.codigo}
                     </p>
-                    <h1 className="text-2xl font-semibold tracking-tight">
+                    <h1 className="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
                         {iniciativa.nombre_actividad}
                     </h1>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {!evaluacion && iniciativa.puede_editar && (
-                        <Button variant="outline" asChild>
+                        <Button size="sm" variant="outline" asChild>
                             <Link href={edit(iniciativa.id)}>
                                 <Pencil /> Editar
                             </Link>
@@ -107,6 +116,7 @@ export default function Show({
                     {!evaluacion && iniciativa.puede_cancelar && (
                         <Button
                             type="button"
+                            size="sm"
                             variant="outline"
                             onClick={() => setConfirmar(true)}
                         >
@@ -145,11 +155,19 @@ export default function Show({
                     />
                 </>
             )}
-            <Eventos
-                titulo="Observaciones registradas"
-                eventos={iniciativa.comentarios}
-            />
-            <Eventos titulo="Historial" eventos={iniciativa.historial} />
+            {(iniciativa.comentarios.length > 0 ||
+                iniciativa.historial.length > 0) && (
+                <div className="grid items-start gap-2 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+                    <Eventos
+                        titulo="Observaciones registradas"
+                        eventos={iniciativa.comentarios}
+                    />
+                    <Eventos
+                        titulo="Historial"
+                        eventos={iniciativa.historial}
+                    />
+                </div>
+            )}
             {!evaluacion && confirmar && (
                 <CancelarIniciativaDialog
                     iniciativa={iniciativa}

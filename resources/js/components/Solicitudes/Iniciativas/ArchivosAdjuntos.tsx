@@ -1,11 +1,9 @@
-import { FileText, Link2, Upload, X } from 'lucide-react';
+import { Link2, Upload } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { descargar } from '@/routes/iniciativas';
 import type {
     Adjuntos,
     AdjuntoExistente,
@@ -21,76 +19,8 @@ import {
     useObservacionesAdjunto,
 } from './observaciones-contexto';
 import { useContext } from 'react';
-
-export function tamano(bytes: number): string {
-    const formato = new Intl.NumberFormat('es-HN', {
-        maximumFractionDigits: 1,
-    });
-    return bytes >= 1024 * 1024
-        ? formato.format(bytes / (1024 * 1024)) + ' MB'
-        : formato.format(bytes / 1024) + ' KB';
-}
-
-export function EnlaceAdjunto({
-    adjunto,
-    iniciativa,
-}: {
-    adjunto: AdjuntoExistente;
-    iniciativa: number;
-}) {
-    if (adjunto.url_externa) {
-        return (
-            <a
-                href={adjunto.url_externa}
-                target="_blank"
-                rel="noreferrer"
-                className="font-medium wrap-break-word underline underline-offset-2"
-            >
-                {adjunto.nombre}
-            </a>
-        );
-    }
-    if (adjunto.descargable) {
-        return (
-            <a
-                href={descargar.url([iniciativa, adjunto.archivo_id])}
-                className="font-medium wrap-break-word underline underline-offset-2"
-            >
-                {adjunto.nombre}
-            </a>
-        );
-    }
-
-    return (
-        <span className="font-medium wrap-break-word">{adjunto.nombre}</span>
-    );
-}
-
-function VistaPrevia({ archivo }: { archivo: File }) {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
-        return (
-            <FileText
-                className="size-5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-            />
-        );
-    }
-
-    return (
-        <img
-            alt=""
-            className="size-12 shrink-0 rounded object-cover"
-            ref={(elemento) => {
-                if (!elemento) {
-                    return;
-                }
-                const url = URL.createObjectURL(archivo);
-                elemento.src = url;
-                return () => URL.revokeObjectURL(url);
-            }}
-        />
-    );
-}
+import FilaAdjuntoNuevo from './FilaAdjuntoNuevo';
+import { EnlaceAdjunto, tamano } from './EnlaceAdjunto';
 
 type Props = {
     titulo: string;
@@ -384,113 +314,32 @@ export default function ArchivosAdjuntos({
                             </li>
                         );
                     })}
-                    {adjuntos.nuevos.map((fila, indice) => {
-                        const ubicacion = campo + '.' + indice;
-                        const nombreUso =
-                            opciones.find(
-                                (opcion) => opcion.id === fila.uso_archivo_id,
-                            )?.nombre ?? 'Uso no disponible';
-                        return (
-                            <li
-                                key={fila.clave}
-                                className="flex flex-wrap items-center gap-3 py-2"
-                            >
-                                {fila.archivo ? (
-                                    <VistaPrevia archivo={fila.archivo} />
-                                ) : (
-                                    <Link2
-                                        className="size-5 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                )}
-                                <div className="grid min-w-40 flex-1 gap-1">
-                                    {fila.archivo ? (
-                                        <>
-                                            <p className="text-sm font-medium wrap-break-word">
-                                                {fila.archivo.name}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {nombreUso} ·{' '}
-                                                {tamano(fila.archivo.size)} ·{' '}
-                                                {fila.archivo.type ||
-                                                    'Tipo sin identificar'}
-                                            </p>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Label htmlFor={id + fila.clave}>
-                                                Enlace externo · {nombreUso}
-                                            </Label>
-                                            <Input
-                                                id={id + fila.clave}
-                                                type="url"
-                                                value={fila.url_externa}
-                                                placeholder="Pega el enlace https:// del archivo"
-                                                aria-invalid={Boolean(
-                                                    errores[
-                                                        ubicacion +
-                                                            '.url_externa'
-                                                    ],
-                                                )}
-                                                onChange={(evento) =>
-                                                    actualizar({
-                                                        ...adjuntos,
-                                                        nuevos: adjuntos.nuevos.map(
-                                                            (adjunto) =>
-                                                                adjunto.clave ===
-                                                                fila.clave
-                                                                    ? {
-                                                                          ...fila,
-                                                                          url_externa:
-                                                                              evento
-                                                                                  .target
-                                                                                  .value,
-                                                                      }
-                                                                    : adjunto,
-                                                        ),
-                                                    })
-                                                }
-                                            />
-                                        </>
-                                    )}
-                                    <InputError
-                                        message={
-                                            errores[
-                                                ubicacion + '.uso_archivo_id'
-                                            ]
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            errores[ubicacion + '.archivo']
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            errores[ubicacion + '.url_externa']
-                                        }
-                                    />
-                                    <InputError
-                                        message={
-                                            errores[ubicacion + '.reemplaza_id']
-                                        }
-                                    />
-                                </div>
-                                <Button
-                                    type="button"
-                                    size="icon"
-                                    variant="ghost"
-                                    aria-label={
-                                        'Quitar ' +
-                                        (fila.archivo?.name ?? 'enlace')
-                                    }
-                                    onClick={() => quitarNuevo(fila)}
-                                >
-                                    <X />
-                                </Button>
-                            </li>
-                        );
-                    })}
+                    {adjuntos.nuevos.map((fila, indice) => (
+                        <FilaAdjuntoNuevo
+                            key={fila.clave}
+                            fila={fila}
+                            id={id + fila.clave}
+                            ubicacion={campo + '.' + indice}
+                            nombreUso={
+                                opciones.find(
+                                    (opcion) =>
+                                        opcion.id === fila.uso_archivo_id,
+                                )?.nombre ?? 'Uso no disponible'
+                            }
+                            errores={errores}
+                            cambiarEnlace={(url_externa) =>
+                                actualizar({
+                                    ...adjuntos,
+                                    nuevos: adjuntos.nuevos.map((adjunto) =>
+                                        adjunto.clave === fila.clave
+                                            ? { ...fila, url_externa }
+                                            : adjunto,
+                                    ),
+                                })
+                            }
+                            quitar={() => quitarNuevo(fila)}
+                        />
+                    ))}
                 </ul>
             )}
         </section>

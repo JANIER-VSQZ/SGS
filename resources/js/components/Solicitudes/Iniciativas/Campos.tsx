@@ -183,13 +183,20 @@ export function CamposLectura({
     campos,
     valores,
     accion,
+    compacto = false,
 }: {
     campos: Campo[];
     valores: Valores;
     accion?: (campo: Campo) => ReactNode;
+    compacto?: boolean;
 }) {
     return (
-        <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        <dl
+            className={cn(
+                'grid sm:grid-cols-2',
+                compacto ? 'gap-x-4 gap-y-2' : 'gap-x-6 gap-y-4',
+            )}
+        >
             {campos.map((campo) => {
                 const valor = valores[campo.nombre];
                 if ((valor == null || valor === '') && !accion) {
@@ -227,17 +234,29 @@ export function CamposLectura({
                     <div
                         key={campo.nombre}
                         className={cn(
-                            'grid content-start gap-0.5',
+                            'grid min-w-0 content-start',
+                            !compacto && 'gap-y-0.5',
                             campo.tipo === 'parrafo' && 'sm:col-span-2',
                         )}
                     >
-                        <dt className="text-sm text-muted-foreground">
-                            {campo.etiqueta}
+                        <dt
+                            className={cn(
+                                'text-muted-foreground',
+                                compacto ? 'text-xs' : 'text-sm',
+                                compacto &&
+                                    accion &&
+                                    'flex items-center justify-between gap-1',
+                            )}
+                        >
+                            <span className="wrap-anywhere">
+                                {campo.etiqueta}
+                            </span>
+                            {compacto && accion?.(campo)}
                         </dt>
                         <dd className="text-sm wrap-break-word whitespace-pre-wrap">
                             {contenido}
+                            {!compacto && accion?.(campo)}
                         </dd>
-                        {accion?.(campo)}
                     </div>
                 );
             })}

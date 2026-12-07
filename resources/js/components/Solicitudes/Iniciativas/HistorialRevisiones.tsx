@@ -193,7 +193,7 @@ export default function HistorialRevisiones({
         return null;
     }
     return (
-        <section className="grid gap-3 rounded-lg border p-4 sm:p-5">
+        <section className="grid gap-1.5 rounded-lg border bg-card p-3 sm:px-4">
             <h2 className="font-semibold">Historial de revisiones</h2>
             {revisiones.map((revision, indice) => (
                 <details
@@ -206,7 +206,7 @@ export default function HistorialRevisiones({
                                     observacion.estado !== 'resuelta',
                             ))
                     }
-                    className="grid gap-2 rounded-md border p-3"
+                    className="rounded-md border px-2.5 py-1.5"
                 >
                     <summary className="cursor-pointer text-sm">
                         <span className="mr-2 font-medium">

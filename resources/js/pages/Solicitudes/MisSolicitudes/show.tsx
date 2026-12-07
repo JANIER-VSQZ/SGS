@@ -27,19 +27,19 @@ export default function Show({
     });
 
     return (
-        <main className="grid gap-5 p-4 sm:p-6">
+        <main className="grid min-w-0 gap-3 p-3 sm:px-5 sm:py-4">
             <Head title={iniciativa.nombre_actividad} />
 
-            <header className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <p className="text-sm wrap-anywhere text-muted-foreground">
+            <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                <div className="min-w-0">
+                    <p className="text-xs wrap-anywhere text-muted-foreground">
                         {iniciativa.codigo}
                     </p>
-                    <h1 className="text-2xl font-semibold">
+                    <h1 className="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
                         {iniciativa.nombre_actividad}
                     </h1>
                 </div>
-                <Button variant="outline" asChild>
+                <Button size="sm" variant="outline" asChild>
                     <Link href={index()}>Volver a mis solicitudes</Link>
                 </Button>
             </header>
