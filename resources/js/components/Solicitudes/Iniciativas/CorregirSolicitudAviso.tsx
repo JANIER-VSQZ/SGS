@@ -29,7 +29,8 @@ export default function CorregirSolicitudAviso({
                 </h2>
                 <p className="text-sm">
                     Comunicaciones solicitó cambios el{' '}
-                    {fechaVisible(revision.fecha)}. Consulta las observaciones: {revision.ronda}.
+                    {fechaVisible(revision.fecha)}. Consulta las observaciones:{' '}
+                    {revision.ronda}.
                 </p>
             </div>
             {iniciativa.puede_corregir && (
