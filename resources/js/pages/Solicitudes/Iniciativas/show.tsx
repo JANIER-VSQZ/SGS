@@ -40,13 +40,13 @@ export default function Show({
     const listado = evaluacion
         ? { title: 'Aprobación de solicitudes', href: aprobaciones() }
         : esPlanificacion
-          ? { title: 'Planificaciones', href: planificaciones() }
+          ? { title: 'Campañas', href: planificaciones() }
           : { title: 'Iniciativas comunicacionales', href: index() };
     setLayoutProps({
         breadcrumbs: [
             listado,
             {
-                title: iniciativa.codigo,
+                title: iniciativa.nombre_actividad,
                 href: evaluacion
                     ? mostrarAprobacion({ iniciativa: iniciativa.codigo })
                     : show({ codigo: iniciativa.codigo }),
@@ -59,9 +59,6 @@ export default function Show({
             <Head title={iniciativa.nombre_actividad} />
             <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
                 <div className="min-w-0">
-                    <p className="text-xs wrap-anywhere text-muted-foreground">
-                        {iniciativa.codigo}
-                    </p>
                     <h1 className="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
                         {iniciativa.nombre_actividad}
                     </h1>
@@ -83,7 +80,7 @@ export default function Show({
                         >
                             <XCircle />{' '}
                             {esPlanificacion
-                                ? 'Cancelar planificación'
+                                ? 'Cancelar campaña'
                                 : 'Cancelar iniciativa'}
                         </Button>
                     )}

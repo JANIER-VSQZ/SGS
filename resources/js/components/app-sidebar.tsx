@@ -68,7 +68,11 @@ export function AppSidebar() {
         modulos
             .filter((modulo) => modulo.grupo === grupo)
             .map((modulo) => ({
-                title: modulo.nombre,
+                title:
+                    grupo === 'Planificaciones' &&
+                    modulo.nombre === 'Planificaciones'
+                        ? 'Campañas'
+                        : modulo.nombre,
                 href: modulo.url,
                 icon: modulo.icono ? moduleIcons[modulo.icono] : null,
             }));

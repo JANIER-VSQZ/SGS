@@ -11,7 +11,7 @@ type AdjuntosLecturaProps = {
     iniciativa?: number;
     descargaTrabajo?: string;
     observar?: (destino: DestinoRevision) => void;
-    trabajo?: { id: number; titulo: string; codigo: string };
+    trabajo?: { id: number; titulo: string };
     compacto: boolean;
 };
 
@@ -47,8 +47,6 @@ export default function SeccionAdjuntosLectura(
                                           trabajo_id: trabajo.id,
                                           etiqueta:
                                               trabajo.titulo +
-                                              ' · ' +
-                                              trabajo.codigo +
                                               ' · Adjunto faltante',
                                       }
                                     : {
@@ -124,7 +122,6 @@ function AdjuntosLectura({
                                     adjunto_id: adjunto.id,
                                     etiqueta: [
                                         trabajo?.titulo,
-                                        trabajo?.codigo,
                                         adjunto.nombre ?? 'Adjunto',
                                     ]
                                         .filter(Boolean)

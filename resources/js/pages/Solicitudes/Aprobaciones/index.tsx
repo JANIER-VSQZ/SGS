@@ -60,7 +60,7 @@ export default function Index({
                         <Input
                             id="buscar-aprobaciones"
                             type="search"
-                            placeholder="Código o nombre de la actividad"
+                            placeholder="Nombre de la actividad"
                             maxLength={255}
                             value={form.data.buscar}
                             onChange={(evento) =>
@@ -127,9 +127,6 @@ export default function Index({
                                             className="px-4 py-3 font-medium"
                                         >
                                             {solicitud.nombre_actividad}
-                                            <span className="block text-xs font-normal text-muted-foreground">
-                                                {solicitud.codigo}
-                                            </span>
                                         </th>
                                         <td className="px-4 py-3">
                                             {solicitud.solicitante ?? '—'}

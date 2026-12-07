@@ -96,7 +96,7 @@ export default function IniciativaForm({
         ? 'Corregir solicitud'
         : iniciativa
           ? iniciativa.origen === 'planificacion'
-              ? 'Editar planificación'
+              ? 'Editar campaña'
               : 'Editar iniciativa'
           : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
 
@@ -295,7 +295,7 @@ export default function IniciativaForm({
                 </h1>
                 {iniciativa && (
                     <p className="text-sm text-muted-foreground">
-                        {iniciativa.codigo} · {iniciativa.nombre_actividad}
+                        {iniciativa.nombre_actividad}
                     </p>
                 )}
             </header>

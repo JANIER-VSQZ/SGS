@@ -98,7 +98,7 @@ export default function FiltrosTrabajos({
                     <Input
                         id="buscar-trabajos"
                         type="search"
-                        placeholder="Código, título o iniciativa"
+                        placeholder="Título del trabajo o nombre de la iniciativa"
                         maxLength={150}
                         className="pl-9"
                         value={valores.buscar ?? ''}

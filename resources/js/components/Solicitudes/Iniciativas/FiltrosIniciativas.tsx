@@ -96,14 +96,14 @@ export default function FiltrosIniciativas({
             className="grid gap-4 border-b p-4"
             aria-label={
                 soloPlanificaciones
-                    ? 'Filtros de planificaciones'
+                    ? 'Filtros de campañas'
                     : 'Filtros de iniciativas'
             }
         >
             <div className="grid gap-2">
                 <Label htmlFor="buscar-iniciativas">
                     {soloPlanificaciones
-                        ? 'Buscar planificaciones'
+                        ? 'Buscar campañas'
                         : 'Buscar iniciativas'}
                 </Label>
                 <div className="relative">
@@ -114,7 +114,11 @@ export default function FiltrosIniciativas({
                     <Input
                         id="buscar-iniciativas"
                         type="search"
-                        placeholder="Código o nombre de la actividad"
+                        placeholder={
+                            soloPlanificaciones
+                                ? 'Nombre de la campaña'
+                                : 'Nombre de la actividad'
+                        }
                         maxLength={255}
                         value={valores.buscar ?? ''}
                         className="pl-9 sm:max-w-md"
@@ -159,7 +163,7 @@ export default function FiltrosIniciativas({
                 <div className="grid gap-2">
                     <Label htmlFor="fecha-desde">
                         {soloPlanificaciones
-                            ? 'Fecha de actividad desde'
+                            ? 'Fecha de campaña desde'
                             : 'Registro desde'}
                     </Label>
                     <Input
@@ -179,7 +183,7 @@ export default function FiltrosIniciativas({
                 <div className="grid gap-2">
                     <Label htmlFor="fecha-hasta">
                         {soloPlanificaciones
-                            ? 'Fecha de actividad hasta'
+                            ? 'Fecha de campaña hasta'
                             : 'Registro hasta'}
                     </Label>
                     <Input

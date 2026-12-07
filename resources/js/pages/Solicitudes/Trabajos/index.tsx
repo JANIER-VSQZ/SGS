@@ -133,15 +133,12 @@ export default function Index({
                                                     {trabajo.titulo}
                                                 </Link>
                                                 <p className="text-xs text-muted-foreground">
-                                                    {trabajo.codigo} ·{' '}
                                                     {trabajo.servicio}
                                                 </p>
                                             </th>
                                             <td className="min-w-44 px-4 py-3 wrap-anywhere">
                                                 {trabajo.iniciativa.titulo}
                                                 <p className="text-xs text-muted-foreground">
-                                                    {trabajo.iniciativa.codigo}{' '}
-                                                    ·{' '}
                                                     {
                                                         origenes.find(
                                                             ({ id }) =>
@@ -209,7 +206,7 @@ export default function Index({
                                                 >
                                                     <Link
                                                         href={detalle}
-                                                        aria-label={`Ver ${trabajo.codigo}`}
+                                                        aria-label={`Ver ${trabajo.titulo}`}
                                                     >
                                                         Ver detalle{' '}
                                                         <ChevronRight aria-hidden="true" />

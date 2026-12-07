@@ -16,7 +16,10 @@ export default function Corregir({
     setLayoutProps({
         breadcrumbs: [
             { title: 'Mis solicitudes', href: index() },
-            { title: iniciativa.codigo, href: show(iniciativa.codigo) },
+            {
+                title: iniciativa.nombre_actividad,
+                href: show(iniciativa.codigo),
+            },
             { title: 'Corregir solicitud', href: corregir(iniciativa.codigo) },
         ],
     });

@@ -66,10 +66,7 @@ export function etiquetaObservacion(
     observacion: Observacion,
 ) {
     const { tipo, campo, referencia, accion_archivo } = observacion;
-    const trabajo =
-        referencia?.titulo &&
-        referencia.titulo +
-            (referencia.codigo ? ' · ' + referencia.codigo : '');
+    const trabajo = referencia?.titulo;
     if (tipo === 'archivo' || tipo === 'archivo_faltante') {
         const etiqueta =
             tipo === 'archivo_faltante'

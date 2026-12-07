@@ -28,7 +28,7 @@ export default function Index({
     const [cancelacion, setCancelacion] = useState<IniciativaFila | null>(null);
     useFlashToast();
     const titulo = soloPlanificaciones
-        ? 'Planificaciones'
+        ? 'Campañas'
         : 'Iniciativas comunicacionales';
     setLayoutProps({
         breadcrumbs: [
@@ -64,7 +64,7 @@ export default function Index({
                         >
                             <Plus />{' '}
                             {soloPlanificaciones
-                                ? 'Nueva planificación'
+                                ? 'Nueva campaña'
                                 : 'Registrar iniciativa'}
                         </Link>
                     </Button>

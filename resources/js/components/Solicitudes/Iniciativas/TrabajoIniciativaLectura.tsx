@@ -37,9 +37,6 @@ export default function TrabajoIniciativaLectura({
         ['pendiente', 'en_revision'].includes(detalle.estado_aprobacion ?? '')
             ? observar
             : undefined;
-    const etiquetaTrabajo = detalle
-        ? detalle.titulo + ' · ' + detalle.codigo
-        : '';
     const cuerpo = (
         <>
             {observador && detalle && (
@@ -53,7 +50,7 @@ export default function TrabajoIniciativaLectura({
                             tipo: 'trabajo',
                             trabajo_id: detalle.id,
                             servicio: servicio?.codigo,
-                            etiqueta: etiquetaTrabajo,
+                            etiqueta: detalle.titulo,
                         })
                     }
                 >
@@ -123,7 +120,6 @@ export default function TrabajoIniciativaLectura({
                     </span>
                     <span className="block text-xs wrap-anywhere text-muted-foreground">
                         {servicio?.nombre}
-                        {detalle && ' · ' + detalle.codigo}
                     </span>
                 </span>
                 {detalle && <EstadosTrabajo trabajo={detalle} />}

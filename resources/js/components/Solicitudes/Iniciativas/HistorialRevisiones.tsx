@@ -37,7 +37,10 @@ function valorVisible(valor: unknown): ReactNode {
                 {Object.entries(valor)
                     .filter(
                         ([campo, dato]) =>
-                            campo !== 'id' && dato != null && dato !== '',
+                            campo !== 'id' &&
+                            campo !== 'codigo' &&
+                            dato != null &&
+                            dato !== '',
                     )
                     .map(([campo, dato]) => (
                         <div key={campo}>
@@ -60,7 +63,7 @@ function CambiosReenvio({
 }: {
     reenvio: NonNullable<Revision['reenvio']>;
     catalogos: Catalogos;
-    trabajos: { id: number; titulo: string; codigo: string }[];
+    trabajos: { id: number; titulo: string }[];
 }) {
     const claves = Object.keys(reenvio.despues);
     return (
@@ -185,7 +188,7 @@ export default function HistorialRevisiones({
 }: {
     revisiones: Revision[];
     catalogos: Catalogos;
-    trabajos: { id: number; titulo: string; codigo: string }[];
+    trabajos: { id: number; titulo: string }[];
     confirmadas?: number[];
     alternar?: (id: number, valor: boolean) => void;
 }) {

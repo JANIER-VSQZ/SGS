@@ -21,7 +21,8 @@ export default function TablaIniciativas({
     soloPlanificaciones: boolean;
     onCancelar: (iniciativa: IniciativaFila) => void;
 }) {
-    const nombre = soloPlanificaciones ? 'planificaciones' : 'iniciativas';
+    const nombre = soloPlanificaciones ? 'campañas' : 'iniciativas';
+    const tipo = soloPlanificaciones ? 'campaña' : 'iniciativa';
 
     if (iniciativas.data.length === 0 && iniciativas.total === 0) {
         return (
@@ -39,13 +40,13 @@ export default function TablaIniciativas({
                 <table className="w-full min-w-220 text-left text-sm">
                     <caption className="sr-only">
                         {soloPlanificaciones
-                            ? 'Planificaciones de Comunicaciones'
+                            ? 'Campañas de Comunicaciones'
                             : 'Iniciativas comunicacionales'}
                     </caption>
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                         <tr>
                             {[
-                                'Código y actividad',
+                                'Actividad',
                                 soloPlanificaciones ? 'Efeméride' : 'Origen',
                                 'Proyecto',
                                 soloPlanificaciones
@@ -53,7 +54,7 @@ export default function TablaIniciativas({
                                     : 'Solicitante o creador',
                                 'Servicios y estados por trabajo',
                                 soloPlanificaciones
-                                    ? 'Fecha de la actividad'
+                                    ? 'Fecha de la campaña'
                                     : 'Registro',
                                 'Acciones',
                             ].map((columna) => (
@@ -85,9 +86,6 @@ export default function TablaIniciativas({
                                     >
                                         {iniciativa.nombre_actividad}
                                     </Link>
-                                    <p className="text-xs font-normal wrap-anywhere text-muted-foreground">
-                                        {iniciativa.codigo}
-                                    </p>
                                 </th>
                                 <td className="px-4 py-3">
                                     {soloPlanificaciones
@@ -141,8 +139,8 @@ export default function TablaIniciativas({
                                             asChild
                                             variant="ghost"
                                             size="icon"
-                                            aria-label="Ver iniciativa"
-                                            title="Ver iniciativa"
+                                            aria-label={`Ver ${tipo}`}
+                                            title={`Ver ${tipo}`}
                                         >
                                             <Link
                                                 href={show({
@@ -157,8 +155,8 @@ export default function TablaIniciativas({
                                                 asChild
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label="Editar iniciativa"
-                                                title="Editar iniciativa"
+                                                aria-label={`Editar ${tipo}`}
+                                                title={`Editar ${tipo}`}
                                             >
                                                 <Link
                                                     href={edit(iniciativa.id)}
@@ -172,8 +170,8 @@ export default function TablaIniciativas({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label="Cancelar iniciativa"
-                                                title="Cancelar iniciativa"
+                                                aria-label={`Cancelar ${tipo}`}
+                                                title={`Cancelar ${tipo}`}
                                                 onClick={() =>
                                                     onCancelar(iniciativa)
                                                 }

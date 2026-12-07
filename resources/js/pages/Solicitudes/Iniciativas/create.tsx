@@ -18,12 +18,12 @@ export default function Create({
     soloPlanificaciones: boolean;
 }) {
     const listado = soloPlanificaciones ? planificaciones() : index();
-    const titulo = soloPlanificaciones ? 'Nueva planificación' : 'Registrar';
+    const titulo = soloPlanificaciones ? 'Nueva campaña' : 'Registrar';
     setLayoutProps({
         breadcrumbs: [
             {
                 title: soloPlanificaciones
-                    ? 'Planificaciones'
+                    ? 'Campañas'
                     : 'Iniciativas comunicacionales',
                 href: listado,
             },

@@ -28,7 +28,7 @@ export default function CancelarIniciativaDialog({
     const error = form.errors.motivo;
     const titulo =
         iniciativa.origen === 'planificacion'
-            ? 'Cancelar planificación'
+            ? 'Cancelar campaña'
             : 'Cancelar iniciativa';
 
     function enviar(evento: FormEvent<HTMLFormElement>) {

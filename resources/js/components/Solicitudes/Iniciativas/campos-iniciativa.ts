@@ -27,7 +27,7 @@ export {
 
 export const origenes = [
     { id: 'solicitud', nombre: 'Solicitud' },
-    { id: 'planificacion', nombre: 'Planificación' },
+    { id: 'planificacion', nombre: 'Campaña' },
 ];
 export const aprobaciones = [
     { id: 'pendiente', nombre: 'Pendiente' },
@@ -91,7 +91,7 @@ export const camposGenerales = (catalogos: Catalogos): Campo[] => [
 ];
 
 export const camposPlanificacion = (catalogos: Catalogos): Campo[] => [
-    fecha('fecha_ocurrencia', 'Fecha y hora de la actividad'),
+    fecha('fecha_ocurrencia', 'Fecha y hora de la campaña'),
     opcion(
         'efemerides_id',
         'Efeméride',

@@ -82,7 +82,6 @@ export default function Index({
                                     {solicitud.nombre_actividad}
                                 </h2>
                                 <p className="text-sm wrap-anywhere text-muted-foreground">
-                                    {solicitud.codigo} ·{' '}
                                     {fechaVisible(solicitud.fecha_envio)}
                                 </p>
                                 {solicitud.proyecto && (

@@ -17,10 +17,10 @@ export default function Edit({
     setLayoutProps({
         breadcrumbs: [
             iniciativa.origen === 'planificacion'
-                ? { title: 'Planificaciones', href: planificaciones() }
+                ? { title: 'Campañas', href: planificaciones() }
                 : { title: 'Iniciativas comunicacionales', href: index() },
             {
-                title: iniciativa.codigo,
+                title: iniciativa.nombre_actividad,
                 href: show({ codigo: iniciativa.codigo }),
             },
             { title: 'Editar', href: edit(iniciativa.id) },

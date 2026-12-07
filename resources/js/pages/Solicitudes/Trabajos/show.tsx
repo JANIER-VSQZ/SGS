@@ -66,7 +66,7 @@ export default function Show({
         breadcrumbs: [
             listado,
             {
-                title: trabajo.codigo,
+                title: trabajo.titulo,
                 href: show(trabajo.codigo, {
                     query: desdeMisTrabajos ? { desde: 'mis' } : {},
                 }),
@@ -99,7 +99,7 @@ export default function Show({
 
     return (
         <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 p-4 sm:p-6">
-            <Head title={`${trabajo.codigo} · ${trabajo.titulo}`} />
+            <Head title={trabajo.titulo} />
             <Link
                 href={listado.href}
                 className="flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
@@ -110,7 +110,7 @@ export default function Show({
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="grid min-w-0 gap-2">
                     <p className="text-xs font-medium text-muted-foreground">
-                        {trabajo.codigo} · {trabajo.servicio}
+                        {trabajo.servicio}
                     </p>
                     <h1
                         ref={encabezado}
@@ -128,11 +128,10 @@ export default function Show({
                                 )}
                                 className="font-medium text-foreground underline underline-offset-2"
                             >
-                                {trabajo.iniciativa.codigo} ·{' '}
                                 {trabajo.iniciativa.titulo}
                             </Link>
                         ) : (
-                            `${trabajo.iniciativa.codigo} · ${trabajo.iniciativa.titulo}`
+                            trabajo.iniciativa.titulo
                         )}
                     </p>
                     <div className="flex flex-wrap gap-2">

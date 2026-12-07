@@ -22,7 +22,10 @@ export default function Show({
     setLayoutProps({
         breadcrumbs: [
             { title: 'Mis Solicitudes', href: index() },
-            { title: iniciativa.codigo, href: show(iniciativa.codigo) },
+            {
+                title: iniciativa.nombre_actividad,
+                href: show(iniciativa.codigo),
+            },
         ],
     });
 
@@ -32,9 +35,6 @@ export default function Show({
 
             <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
                 <div className="min-w-0">
-                    <p className="text-xs wrap-anywhere text-muted-foreground">
-                        {iniciativa.codigo}
-                    </p>
                     <h1 className="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
                         {iniciativa.nombre_actividad}
                     </h1>
