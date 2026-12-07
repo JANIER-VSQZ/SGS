@@ -112,7 +112,6 @@ class EmpleadoService
         }
 
         $empleado->contactosEmergencia()->reorder()->whereNotIn('id', $porEditar->keys())->delete();
-        // Compactar las prioridades en orden ascendente evita colisiones con el índice único.
         $ordenados = $actuales->keys()->intersect($porEditar->keys())
             ->map(fn ($id) => $porEditar->get($id))
             ->concat($enviados->reject(fn ($contacto) => isset($contacto['id'])));

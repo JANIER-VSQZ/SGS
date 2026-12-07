@@ -1,4 +1,5 @@
 import { descargar } from '@/routes/iniciativas';
+import { descargar as descargarTrabajo } from '@/routes/trabajos';
 import type { AdjuntoExistente } from '@/types/Solicitudes/iniciativa';
 
 export function tamano(bytes: number): string {
@@ -13,9 +14,11 @@ export function tamano(bytes: number): string {
 export function EnlaceAdjunto({
     adjunto,
     iniciativa,
+    descargaTrabajo,
 }: {
     adjunto: AdjuntoExistente;
-    iniciativa: number;
+    iniciativa?: number;
+    descargaTrabajo?: string;
 }) {
     if (adjunto.url_externa) {
         return (
@@ -29,10 +32,15 @@ export function EnlaceAdjunto({
             </a>
         );
     }
-    if (adjunto.descargable) {
+    const urlDescarga = descargaTrabajo
+        ? descargarTrabajo.url([descargaTrabajo, adjunto.id])
+        : iniciativa
+          ? descargar.url([iniciativa, adjunto.archivo_id])
+          : null;
+    if (adjunto.descargable && urlDescarga) {
         return (
             <a
-                href={descargar.url([iniciativa, adjunto.archivo_id])}
+                href={urlDescarga}
                 className="font-medium wrap-break-word underline underline-offset-2"
             >
                 {adjunto.nombre}

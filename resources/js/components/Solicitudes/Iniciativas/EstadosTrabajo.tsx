@@ -6,12 +6,16 @@ export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
     return (
         <span className="inline-flex flex-wrap gap-1.5">
             <EstadoAprobacion estado={trabajo.estado_aprobacion} />
-            <Badge variant="outline" aria-label="Estado de ejecución">
-                {ejecuciones.find(
-                    (estado) => estado.id === trabajo.estado_ejecucion,
-                )?.nombre ?? '—'}
-            </Badge>
+            <EstadoEjecucion estado={trabajo.estado_ejecucion} />
         </span>
+    );
+}
+
+export function EstadoEjecucion({ estado }: { estado: string | null }) {
+    return (
+        <Badge variant="outline" aria-label="Estado de ejecución">
+            {ejecuciones.find((opcion) => opcion.id === estado)?.nombre ?? '—'}
+        </Badge>
     );
 }
 

@@ -13,6 +13,7 @@ use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 class IniciativaPolicy
 {
@@ -83,6 +84,10 @@ class IniciativaPolicy
     {
         if (in_array($trabajo->estado_aprobacion, [Aprobacion::RECHAZADA, Aprobacion::RETIRADA], true)) {
             return false;
+        }
+
+        if ($trabajo->estaAceptado()) {
+            return Gate::forUser($usuario)->allows('cancelar', $trabajo);
         }
 
         return $this->gestionar($usuario)

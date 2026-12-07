@@ -64,7 +64,7 @@ test('el vencimiento requiere un trabajo aceptado con entrega acordada pasada y 
     $vencidosPorModelo = TrabajoComunicacional::query()
         ->orderBy('codigo')->get()->filter->estaVencido()->pluck('codigo')->all();
 
-    expect($vencidos)->toBe(['en-curso', 'en-pausa', 'sin-iniciar']);
+    expect($vencidos)->toBe(['en-curso', 'en-pausa', 'sin-acuerdo', 'sin-iniciar']);
     expect($vencidosPorModelo)->toBe($vencidos);
 });
 

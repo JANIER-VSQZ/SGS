@@ -28,8 +28,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property CodigoEstadoAprobacion|null $estado_aprobacion
  * @property CodigoEstadoEjecucion|null $estado_ejecucion
+ * @property CarbonInterface $fecha_entrega_solicitada
  * @property CarbonInterface|null $fecha_entrega_acordada
  * @property CarbonInterface|null $fecha_cancelacion
+ * @property CarbonInterface|null $fecha_inicio_programada
+ * @property CarbonInterface|null $fecha_inicio_real
+ * @property CarbonInterface|null $fecha_finalizacion
  */
 #[Fillable([
     'tipo_servicio_id',
@@ -38,7 +42,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'fecha_entrega_solicitada',
     'titulo',
 ])]
-#[Hidden(['indicaciones_adicionales', 'motivo_rechazo', 'motivo_cancelacion'])]
+#[Hidden(['indicaciones_adicionales', 'motivo_rechazo', 'motivo_cancelacion', 'indicaciones_internas'])]
 class TrabajoComunicacional extends Model
 {
     /** @use HasFactory<TrabajoComunicacionalFactory> */
@@ -80,6 +84,12 @@ class TrabajoComunicacional extends Model
     public function prioridad(): BelongsTo
     {
         return $this->belongsTo(Prioridad::class, 'prioridad_id');
+    }
+
+    /** @return BelongsTo<Prioridad, $this> */
+    public function prioridadOperativa(): BelongsTo
+    {
+        return $this->belongsTo(Prioridad::class, 'prioridad_operativa_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -212,8 +222,16 @@ class TrabajoComunicacional extends Model
     /** @param Builder<static> $query */
     public function scopeVencidos(Builder $query): void
     {
+        $ahora = now()->startOfSecond();
+        $acordada = $query->qualifyColumn('fecha_entrega_acordada');
+        $solicitada = $query->qualifyColumn('fecha_entrega_solicitada');
+
         $query->aceptados()
-            ->where($query->qualifyColumn('fecha_entrega_acordada'), '<', now()->startOfSecond())
+            ->where(fn (Builder $entrega) => $entrega
+                ->where($acordada, '<', $ahora)
+                ->orWhere(fn (Builder $sinAcuerdo) => $sinAcuerdo
+                    ->whereNull($acordada)
+                    ->where($solicitada, '<', $ahora)))
             ->whereIn($query->qualifyColumn('estado_ejecucion'), CodigoEstadoEjecucion::CODIGOS_PENDIENTES);
     }
 
@@ -238,11 +256,24 @@ class TrabajoComunicacional extends Model
         return $this->estado_ejecucion === CodigoEstadoEjecucion::TERMINADO;
     }
 
+    public function fechaLimite(): CarbonInterface
+    {
+        return $this->fecha_entrega_acordada ?? $this->fecha_entrega_solicitada;
+    }
+
     public function estaVencido(): bool
     {
-        return $this->fecha_entrega_acordada?->lt(now()->startOfSecond()) === true
-            && $this->estaAceptado()
-            && in_array($this->estado_ejecucion, CodigoEstadoEjecucion::CODIGOS_PENDIENTES, true);
+        return $this->estaAceptado()
+            && in_array($this->estado_ejecucion, CodigoEstadoEjecucion::CODIGOS_PENDIENTES, true)
+            && $this->fechaLimite()->lt(now()->startOfSecond());
+    }
+
+    public function marcarCancelado(User $actor, CarbonInterface $fecha, string $motivo): void
+    {
+        $this->estado_ejecucion = CodigoEstadoEjecucion::CANCELADO;
+        $this->cancelador()->associate($actor);
+        $this->fecha_cancelacion = $fecha;
+        $this->motivo_cancelacion = $motivo;
     }
 
     /** @param Builder<static> $query */

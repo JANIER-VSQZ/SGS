@@ -3,6 +3,7 @@ import {
     BookOpen,
     CalendarDays,
     Camera,
+    ClipboardList,
     FolderGit2,
     LayoutDashboard,
     LayoutGrid,
@@ -27,6 +28,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as trabajos } from '@/routes/trabajos';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -61,7 +63,7 @@ const moduleIcons: Record<string, LucideIcon> = {
 };
 
 export function AppSidebar() {
-    const { modulos } = usePage().props;
+    const { modulos, puedeVerTrabajos } = usePage().props;
     const itemsPorGrupo = (grupo: string) =>
         modulos
             .filter((modulo) => modulo.grupo === grupo)
@@ -73,7 +75,14 @@ export function AppSidebar() {
     const organigramaItems = itemsPorGrupo('Organigrama');
     const administracionItems = itemsPorGrupo('Administración');
     const catalogosItems = itemsPorGrupo('Catálogos');
-    const solicitudesItems = itemsPorGrupo('Solicitudes');
+    const solicitudesItems: NavItem[] = itemsPorGrupo('Solicitudes');
+    if (puedeVerTrabajos) {
+        solicitudesItems.push({
+            title: 'Trabajos',
+            href: trabajos(),
+            icon: ClipboardList,
+        });
+    }
 
     return (
         <Sidebar collapsible="icon" variant="inset">

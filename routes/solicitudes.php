@@ -102,6 +102,22 @@ Route::get('trabajos/{trabajo:codigo}/archivos/{adjunto}', [TrabajoController::c
     ->whereNumber('adjunto')
     ->name('trabajos.descargar');
 
+Route::get('trabajos', [TrabajoController::class, 'index'])->name('trabajos.index');
+Route::get('trabajos/mis', [TrabajoController::class, 'index'])->name('trabajos.mis');
+Route::get('trabajos/{trabajo:codigo}', [TrabajoController::class, 'show'])->name('trabajos.show');
+
+Route::put('trabajos/{trabajo:codigo}/asignaciones', [TrabajoController::class, 'actualizarAsignaciones'])
+    ->name('trabajos.asignaciones.update');
+
+Route::put('trabajos/{trabajo:codigo}/programacion', [TrabajoController::class, 'actualizarProgramacion'])
+    ->name('trabajos.programacion.update');
+
+Route::patch('trabajos/{trabajo:codigo}/ejecucion', [TrabajoController::class, 'actualizarEjecucion'])
+    ->name('trabajos.ejecucion.update');
+
+Route::post('trabajos/{trabajo:codigo}/observaciones', [TrabajoController::class, 'registrarObservacion'])
+    ->name('trabajos.observaciones.store');
+
 Route::prefix('solicitudes')
     ->name('solicitudes.')
     ->middleware([

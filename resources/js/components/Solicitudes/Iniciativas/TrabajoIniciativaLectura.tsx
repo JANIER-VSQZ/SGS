@@ -19,6 +19,7 @@ export default function TrabajoIniciativaLectura({
     detalle,
     catalogos,
     iniciativa,
+    descargaTrabajo,
     observar,
     compacto,
 }: {
@@ -27,6 +28,7 @@ export default function TrabajoIniciativaLectura({
     detalle?: TrabajoDetalle;
     catalogos: Catalogos;
     iniciativa?: number;
+    descargaTrabajo?: string;
     observar?: (destino: DestinoRevision) => void;
     compacto: boolean;
 }) {
@@ -87,6 +89,7 @@ export default function TrabajoIniciativaLectura({
                 lecturaTrabajo
                 adjuntos={trabajo.adjuntos}
                 iniciativa={iniciativa}
+                descargaTrabajo={descargaTrabajo}
                 observar={observador}
                 trabajo={detalle}
                 compacto={compacto}

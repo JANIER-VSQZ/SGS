@@ -186,6 +186,28 @@ test('el listado de planificaciones muestra las actividades y filtra por su fech
             ->where('iniciativas.data.0.efemeride', 'Día de la comunidad'));
 });
 
+test('editar una planificación conserva el trabajo que ya tiene responsable', function (): void {
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
+    $datos = ['origen' => 'planificacion', 'planificacion' => ['fecha_ocurrencia' => '2027-03-18T09:00']]
+        + datosIniciativa([trabajoParaIniciativa(), ['titulo' => 'Segundo trabajo'] + trabajoParaIniciativa()]);
+    $this->actingAs($usuario)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $asignado = $iniciativa->trabajos()->orderByDesc('id')->firstOrFail();
+    $this->put(route('trabajos.asignaciones.update', ['trabajo' => $asignado->codigo]), [
+        'responsables_ids' => [$usuario->id],
+        'responsable_principal_id' => $usuario->id,
+        'version' => (int) $iniciativa->historial()->max('id'),
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    unset($edicion['trabajos'][1]);
+
+    $this->putJson(route('iniciativas.update', $iniciativa), $edicion)
+        ->assertUnprocessable()->assertJsonValidationErrors(['trabajos' => 'No puedes retirar un trabajo con responsables activos.']);
+
+    $this->assertNotSoftDeleted($asignado);
+    expect($asignado->asignaciones()->activas()->sole()->usuario_id)->toBe($usuario->id);
+});
+
 test('los usuarios sin el rol de comunicaciones no pueden acceder a las planificaciones', function (string $rol) {
     $usuario = usuarioIniciativas($rol);
     $planificacion = IniciativaComunicacional::factory()->conPlanificacion()->create();

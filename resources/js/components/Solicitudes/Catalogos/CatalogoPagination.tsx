@@ -8,10 +8,11 @@ export default function CatalogoPagination({
     last_page,
     prev_page_url,
     next_page_url,
-}: CatalogoPaginado<unknown>) {
+    etiqueta = 'Paginación del catálogo',
+}: CatalogoPaginado<unknown> & { etiqueta?: string }) {
     return (
         <nav
-            aria-label="Paginación del catálogo"
+            aria-label={etiqueta}
             className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm"
         >
             <p className="text-muted-foreground">

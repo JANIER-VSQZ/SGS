@@ -189,8 +189,14 @@ class DatosIniciativa
     }
 
     /** @return array<string, mixed> */
-    private function trabajo(TrabajoComunicacional $trabajo, User $usuario): array
+    public function trabajo(TrabajoComunicacional $trabajo, User $usuario): array
     {
+        $trabajo->loadMissing([
+            'tipoServicio', 'detalleCobertura.tiposCobertura', 'detalleCobertura.momentosClave',
+            'detalleCobertura.vocerias', 'detalleCobertura.personasTestimonios', 'detalleVideo', 'detallesGraficos',
+            'asociacionesArchivos.archivo', 'asociacionesArchivos.usoArchivo',
+        ]);
+
         $cobertura = $trabajo->detalleCobertura;
 
         return [

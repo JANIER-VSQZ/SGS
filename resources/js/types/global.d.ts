@@ -13,6 +13,7 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            puedeVerTrabajos: boolean;
             modulos: Modulo[];
             [key: string]: unknown;
         };

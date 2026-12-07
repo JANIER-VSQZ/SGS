@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Services\MenuService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -43,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'puedeVerTrabajos' => fn () => $request->user()?->can('viewAny', TrabajoComunicacional::class) ?? false,
 
             'modulos' => fn () => $request->user()
                 ? app(MenuService::class)->obtenerModulos($request->user())

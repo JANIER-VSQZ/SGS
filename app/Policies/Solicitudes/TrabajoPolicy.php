@@ -2,6 +2,7 @@
 
 namespace App\Policies\Solicitudes;
 
+use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Models\Role;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
@@ -19,6 +20,13 @@ class TrabajoPolicy
     public function viewAny(User $usuario): bool
     {
         return $usuario->hasPermission('trabajos.ver');
+    }
+
+    public function verMisTrabajos(User $usuario): bool
+    {
+        return $this->viewAny($usuario)
+            && $usuario->hasPermission('trabajos.ejecutar')
+            && ! $usuario->hasRole(Role::ADMINISTRADOR);
     }
 
     /** @return Builder<TrabajoComunicacional> */
@@ -56,8 +64,7 @@ class TrabajoPolicy
 
     public function ejecutar(User $usuario, TrabajoComunicacional $trabajo): bool
     {
-        return $usuario->hasPermission('trabajos.ejecutar')
-            && ! $usuario->hasRole(Role::ADMINISTRADOR)
+        return $this->verMisTrabajos($usuario)
             && $this->consultaPorOrigen($usuario)
                 ->disponiblesParaEjecucion()
                 ->asignadosA($usuario->id)
@@ -75,5 +82,36 @@ class TrabajoPolicy
             && $this->iniciativas->verAdjunto($usuario, $adjunto);
 
         return $permitido ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    public function asignar(User $usuario, TrabajoComunicacional $trabajo): bool
+    {
+        return $this->puedeGestionarTrabajo($usuario, $trabajo, 'trabajos.asignar');
+    }
+
+    public function reasignar(User $usuario, TrabajoComunicacional $trabajo): bool
+    {
+        return $this->puedeGestionarTrabajo($usuario, $trabajo, 'trabajos.reasignar');
+    }
+
+    public function gestionar(User $usuario, TrabajoComunicacional $trabajo): bool
+    {
+        return $this->puedeGestionarTrabajo($usuario, $trabajo, 'trabajos.gestionar');
+    }
+
+    public function cancelar(User $usuario, TrabajoComunicacional $trabajo): bool
+    {
+        return $this->puedeGestionarTrabajo($usuario, $trabajo, 'trabajos.cancelar')
+            && in_array($trabajo->estado_ejecucion, Ejecucion::CODIGOS_PENDIENTES, true);
+    }
+
+    private function puedeGestionarTrabajo(
+        User $usuario,
+        TrabajoComunicacional $trabajo,
+        string $permiso,
+    ): bool {
+        return $usuario->hasPermission($permiso)
+            && ! $usuario->hasRole(Role::ADMINISTRADOR)
+            && $this->view($usuario, $trabajo)->allowed();
     }
 }

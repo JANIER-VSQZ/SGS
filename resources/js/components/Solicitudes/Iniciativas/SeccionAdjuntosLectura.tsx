@@ -9,6 +9,7 @@ import type { DestinoRevision } from './campos-revision';
 type AdjuntosLecturaProps = {
     adjuntos: Adjuntos;
     iniciativa?: number;
+    descargaTrabajo?: string;
     observar?: (destino: DestinoRevision) => void;
     trabajo?: { id: number; titulo: string; codigo: string };
     compacto: boolean;
@@ -69,6 +70,7 @@ export default function SeccionAdjuntosLectura(
 function AdjuntosLectura({
     adjuntos,
     iniciativa,
+    descargaTrabajo,
     observar,
     trabajo,
     compacto,
@@ -96,10 +98,11 @@ function AdjuntosLectura({
                         <FileText className="size-4 shrink-0" />
                     )}
                     <div className="min-w-0 flex-1">
-                        {iniciativa ? (
+                        {iniciativa || descargaTrabajo ? (
                             <EnlaceAdjunto
                                 adjunto={adjunto}
                                 iniciativa={iniciativa}
+                                descargaTrabajo={descargaTrabajo}
                             />
                         ) : (
                             adjunto.nombre

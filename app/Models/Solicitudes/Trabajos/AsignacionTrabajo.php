@@ -3,6 +3,7 @@
 namespace App\Models\Solicitudes\Trabajos;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Trabajos\AsignacionTrabajoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -11,6 +12,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property CarbonInterface $fecha_asignacion
+ * @property CarbonInterface|null $fecha_desasignacion
+ */
 #[Fillable(['observaciones'])]
 #[Hidden(['observaciones', 'motivo_desasignacion'])]
 class AsignacionTrabajo extends Model

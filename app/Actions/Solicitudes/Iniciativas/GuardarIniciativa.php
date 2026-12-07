@@ -18,6 +18,7 @@ use App\Services\Solicitudes\Iniciativas\AlmacenamientoAdjuntos;
 use App\Services\Solicitudes\Iniciativas\CambiosSolicitud;
 use App\Services\Solicitudes\Iniciativas\RequisitosAdjuntos;
 use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
@@ -215,7 +216,15 @@ class GuardarIniciativa
             $reemplazos += $this->guardarAdjuntos($trabajo, $usuario, $fila, "$campo.", $rutasNuevas, $reenvio);
         }
 
-        foreach ($existentes->except($conservados) as $retirado) {
+        $retirados = $existentes->except($conservados);
+        if ($retirados->isNotEmpty() && $iniciativa->trabajos()->whereKey($retirados->modelKeys())
+            ->whereHas('asignaciones', fn (Builder $asignaciones): Builder => $asignaciones->activas())->exists()) {
+            throw ValidationException::withMessages([
+                'trabajos' => 'No puedes retirar un trabajo con responsables activos.',
+            ]);
+        }
+
+        foreach ($retirados as $retirado) {
             if ($reenvio) {
                 foreach ($retirado->asociacionesArchivos()->noInternos()->get() as $adjunto) {
                     $this->archivos->quitar($adjunto);
