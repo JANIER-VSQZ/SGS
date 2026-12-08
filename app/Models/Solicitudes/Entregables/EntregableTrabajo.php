@@ -116,6 +116,14 @@ class EntregableTrabajo extends Model
         return $this->hasMany(EntregableArchivo::class, 'entregable_id');
     }
 
+    /** @return HasMany<EntregableArchivo, $this> */
+    public function archivosCompartibles(): HasMany
+    {
+        return $this->asociacionesArchivos()
+            ->noInternos()
+            ->whereDoesntHave('versionSiguiente');
+    }
+
     /** @return HasMany<ComentarioIniciativa, $this> */
     public function comentarios(): HasMany
     {

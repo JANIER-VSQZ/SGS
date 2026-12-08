@@ -31,7 +31,7 @@ class OperacionEntregable
         private readonly HistorialService $historial,
         private readonly RequisitosAdjuntos $requisitos,
         private readonly AlmacenamientoAdjuntos $archivos,
-    ){}
+    ) {}
 
     /** @return array{User, IniciativaComunicacional, TrabajoComunicacional} */
     public function bloquearTrabajo(TrabajoComunicacional $trabajo, User $actor): array
@@ -40,7 +40,7 @@ class OperacionEntregable
         $iniciativa = IniciativaComunicacional::query()
             ->lockForUpdate()->findOrFail($trabajo->iniciativa_id);
         $trabajo = $iniciativa->trabajos()->lockForUpdate()->findOrFail($trabajo->id);
-        $trabajo->serRelation('iniciativa', $iniciativa);
+        $trabajo->setRelation('iniciativa', $iniciativa);
 
         return [$actor, $iniciativa, $trabajo];
     }
@@ -68,7 +68,7 @@ class OperacionEntregable
     }
 
     /**
-     * @param array<string, mixed> $datos
+     * @param  array<string, mixed>  $datos
      * @return array<string, mixed>
      */
     public function camposEntregable(array $datos): array
@@ -94,7 +94,7 @@ class OperacionEntregable
      *     archivo?: UploadedFile|null,
      *     url_externa?: string|null
      * }> $nuevos
-     * @param list<int> $bajas
+     * @param  list<int>  $bajas
      */
     public function validarAdjuntos(
         TrabajoComunicacional $trabajo,
@@ -139,6 +139,7 @@ class OperacionEntregable
             $this->archivos->quitar($adjunto);
         }
     }
+
     public function tieneDatosImpresion(EntregableTrabajo $entregable): bool
     {
         return $entregable->fecha_impresion !== null
@@ -180,8 +181,8 @@ class OperacionEntregable
     }
 
     /**
-     * @param array<string, mixed>|null $antes
-     * @param array<string, mixed>|null $despues
+     * @param  array<string, mixed>|null  $antes
+     * @param  array<string, mixed>|null  $despues
      */
     public function registrarEvento(
         TrabajoComunicacional $trabajo,

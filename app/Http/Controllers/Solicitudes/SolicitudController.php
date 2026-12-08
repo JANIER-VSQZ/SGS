@@ -13,6 +13,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Services\Solicitudes\Entregables\ConsultaEntregables;
 use App\Services\Solicitudes\Iniciativas\DatosIniciativa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -91,9 +92,10 @@ class SolicitudController extends Controller
         return to_route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
     }
 
-    public function show(Request $request, string $codigo, DatosIniciativa $datos): Response
+    public function show(Request $request, string $codigo, DatosIniciativa $datos, ConsultaEntregables $entregables): Response
     {
-        $iniciativa = $this->propias($request->user())
+        $usuario = $request->user();
+        $iniciativa = $this->propias($usuario)
             ->where('codigo', $codigo)
             ->firstOrFail();
 
@@ -102,6 +104,7 @@ class SolicitudController extends Controller
         return Inertia::render('Solicitudes/MisSolicitudes/show', [
             'iniciativa' => $datos->detalle($iniciativa, $request->user()),
             'catalogos' => $datos->catalogos(false),
+            'entregablesPorTrabajo' => $entregables->paraSolicitud($iniciativa, $usuario),
         ]);
     }
 

@@ -6,12 +6,12 @@ namespace App\Services\Solicitudes\Iniciativas;
 
 use App\Enums\Solicitudes\TipoAlmacenamiento;
 use App\Models\Solicitudes\Archivos\Archivo;
+use App\Models\Solicitudes\Archivos\EntregableArchivo;
 use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
-use App\Models\Solicitudes\Archivos\EntregableArchivo;
-use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +27,9 @@ class AlmacenamientoAdjuntos
 
     /**
      * @param  list<array{
-     *      uso_archivo_id: int|string, 
-     *      archivo?: UploadedFile|null, 
-     *      url_externa?: string|null, 
+     *      uso_archivo_id: int|string,
+     *      archivo?: UploadedFile|null,
+     *      url_externa?: string|null,
      *      reemplaza_id?: int|string,
      *      es_interno?: bool|int|string,
      * }>  $adjuntos
@@ -50,8 +50,8 @@ class AlmacenamientoAdjuntos
 
             if ($carga instanceof UploadedFile) {
                 $extension = strtolower($carga->getClientOriginalExtension());
-                $nombre = Str::uuid() . '.' . $extension;
-                $ruta = 'iniciativas/' . $nombre;
+                $nombre = Str::uuid().'.'.$extension;
+                $ruta = 'iniciativas/'.$nombre;
                 $rutasNuevas[] = $ruta;
                 if (Storage::disk(self::DISCO)->putFileAs('iniciativas', $carga, $nombre) !== $ruta) {
                     throw new RuntimeException('No se pudo guardar el archivo adjunto.');
@@ -76,7 +76,7 @@ class AlmacenamientoAdjuntos
                 ]);
             }
 
-            if (!$archivo->save()) {
+            if (! $archivo->save()) {
                 throw new RuntimeException('No se pudieron guardar los metadatos del archivo.');
             }
 
@@ -86,7 +86,7 @@ class AlmacenamientoAdjuntos
             $asociacion->es_interno = $registro instanceof EntregableTrabajo
                 ? (bool) ($datos['es_interno'] ?? true)
                 : false;
-            if (!$asociacion->save()) {
+            if (! $asociacion->save()) {
                 throw new RuntimeException('No se pudo asociar el archivo.');
             }
             if (isset($datos['reemplaza_id'])) {
@@ -100,7 +100,7 @@ class AlmacenamientoAdjuntos
     public function quitar(IniciativaArchivo|TrabajoArchivo|EntregableArchivo $adjunto): void
     {
         $archivo = $adjunto->archivo()->lockForUpdate()->firstOrFail();
-        if (!$adjunto->delete()) {
+        if (! $adjunto->delete()) {
             throw new RuntimeException('No se pudo retirar el adjunto.');
         }
 
@@ -113,12 +113,12 @@ class AlmacenamientoAdjuntos
             return;
         }
 
-        if (!$archivo->delete()) {
+        if (! $archivo->delete()) {
             throw new RuntimeException('No se pudo retirar el archivo.');
         }
         if ($archivo->disco === self::DISCO && $archivo->ruta_archivo !== null) {
             $ruta = $archivo->ruta_archivo;
-            DB::afterCommit(fn() => $this->limpiar([$ruta]));
+            DB::afterCommit(fn () => $this->limpiar([$ruta]));
         }
     }
 
@@ -127,8 +127,8 @@ class AlmacenamientoAdjuntos
     {
         foreach ($rutas as $ruta) {
             try {
-                if (!Storage::disk(self::DISCO)->delete($ruta)) {
-                    report(new RuntimeException('No se pudo limpiar un archivo de iniciativas: ' . $ruta));
+                if (! Storage::disk(self::DISCO)->delete($ruta)) {
+                    report(new RuntimeException('No se pudo limpiar un archivo de iniciativas: '.$ruta));
                 }
             } catch (Throwable $error) {
                 report($error);
@@ -164,14 +164,14 @@ class AlmacenamientoAdjuntos
         User $usuario,
         array $adjuntos,
     ): array {
-        if($adjuntos === []){
+        if ($adjuntos === []) {
             return [];
         }
 
         $existentes = $entregable->asociacionesArchivos()->pluck('id')->all();
         $rutasNuevas = [];
 
-        DB::afterRollback(function()use (&$rutasNuevas): void{
+        DB::afterRollback(function () use (&$rutasNuevas): void {
             $this->limpiarCargasRevertidas($rutasNuevas);
         });
         $this->adjuntar($entregable, $usuario, $adjuntos, $rutasNuevas);
@@ -183,17 +183,18 @@ class AlmacenamientoAdjuntos
     }
 
     /** @param list<string> $rutas */
-    private function limpiarCargasRevertidas(array $rutas): void{
-        if($rutas === []){
+    private function limpiarCargasRevertidas(array $rutas): void
+    {
+        if ($rutas === []) {
             return;
         }
 
-        try{
+        try {
             $persistidas = Archivo::query()
                 ->useWritePdo()
                 ->where('disco', self::DISCO)
-                ->wherein('ruta_archivo', $rutas)
-                ->plunk('ruta_archivo')->all();
+                ->whereIn('ruta_archivo', $rutas)
+                ->pluck('ruta_archivo')->all();
         } catch (Throwable $error) {
             report($error);
 

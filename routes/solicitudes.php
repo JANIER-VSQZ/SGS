@@ -6,7 +6,9 @@ use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
 use App\Http\Controllers\Solicitudes\AprobacionSolicitudController;
+use App\Http\Controllers\Solicitudes\EntregableTrabajoController;
 use App\Http\Controllers\Solicitudes\IniciativaController;
+use App\Http\Controllers\Solicitudes\PublicacionController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Http\Controllers\Solicitudes\TrabajoController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
@@ -118,6 +120,34 @@ Route::patch('trabajos/{trabajo:codigo}/ejecucion', [TrabajoController::class, '
 Route::post('trabajos/{trabajo:codigo}/observaciones', [TrabajoController::class, 'registrarObservacion'])
     ->name('trabajos.observaciones.store');
 
+Route::scopeBindings()
+    ->prefix('trabajos/{trabajo:codigo}/entregables')
+    ->name('trabajos.entregables.')
+    ->group(function (): void {
+        Route::controller(EntregableTrabajoController::class)->group(function (): void {
+            Route::post('/', 'store')->name('store');
+            Route::put('{entregable}', 'update')->name('update');
+            Route::delete('{entregable}', 'destroy')->name('destroy');
+            Route::put('{entregable}/impresion', 'impresion')->name('impresion');
+            Route::put('{entregable}/entrega', 'entrega')->name('entrega');
+            Route::get('{entregable}/archivos/{adjunto}', 'descargar')
+                ->whereNumber('adjunto')->name('descargar');
+        });
+
+        Route::prefix('{entregable}/publicaciones')
+            ->name('publicaciones.')
+            ->controller(PublicacionController::class)
+            ->group(function (): void {
+                Route::post('/', 'store')->name('store');
+                Route::put('{publicacionId}', 'update')
+                    ->whereNumber('publicacionId')->name('update');
+                Route::patch('{publicacionId}/confirmar', 'confirmar')
+                    ->whereNumber('publicacionId')->name('confirmar');
+                Route::patch('{publicacionId}/cancelar', 'cancelar')
+                    ->whereNumber('publicacionId')->name('cancelar');
+            });
+    });
+
 Route::prefix('solicitudes')
     ->name('solicitudes.')
     ->middleware([
@@ -132,4 +162,11 @@ Route::prefix('solicitudes')
         Route::get('{codigo}', 'show')->name('show');
         Route::get('{iniciativa:codigo}/corregir', 'corregir')->name('corregir');
         Route::post('{iniciativa:codigo}/reenviar', 'reenviar')->name('reenviar');
+        Route::get(
+            '{iniciativa:codigo}/trabajos/{trabajo:codigo}/entregables/{entregable}/archivos/{adjunto}',
+            [EntregableTrabajoController::class, 'descargarParaSolicitante'],
+        )
+            ->scopeBindings()
+            ->whereNumber('adjunto')
+            ->name('entregables.descargar');
     });

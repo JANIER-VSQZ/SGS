@@ -35,6 +35,24 @@ class RequisitosAdjuntos
             ->get();
     }
 
+    /** @return ModelCollection<int, TipoServicioUsoArchivo> */
+    public function paraEntregable(
+        TrabajoComunicacional $trabajo,
+        ?EtapaRequeridaArchivo $etapa = null,
+    ): ModelCollection {
+        $query = TipoServicioUsoArchivo::query()
+            ->with('usoArchivo')
+            ->where('tipo_servicio_id', $trabajo->tipo_servicio_id)
+            ->where('ambito', AmbitoArchivo::ENTREGABLE->value)
+            ->whereRelation('usoArchivo', 'activo', true);
+
+        if ($etapa !== null) {
+            $query->where('etapa_requerida', $etapa->value);
+        }
+
+        return $query->get();
+    }
+
     /** @param array<string, mixed> $datos */
     public function validar(Validator $validator, array $datos, ?IniciativaComunicacional $iniciativa): void
     {
@@ -155,14 +173,12 @@ class RequisitosAdjuntos
         array $eliminados = [],
         bool $validarMinimos = false,
     ): void {
-        $requisitos = TipoServicioUsoArchivo::query()
-            ->with('usoArchivo')
-            ->where('tipo_servicio_id', $trabajo->tipo_servicio_id)
-            ->where('ambito', AmbitoArchivo::ENTREGABLE->value)
-            ->whereRelation('usoArchivo', 'activo', true);
-
+        $reglas = $this->paraEntregable(
+            $trabajo,
+            $validarMinimos ? EtapaRequeridaArchivo::ENTREGA : null,
+        );
         if ($validarMinimos) {
-            $requisitos->where('etapa_requerida', EtapaRequeridaArchivo::ENTREGA->value);
+            $reglas->where('etapa_requerida', EtapaRequeridaArchivo::ENTREGA->value);
         }
 
         $existentes = collect($entregable?->asociacionesArchivos()
@@ -181,9 +197,6 @@ class RequisitosAdjuntos
         if ($existentes->count() - count($idsEliminados) + count($nuevos) === 0) {
             $validator->errors()->add('archivos', 'Agrega al menos un archivo o enlace.');
         }
-
-        /** @var ModelCollection<int, TipoServicioUsoArchivo> $reglas */
-        $reglas = $requisitos->get();
 
         $this->validarGrupo(
             $validator,

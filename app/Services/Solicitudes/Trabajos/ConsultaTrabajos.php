@@ -15,6 +15,7 @@ use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Policies\Solicitudes\TrabajoPolicy;
+use App\Services\Solicitudes\Entregables\ConsultaEntregables;
 use App\Services\Solicitudes\Iniciativas\DatosIniciativa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -26,6 +27,7 @@ class ConsultaTrabajos
         private TrabajoPolicy $policy,
         private IniciativaPolicy $iniciativas,
         private DatosIniciativa $datos,
+        private ConsultaEntregables $entregables,
     ) {}
 
     /**
@@ -94,8 +96,10 @@ class ConsultaTrabajos
         $asignar = $gate->allows($activas->isEmpty() ? 'asignar' : 'reasignar', $trabajo);
         $ejecutar = $gate->allows('ejecutar', $trabajo);
         $verInterno = $gestionar || $asignar || ($this->policy->verMisTrabajos($usuario) && $activas->contains('usuario_id', $usuario->id));
+        $propsEntregables = $this->entregables->paraTrabajo($trabajo, $usuario, $verInterno);
 
         return [
+            ...$propsEntregables,
             'trabajo' => [
                 ...$this->datos->trabajo($trabajo, $usuario),
                 ...$this->fila($trabajo),
@@ -115,7 +119,9 @@ class ConsultaTrabajos
                     'fecha_desasignacion' => $asignacion->fecha_desasignacion?->format('Y-m-d\TH:i'),
                     'motivo_desasignacion' => $verInterno ? $asignacion->motivo_desasignacion : null,
                 ]),
-                'historial' => $trabajo->historial()->with('usuario:id,name')->latest('id')->get()
+                'historial' => $trabajo->historial()
+                    ->when(! $propsEntregables['puedeVerEntregables'], fn ($query) => $query->whereNull('entregable_id'))
+                    ->with('usuario:id,name')->latest('id')->get()
                     ->map(fn (HistorialIniciativa $evento): array => [
                         'id' => $evento->id,
                         'descripcion' => $evento->descripcion,

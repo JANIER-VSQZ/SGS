@@ -49,8 +49,8 @@ abstract class PublicacionRequest extends OperacionEntregableRequest
 
         abort_unless(
             $entregable !== null
-                && (is_int($id) || is_string($id))
-                && ctype_digit((string) $id)
+                && is_string($id)
+                && ctype_digit($id)
                 && (int) $id > 0,
             404,
         );

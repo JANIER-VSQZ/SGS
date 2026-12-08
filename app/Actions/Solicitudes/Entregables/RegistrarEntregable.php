@@ -16,8 +16,7 @@ class RegistrarEntregable
     public function __construct(
         private readonly OperacionEntregable $operacion,
         private readonly AlmacenamientoAdjuntos $archivos,
-    ) {
-    }
+    ) {}
 
     /** @param array<string, mixed> $datos Datos validados por StoreEntregableRequest. */
     public function execute(
@@ -39,11 +38,12 @@ class RegistrarEntregable
                 if ($existente->trashed()) {
                     throw ValidationException::withMessages(['envio' => 'Inicia un formulario nuevo.']);
                 }
+
                 return $existente;
             }
 
             $this->operacion->validarVersion($iniciativa, $version);
-            $campos= $this->operacion->camposEntregable($datos);
+            $campos = $this->operacion->camposEntregable($datos);
             $adjuntos = $datos['archivos'] ?? [];
             $this->operacion->validarAdjuntos($trabajo, null, $adjuntos);
 
@@ -61,13 +61,13 @@ class RegistrarEntregable
                 'entregable_registrado',
                 'Se registró un entregable.',
                 despues: [
-                    ...arr::only($campos, ['nombre', 'se_publica', 'se_imprime', 'se_entrega']),
+                    ...Arr::only($campos, ['nombre', 'se_publica', 'se_imprime', 'se_entrega']),
                     'adjuntos_agregados' => $agregados,
                 ],
             );
+
             return $entregable;
         });
-
 
     }
 }
