@@ -6,10 +6,13 @@ namespace App\Services\Solicitudes\Iniciativas;
 
 use App\Enums\Solicitudes\AmbitoArchivo;
 use App\Enums\Solicitudes\EtapaRequeridaArchivo;
+use App\Models\Solicitudes\Archivos\EntregableArchivo;
 use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use Illuminate\Database\Eloquent\Collection as ModelCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -64,28 +67,29 @@ class RequisitosAdjuntos
             );
         }
 
-        $bytes = array_sum(array_map(
-            fn (array $adjunto): int => (int) ($adjunto['archivo'] ?? null)?->getSize(),
-            $todos,
-        ));
-        if ($bytes > config('iniciativas.adjuntos.max_total_kb') * 1024) {
-            $validator->errors()->add('archivos', 'Los archivos nuevos superan el límite total de carga.');
-        }
-        if (count($todos) > config('iniciativas.adjuntos.max_archivos')) {
-            $validator->errors()->add('archivos', 'La cantidad total de adjuntos nuevos supera el límite permitido.');
-        }
+        $this->validarLimitesCarga($validator, $todos);
     }
 
     /**
      * @param  list<array{uso_archivo_id: int|string, archivo?: UploadedFile|null, url_externa?: string|null}>  $nuevos
      * @param  Collection<int, TipoServicioUsoArchivo>  $requisitos
-     * @param  Collection<int, covariant IniciativaArchivo|TrabajoArchivo>  $existentes
+     * @param  Collection<int, covariant IniciativaArchivo|TrabajoArchivo|EntregableArchivo>  $existentes
      * @param  list<int|string>  $eliminados
      */
-    private function validarGrupo(Validator $validator, string $campo, array $nuevos, Collection $requisitos, Collection $existentes, array $eliminados): void
-    {
+    private function validarGrupo(
+        Validator $validator,
+        string $campo,
+        array $nuevos,
+        Collection $requisitos,
+        Collection $existentes,
+        array $eliminados,
+        bool $validarMinimos = true,
+    ): void {
         $porUso = $requisitos->groupBy('uso_archivo_id');
-        $conservados = $existentes->reject(fn (IniciativaArchivo|TrabajoArchivo $adjunto): bool => in_array($adjunto->id, array_map('intval', $eliminados), true));
+        $idsEliminados = array_map('intval', $eliminados);
+        $conservados = $existentes->reject(
+            fn (IniciativaArchivo|TrabajoArchivo|EntregableArchivo $adjunto): bool => in_array($adjunto->id, $idsEliminados, true),
+        );
         $nuevosPorUso = collect($nuevos)->countBy('uso_archivo_id');
 
         foreach ($nuevos as $indice => $adjunto) {
@@ -110,7 +114,7 @@ class RequisitosAdjuntos
             $nuevosDeUso = $nuevosPorUso->get($regla->uso_archivo_id, 0);
             $cantidad = $conservados->where('uso_archivo_id', $regla->uso_archivo_id)->count() + $nuevosDeUso;
             $nombre = $regla->usoArchivo->nombre;
-            if ($cantidad < $regla->cantidad_minima) {
+            if ($validarMinimos && $cantidad < $regla->cantidad_minima) {
                 $validator->errors()->add($campo, "Agrega al menos {$regla->cantidad_minima} adjunto(s) de tipo «{$nombre}».");
             }
             if ($nuevosDeUso > 0 && $regla->cantidad_maxima !== null && $cantidad > $regla->cantidad_maxima) {
@@ -136,6 +140,78 @@ class RequisitosAdjuntos
             if ($formatos !== null && ! in_array($mime, $formatos, true) && ! in_array($extension, $formatos, true)) {
                 $validator->errors()->add($campo, 'El formato no está permitido para este uso.');
             }
+        }
+    }
+
+    /**
+     * @param  list<array{uso_archivo_id: int|string, archivo?: UploadedFile|null, url_externa?: string|null}>  $nuevos
+     * @param  list<int|string>  $eliminados
+     */
+    public function validarEntregable(
+        Validator $validator,
+        TrabajoComunicacional $trabajo,
+        ?EntregableTrabajo $entregable,
+        array $nuevos = [],
+        array $eliminados = [],
+        bool $validarMinimos = false,
+    ): void {
+        $requisitos = TipoServicioUsoArchivo::query()
+            ->with('usoArchivo')
+            ->where('tipo_servicio_id', $trabajo->tipo_servicio_id)
+            ->where('ambito', AmbitoArchivo::ENTREGABLE->value)
+            ->whereRelation('usoArchivo', 'activo', true);
+
+        if ($validarMinimos) {
+            $requisitos->where('etapa_requerida', EtapaRequeridaArchivo::ENTREGA->value);
+        }
+
+        $existentes = collect($entregable?->asociacionesArchivos()
+            ->whereDoesntHave('versionSiguiente')->get()->all() ?? []);
+        $idsEliminados = array_values(array_unique(array_map('intval', $eliminados)));
+
+        if (array_diff($idsEliminados, $existentes->pluck('id')->all()) !== []) {
+            $validator->errors()->add(
+                'archivos_eliminados',
+                'Solo puedes retirar adjuntos vigentes de este entregable.',
+            );
+
+            return;
+        }
+
+        if ($existentes->count() - count($idsEliminados) + count($nuevos) === 0) {
+            $validator->errors()->add('archivos', 'Agrega al menos un archivo o enlace.');
+        }
+
+        /** @var ModelCollection<int, TipoServicioUsoArchivo> $reglas */
+        $reglas = $requisitos->get();
+
+        $this->validarGrupo(
+            $validator,
+            'archivos',
+            $nuevos,
+            $reglas,
+            $existentes,
+            $idsEliminados,
+            $validarMinimos,
+        );
+
+        $this->validarLimitesCarga($validator, $nuevos);
+    }
+
+    /** @param list<array{archivo?: UploadedFile|null}> $adjuntos */
+    private function validarLimitesCarga(Validator $validator, array $adjuntos): void
+    {
+        $bytes = array_sum(array_map(
+            fn (array $adjunto): int => (int) ($adjunto['archivo'] ?? null)?->getSize(),
+            $adjuntos,
+        ));
+
+        if ($bytes > config('iniciativas.adjuntos.max_total_kb') * 1024) {
+            $validator->errors()->add('archivos', 'Los archivos nuevos superan el límite total de carga.');
+        }
+
+        if (count($adjuntos) > config('iniciativas.adjuntos.max_archivos')) {
+            $validator->errors()->add('archivos', 'La cantidad total de adjuntos nuevos supera el límite permitido.');
         }
     }
 }

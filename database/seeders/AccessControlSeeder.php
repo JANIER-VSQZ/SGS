@@ -13,6 +13,7 @@ class AccessControlSeeder extends Seeder
         $permissions = config('access.permissions');
         $permisosCatalogos = config('access.permisos_catalogos');
         $permisosSoloComunicaciones = config('access.permisos_solo_comunicaciones');
+        $permisosLecturaEntregables = config('access.permisos_lectura_entregables');
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate([
@@ -58,6 +59,7 @@ class AccessControlSeeder extends Seeder
                 'trabajos.ver',
                 'trabajos.ver_todos',
                 ...$permisosSoloComunicaciones,
+                ...$permisosLecturaEntregables,
             ],
 
             Role::SOLICITANTE => [
@@ -65,6 +67,7 @@ class AccessControlSeeder extends Seeder
                 'iniciativas.ver_propias',
                 'solicitudes.crear',
                 'solicitudes.ver_propias',
+                ...$permisosLecturaEntregables,
             ],
 
             'solo_lectura' => [
@@ -79,6 +82,7 @@ class AccessControlSeeder extends Seeder
                 ...array_filter($permisosCatalogos, fn (string $permiso): bool => str_ends_with($permiso, '.ver')),
                 'trabajos.ver',
                 'trabajos.ver_todos',
+                ...$permisosLecturaEntregables,
             ],
         ];
 

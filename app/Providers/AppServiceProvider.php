@@ -7,6 +7,7 @@ use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\Patrocinador;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
@@ -14,6 +15,7 @@ use App\Policies\Solicitudes\Catalogos\EfemeridePolicy;
 use App\Policies\Solicitudes\Catalogos\PatrocinadorPolicy;
 use App\Policies\Solicitudes\Catalogos\ProyectoPolicy;
 use App\Policies\Solicitudes\Catalogos\TipoCoberturaPolicy;
+use App\Policies\Solicitudes\EntregableTrabajoPolicy;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Policies\Solicitudes\TrabajoPolicy;
 use Carbon\CarbonImmutable;
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(Proyecto::class, ProyectoPolicy::class);
+        Gate::policy(EntregableTrabajo::class, EntregableTrabajoPolicy::class);
         Gate::policy(Patrocinador::class, PatrocinadorPolicy::class);
         Gate::policy(Efemeride::class, EfemeridePolicy::class);
         Gate::policy(TipoCobertura::class, TipoCoberturaPolicy::class);

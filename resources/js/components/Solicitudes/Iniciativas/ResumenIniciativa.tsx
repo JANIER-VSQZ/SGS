@@ -3,8 +3,10 @@ import type {
     Catalogos,
     Formulario,
     Persona,
+    ResumenEjecucion,
     TrabajoDetalle,
 } from '@/types/Solicitudes/iniciativa';
+import AvanceEjecucion from './AvanceEjecucion';
 import type { DestinoRevision } from './campos-revision';
 import InformacionGeneralLectura from './InformacionGeneralLectura';
 import TrabajoIniciativaLectura from './TrabajoIniciativaLectura';
@@ -14,6 +16,7 @@ type Props = {
     formulario: Formulario;
     catalogos: Catalogos;
     persona: Persona;
+    ejecucion?: ResumenEjecucion;
     registro?: {
         id: number;
         creador: string;
@@ -29,6 +32,7 @@ export default function ResumenIniciativa({
     persona,
     registro,
     observar,
+    ejecucion,
 }: Props) {
     const compacto = registro !== undefined;
     return (
@@ -62,6 +66,14 @@ export default function ResumenIniciativa({
                 >
                     Trabajos comunicacionales
                 </h3>
+                {ejecucion && (
+                    <div className="grid gap-2 border-t px-3 py-2.5 sm:px-4">
+                        <h4 className="text-sm font-medium">
+                            Avance de ejecución
+                        </h4>
+                        <AvanceEjecucion resumen={ejecucion} desglose />
+                    </div>
+                )}
                 <div
                     className={cn(
                         compacto ? 'divide-y border-t' : 'grid gap-3',

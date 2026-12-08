@@ -47,6 +47,7 @@ class SolicitudController extends Controller
                 'trabajos' => $iniciativa->trabajos->map(
                     fn (TrabajoComunicacional $trabajo): array => $datos->trabajoBasico($trabajo)
                 ),
+                'resumen_ejecucion' => $datos->resumenEjecucion($iniciativa->trabajos),
             ]);
 
         return Inertia::render('Solicitudes/MisSolicitudes/index', [

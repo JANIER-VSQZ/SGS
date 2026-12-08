@@ -2,10 +2,12 @@
 
 namespace App\Services\Solicitudes;
 
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use InvalidArgumentException;
 use RuntimeException;
 
 class HistorialService
@@ -47,11 +49,21 @@ class HistorialService
         string $descripcion,
         ?array $valoresAnteriores = null,
         ?array $valoresNuevos = null,
+        ?EntregableTrabajo $entregable = null,
     ): HistorialIniciativa {
+        if ($entregable !== null && (! $entregable->exists || ! $trabajo->exists
+            || ! $trabajo->entregables()->withTrashed()->whereKey($entregable->getKey())->exists())) {
+            throw new InvalidArgumentException('El entregable registrado debe pertenecer al trabajo del historial.');
+        }
+
         $historial = $trabajo->historial()->make();
 
         $historial->iniciativa_id = $trabajo->iniciativa_id;
         $historial->usuario()->associate($usuario);
+
+        if ($entregable !== null) {
+            $historial->entregable()->associate($entregable);
+        }
 
         $historial->accion = $accion;
         $historial->valores_anteriores = $valoresAnteriores;

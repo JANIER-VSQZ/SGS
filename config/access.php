@@ -6,6 +6,17 @@ $permisosSoloComunicaciones = [
     'trabajos.gestionar',
     'trabajos.ejecutar',
     'trabajos.cancelar',
+    'entregables.crear',
+    'entregables.editar',
+    'entregables.eliminar',
+    'entregables.registrar_impresion',
+    'entregables.registrar_entrega',
+    'entregables.gestionar_publicaciones',
+];
+
+$permisosLecturaEntregables = [
+    'entregables.ver',
+    'entregables.descargar',
 ];
 
 $permisosAdministracionUsuarios = [
@@ -63,6 +74,7 @@ return [
         'trabajos.ver',
         'trabajos.ver_todos',
         ...$permisosSoloComunicaciones,
+        ...$permisosLecturaEntregables,
 
         // Organigrama
         'organigrama.ver',
@@ -87,5 +99,6 @@ return [
     'permisos_administracion_usuarios' => $permisosAdministracionUsuarios,
     'permisos_catalogos' => $permisosCatalogos,
     'permisos_solo_comunicaciones' => $permisosSoloComunicaciones,
+    'permisos_lectura_entregables' => $permisosLecturaEntregables,
 
 ];

@@ -3,12 +3,14 @@
 namespace App\Models\Solicitudes\Entregables;
 
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
+use App\Enums\Solicitudes\EstadoPublicacion;
 use App\Models\Solicitudes\Archivos\EntregableArchivo;
 use App\Models\Solicitudes\Iniciativas\ComentarioIniciativa;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Entregables\EntregableTrabajoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,14 +21,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** @property CodigoEstadoEjecucion|null $estado_ejecucion */
+/**
+ * @property CodigoEstadoEjecucion|null $estado_ejecucion
+ * @property CarbonInterface|null $fecha_limite
+ * @property CarbonInterface|null $fecha_entrega
+ * @property CarbonInterface|null $fecha_impresion
+ *
+ * @phpstan-type EstadoDestino 'no_aplica'|'pendiente'|'realizado'
+ */
 #[Fillable([
     'nombre',
     'descripcion',
-    'fecha_limite',
     'se_publica',
     'se_imprime',
-    'cantidad_impresiones',
+    'se_entrega',
     'observaciones',
 ])]
 #[Hidden(['observaciones'])]
@@ -42,6 +50,7 @@ class EntregableTrabajo extends Model
     protected $attributes = [
         'se_publica' => false,
         'se_imprime' => false,
+        'se_entrega' => false,
     ];
 
     /** @return array<string, string> */
@@ -51,8 +60,10 @@ class EntregableTrabajo extends Model
             'estado_ejecucion' => CodigoEstadoEjecucion::class,
             'fecha_limite' => 'datetime',
             'fecha_entrega' => 'datetime',
+            'fecha_impresion' => 'datetime',
             'se_publica' => 'boolean',
             'se_imprime' => 'boolean',
+            'se_entrega' => 'boolean',
             'cantidad_impresiones' => 'integer',
         ];
     }
@@ -67,6 +78,24 @@ class EntregableTrabajo extends Model
     public function responsable(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responsable_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creador(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function impresor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'impreso_por');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function entregador(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'entregado_por');
     }
 
     /** @return BelongsTo<DetalleProductoGrafico, $this> */
@@ -137,5 +166,80 @@ class EntregableTrabajo extends Model
     public function requiereImpresion(): bool
     {
         return $this->se_imprime;
+    }
+
+    public function requiereEntrega(): bool
+    {
+        return $this->se_entrega;
+    }
+
+    public function impresionRealizada(): bool
+    {
+        return $this->requiereImpresion()
+            && $this->fecha_impresion !== null
+            && $this->impreso_por !== null
+            && ($this->cantidad_impresiones ?? 0) > 0;
+    }
+
+    public function entregaRealizada(): bool
+    {
+        return $this->requiereEntrega()
+            && $this->fecha_entrega !== null
+            && $this->entregado_por !== null;
+    }
+
+    public function publicacionRealizada(): bool
+    {
+        if (! $this->requierePublicacion()) {
+            return false;
+        }
+
+        $hayPublicacionConfirmada = false;
+
+        foreach ($this->loadMissing('publicaciones')->publicaciones as $publicacion) {
+            if ($publicacion->estado === EstadoPublicacion::CANCELADA) {
+                continue;
+            }
+
+            if (! $publicacion->estaConfirmada()) {
+                return false;
+            }
+
+            $hayPublicacionConfirmada = true;
+        }
+
+        return $hayPublicacionConfirmada;
+    }
+
+    /** @return array{publicacion: EstadoDestino, impresion: EstadoDestino, entrega: EstadoDestino} */
+    public function estadoDestinos(): array
+    {
+        return [
+            'publicacion' => $this->estadoDestino($this->requierePublicacion(), $this->publicacionRealizada()),
+            'impresion' => $this->estadoDestino($this->requiereImpresion(), $this->impresionRealizada()),
+            'entrega' => $this->estadoDestino($this->requiereEntrega(), $this->entregaRealizada()),
+        ];
+    }
+
+    public function tieneOperacionesPendientes(): bool
+    {
+        return in_array('pendiente', $this->estadoDestinos(), true);
+    }
+
+    public function destinosCompletados(): bool
+    {
+        $destinos = $this->estadoDestinos();
+
+        return in_array('realizado', $destinos, true) && ! in_array('pendiente', $destinos, true);
+    }
+
+    /** @return EstadoDestino */
+    private function estadoDestino(bool $requerido, bool $realizado): string
+    {
+        return match (true) {
+            ! $requerido => 'no_aplica',
+            $realizado => 'realizado',
+            default => 'pendiente',
+        };
     }
 }

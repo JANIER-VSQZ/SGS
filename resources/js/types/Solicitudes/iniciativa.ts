@@ -110,6 +110,24 @@ export type TrabajoResumen = {
     estado_aprobacion: string;
     estado_ejecucion: string;
 };
+export type ResumenEjecucion = {
+    estado:
+        | 'sin_trabajos'
+        | 'sin_trabajos_operativos'
+        | 'sin_iniciar'
+        | 'en_curso'
+        | 'en_pausa'
+        | 'terminado'
+        | 'cancelado';
+    porcentaje: number | null;
+    operativos: number;
+    sin_iniciar: number;
+    en_curso: number;
+    en_pausa: number;
+    terminados: number;
+    cancelados: number;
+    vencidos: number;
+};
 export type Encabezado = {
     id: number;
     codigo: string;
@@ -123,6 +141,7 @@ export type Encabezado = {
 };
 export type IniciativaFila = Encabezado & {
     trabajos: TrabajoResumen[];
+    resumen_ejecucion: ResumenEjecucion;
     fecha_ocurrencia?: string | null;
     efemeride?: string | null;
 };
@@ -152,6 +171,7 @@ export type EventoIniciativa = {
     fecha: string | null;
 };
 export type IniciativaDetalle = Encabezado & {
+    resumen_ejecucion: ResumenEjecucion;
     puede_corregir: boolean;
     revisiones: Revision[];
     proyecto_id: number | null;

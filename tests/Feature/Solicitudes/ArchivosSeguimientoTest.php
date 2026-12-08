@@ -15,6 +15,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Services\Solicitudes\HistorialService;
 use Database\Seeders\Solicitudes\PrioridadSeeder;
 use Database\Seeders\Solicitudes\TipoServicioSeeder;
 use Database\Seeders\Solicitudes\UsoArchivoSeeder;
@@ -122,6 +123,48 @@ test('recupera comentarios e historial de una iniciativa con trabajos en distint
     expect($cambio->valores_anteriores)->toBe(['estado_aprobacion' => 'en_revision']);
     expect(json_decode($cambio->getRawOriginal('valores_nuevos'), true, flags: JSON_THROW_ON_ERROR))->toBe(['estado_aprobacion' => 'aceptada']);
     expect($rechazado->refresh()->estado_aprobacion)->toBe(CodigoEstadoAprobacion::RECHAZADA);
+});
+
+test('el historial de un trabajo conserva el entregable asociado después de su baja lógica', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $actor = User::factory()->create();
+    $entregable = EntregableTrabajo::factory()->paraPublicacion()->create();
+    $trabajo = $entregable->trabajo;
+    $entregable->delete();
+
+    $evento = app(HistorialService::class)->registrarTrabajo(
+        trabajo: $trabajo,
+        usuario: $actor,
+        accion: 'entregable_eliminado',
+        descripcion: 'Se registró la baja del entregable.',
+        valoresAnteriores: ['se_publica' => true],
+        entregable: $entregable,
+    )->refresh();
+
+    expect($evento->entregable->is($entregable))->toBeTrue();
+    expect($evento->entregable->trashed())->toBeTrue();
+    expect($evento->trabajo->is($trabajo))->toBeTrue();
+    expect($evento->iniciativa->is($trabajo->iniciativa))->toBeTrue();
+    expect($evento->usuario->is($actor))->toBeTrue();
+    expect($evento->valores_anteriores)->toBe(['se_publica' => true]);
+});
+
+test('el historial rechaza un entregable que pertenece a otro trabajo', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class]);
+    $actor = User::factory()->create();
+    $trabajo = TrabajoComunicacional::factory()->create();
+    $entregable = EntregableTrabajo::factory()->create();
+    $entregable->trabajo()->associate($trabajo);
+
+    expect(fn () => app(HistorialService::class)->registrarTrabajo(
+        trabajo: $trabajo,
+        usuario: $actor,
+        accion: 'entregable_registrado',
+        descripcion: 'Se registró un entregable.',
+        entregable: $entregable,
+    ))->toThrow(InvalidArgumentException::class, 'debe pertenecer al trabajo');
+
+    expect($trabajo->historial()->exists())->toBeFalse();
 });
 
 test('las asignaciones conservan sus actores, observaciones y vigencia al volver a asignar un usuario', function () {

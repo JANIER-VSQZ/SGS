@@ -76,6 +76,7 @@ class ConsultaIniciativas
                         'efemeride' => $iniciativa->planificacion?->efemeride?->nombre,
                     ] : []),
                     'trabajos' => $iniciativa->trabajos->map(fn (TrabajoComunicacional $trabajo): array => $this->datos->trabajoBasico($trabajo)),
+                    'resumen_ejecucion' => $this->datos->resumenEjecucion($iniciativa->trabajos),
                 ]),
             'filtros' => $filtros,
             'proyectos' => Proyecto::query()->whereIn('id', (clone $visibles)->select('proyecto_id'))->orderBy('nombre')->get(['id', 'nombre']),

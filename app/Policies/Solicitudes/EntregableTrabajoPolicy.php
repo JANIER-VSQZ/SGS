@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Policies\Solicitudes;
+
+use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
+use App\Models\Role;
+use App\Models\Solicitudes\Archivos\EntregableArchivo;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
+
+class EntregableTrabajoPolicy
+{
+    /**
+     * Create a new policy instance.
+     */
+    public function __construct(
+        private readonly TrabajoPolicy $trabajos,
+        private readonly IniciativaPolicy $iniciativas,
+    ) {}
+
+    public function viewAny(User $usuario): bool
+    {
+        return $usuario->hasPermission('entregables.ver')
+            && $this->trabajos->viewAny($usuario);
+    }
+
+    public function view(User $usuario, EntregableTrabajo $entregables): Response
+    {
+        $trabajo = $entregables->trabajo;
+
+        return $this->viewAny($usuario)
+            && ! $entregables->trashed()
+            && $trabajo !== null
+            && $this->trabajos->view($usuario, $trabajo)->allowed()
+                ? Response::allow()
+                : Response::denyAsNotFound();
+    }
+
+    public function create(User $usuario, TrabajoComunicacional $trabajo): bool
+    {
+        return $this->puedeOperar($usuario, $trabajo, 'entregables.crear');
+    }
+
+    public function update(User $usuario, EntregableTrabajo $entregable): bool
+    {
+        return $this->puedeOperarEntregable($usuario, $entregable, 'entregables.editar');
+    }
+
+    public function delete(User $usuario, EntregableTrabajo $entregable): bool
+    {
+        return $this->puedeOperarEntregable($usuario, $entregable, 'entregables.eliminar');
+    }
+
+    public function registrarImpresion(User $usuario, EntregableTrabajo $entregable): bool
+    {
+        return $this->puedeOperarEntregable($usuario, $entregable, 'entregables.registrar_impresion');
+    }
+
+    public function registrarEntrega(User $usuario, EntregableTrabajo $entregable): bool
+    {
+        return $this->puedeOperarEntregable($usuario, $entregable, 'entregables.registrar_entrega');
+    }
+
+    public function gestionarPublicaciones(User $usuario, EntregableTrabajo $entregable): bool
+    {
+        return $this->puedeOperarEntregable($usuario, $entregable, 'entregables.gestionar_publicaciones');
+    }
+
+    public function descargar(
+        User $usuario,
+        EntregableTrabajo $entregable,
+        EntregableArchivo $adjunto,
+    ): Response {
+        return $usuario->hasPermission('entregable.descargar')
+            && $adjunto->entregable_id === $entregable->id
+            && $this->view($usuario, $entregable)->allowed()
+            && $this->iniciativas->verAdjunto($usuario, $adjunto)
+                ? Response::allow()
+                : Response::denyAsNotFound();
+    }
+
+    public function verParaSolicitante(User $usuario, EntregableTrabajo $entregable): Response
+    {
+        if (! $usuario->hasPermission('entregables.ver')
+            || ! $usuario->hasPermission('solicitudes.ver_propias')
+            || $entregable->trashed()
+            || ! $entregable->entregaRealizada()
+        ) {
+            return Response::denyAsNotFound();
+        }
+        $trabajo = $entregable->trabajo;
+        $iniciativa = $trabajo?->iniciativa;
+
+        return $trabajo?->estaAceptado() === true
+            && $iniciativa !== null
+            && $iniciativa->esSolicitud()
+            && $iniciativa->solicitud?->solicitante_id === $usuario->id
+            && $this->iniciativas->view($usuario, $iniciativa)
+            && $entregable->asociacionesArchivos()->noInternos()
+                ->whereDoesntHave('versionSiguiente')->exists()
+                ? Response::allow()
+                : Response::denyAsNotFound();
+    }
+
+    public function descargarParaSolicitante(
+        User $usuario,
+        EntregableTrabajo $entregable,
+        EntregableArchivo $adjunto,
+    ): Response {
+        return $usuario->hasPermission('entregables.descargar')
+            && $adjunto->entregable_id === $entregable->id
+            && ! $adjunto->es_interno
+            && $this->verParaSolicitante($usuario, $entregable)->allowed()
+            && ! $adjunto->versionSiguiente()->exists()
+                ? Response::allow()
+                : Response::denyAsNotFound();
+    }
+
+    private function puedeOperarEntregable(
+        User $usuario,
+        EntregableTrabajo $entregable,
+        string $permiso,
+    ): bool {
+        $trabajo = $entregable->trabajo;
+
+        return ! $entregable->trashed()
+            && $trabajo !== null
+            && $this->puedeOperar($usuario, $trabajo, $permiso);
+    }
+
+    private function puedeOperar(
+        User $usuario,
+        TrabajoComunicacional $trabajo,
+        string $permiso,
+    ): bool {
+        return $usuario->hasPermission('entregables.ver')
+            && $usuario->hasPermission($permiso)
+            && $usuario->hasRole(Role::COMUNICACIONES)
+            && ! $usuario->hasRole(Role::ADMINISTRADOR)
+            && in_array($trabajo->estado_ejecucion, [
+                Ejecucion::EN_CURSO,
+                Ejecucion::EN_PAUSA,
+                Ejecucion::TERMINADO,
+            ], true)
+            && $this->trabajos->view($usuario, $trabajo)->allowed()
+            && $trabajo->asignaciones()->activas()->deUsuario($usuario->id)->exists();
+    }
+}

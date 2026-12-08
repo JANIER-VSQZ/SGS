@@ -58,6 +58,7 @@ export default function Show({
                     empleado: iniciativa.empleado,
                 }}
                 registro={iniciativa}
+                ejecucion={iniciativa.resumen_ejecucion}
             />
         </main>
     );

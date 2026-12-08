@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Solicitudes\Iniciativas;
 
+use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Enums\Solicitudes\OrientacionVideo;
 use App\Enums\Solicitudes\TipoProduccionVideo;
 use App\Enums\Solicitudes\UnidadMedida;
@@ -69,6 +70,62 @@ class DatosIniciativa
         ];
     }
 
+    /**
+     * @param  Collection<int, TrabajoComunicacional>  $trabajos
+     * @return array{
+     *     estado: value-of<Ejecucion>|'sin_trabajos'|'sin_trabajos_operativos',
+     *     porcentaje: int|null,
+     *     operativos: int,
+     *     sin_iniciar: int,
+     *     en_curso: int,
+     *     en_pausa: int,
+     *     terminados: int,
+     *     cancelados: int,
+     *     vencidos: int
+     * }
+     */
+    public function resumenEjecucion(Collection $trabajos): array
+    {
+        $conteos = array_fill_keys(array_column(Ejecucion::cases(), 'value'), 0);
+        $vencidos = 0;
+
+        foreach ($trabajos as $trabajo) {
+            $estado = $trabajo->estado_ejecucion;
+            if ($estado === null || ($estado !== Ejecucion::CANCELADO && ! $trabajo->estaAceptado())) {
+                continue;
+            }
+
+            $conteos[$estado->value]++;
+            $vencidos += (int) $trabajo->estaVencido();
+        }
+
+        $sinIniciar = $conteos[Ejecucion::SIN_INICIAR->value];
+        $enPausa = $conteos[Ejecucion::EN_PAUSA->value];
+        $terminados = $conteos[Ejecucion::TERMINADO->value];
+        $cancelados = $conteos[Ejecucion::CANCELADO->value];
+        $operativos = array_sum($conteos) - $cancelados;
+
+        return [
+            'estado' => match (true) {
+                $trabajos->isEmpty() => 'sin_trabajos',
+                $cancelados === $trabajos->count() => Ejecucion::CANCELADO->value,
+                $operativos === 0 => 'sin_trabajos_operativos',
+                $terminados === $operativos => Ejecucion::TERMINADO->value,
+                $sinIniciar === $operativos => Ejecucion::SIN_INICIAR->value,
+                $enPausa === $operativos - $terminados => Ejecucion::EN_PAUSA->value,
+                default => Ejecucion::EN_CURSO->value,
+            },
+            'porcentaje' => $operativos > 0 ? intdiv($terminados * 100, $operativos) : null,
+            'operativos' => $operativos,
+            'sin_iniciar' => $sinIniciar,
+            'en_curso' => $conteos[Ejecucion::EN_CURSO->value],
+            'en_pausa' => $enPausa,
+            'terminados' => $terminados,
+            'cancelados' => $cancelados,
+            'vencidos' => $vencidos,
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function detalle(IniciativaComunicacional $iniciativa, User $usuario, ?int $version = null): array
     {
@@ -77,6 +134,7 @@ class DatosIniciativa
         return [
             ...$this->encabezado($iniciativa, $usuario),
             ...$contenido,
+            'resumen_ejecucion' => $this->resumenEjecucion($iniciativa->trabajos),
             'puede_corregir' => $this->policy->corregirSolicitud($usuario, $iniciativa),
             'revisiones' => $iniciativa->solicitud === null ? [] : $this->revisiones->historial($iniciativa->solicitud),
             ...($version !== null ? ['version' => $version] : $this->seguimiento($iniciativa, $usuario)),

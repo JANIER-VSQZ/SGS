@@ -94,7 +94,8 @@ test('filtra y recupera los estados de ejecucion directamente en los entregables
     $iniciativa->trabajos()->save($trabajo);
 
     foreach (CodigoEstadoEjecucion::cases() as $estado) {
-        $entregable = new EntregableTrabajo(['nombre' => $estado->value, 'fecha_limite' => '2026-12-01 09:00:00']);
+        $entregable = new EntregableTrabajo(['nombre' => $estado->value]);
+        $entregable->fecha_limite = '2026-12-01 09:00:00';
         $entregable->estado_ejecucion = $estado;
         $trabajo->entregables()->save($entregable);
     }

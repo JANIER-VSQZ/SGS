@@ -1,4 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import AvanceEjecucion from '@/components/Solicitudes/Iniciativas/AvanceEjecucion';
 import FiltroEstadoAprobacion from '@/components/Solicitudes/Iniciativas/FiltroEstadoAprobacion';
 import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
 import { EstadosTrabajo } from '@/components/Solicitudes/Iniciativas/EstadosTrabajo';
@@ -9,7 +10,11 @@ import type { IniciativaFila } from '@/types/Solicitudes/iniciativa';
 
 type SolicitudFila = Pick<
     IniciativaFila,
-    'codigo' | 'nombre_actividad' | 'proyecto' | 'trabajos'
+    | 'codigo'
+    | 'nombre_actividad'
+    | 'proyecto'
+    | 'trabajos'
+    | 'resumen_ejecucion'
 > & { fecha_envio: string | null };
 
 export default function Index({
@@ -95,6 +100,14 @@ export default function Index({
                                     Ver detalle
                                 </Link>
                             </Button>
+                        </div>
+                        <div className="grid gap-2 border-t pt-3">
+                            <h3 className="text-sm font-medium">
+                                Avance de ejecución
+                            </h3>
+                            <AvanceEjecucion
+                                resumen={solicitud.resumen_ejecucion}
+                            />
                         </div>
                         <ul className="grid gap-2 border-t pt-3">
                             {solicitud.trabajos.map((trabajo) => (

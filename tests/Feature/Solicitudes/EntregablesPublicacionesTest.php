@@ -43,6 +43,9 @@ test('los entregables persisten sus estados y se filtran por responsable y desti
     expect($ambos->cantidad_impresiones)->toBe(40);
     expect($ambos->fecha_entrega->toDateTimeString())->toBe('2026-12-01 10:00:00');
     expect($paraImprimir->fecha_entrega)->toBeNull();
+    expect($interno->estadoDestinos())->toBe(['publicacion' => 'no_aplica', 'impresion' => 'no_aplica', 'entrega' => 'no_aplica']);
+    expect($interno->tieneOperacionesPendientes())->toBeFalse();
+    expect($interno->destinosCompletados())->toBeFalse();
     $this->assertDatabaseHas($interno, ['se_publica' => false, 'se_imprime' => false, 'cantidad_impresiones' => null]);
 });
 
@@ -77,4 +80,77 @@ test('un entregable admite publicaciones repetidas en una plataforma y en plataf
         expect($publicacion->fecha_publicacion)->toBeNull();
         expect($publicacion->url_publicacion)->toBeNull();
     }
+});
+
+test('el avance del entregable exige evidencia de cada destino seleccionado', function (): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, PlataformaSeeder::class]);
+    $this->travelTo(Carbon::parse('2026-12-04 10:00:00'));
+    $actor = User::factory()->create();
+    $planificador = User::factory()->create();
+    $entregable = EntregableTrabajo::factory()->terminado()->paraPublicacionEImpresion()
+        ->for($actor, 'creador')->create(['se_entrega' => true, 'cantidad_impresiones' => 30]);
+    $publicaciones = Publicacion::factory()->for($entregable, 'entregable');
+    $publicaciones->cancelada()->create();
+
+    expect($entregable->estadoDestinos())->toBe(['publicacion' => 'pendiente', 'impresion' => 'pendiente', 'entrega' => 'pendiente']);
+
+    $entregable->fecha_impresion = now();
+    $entregable->impresor()->associate($actor);
+    $entregable->entregador()->associate($actor);
+    $entregable->save();
+    $programada = $publicaciones->for($planificador, 'responsable')->programada()->create([
+        'fecha_programada' => '2026-12-03 10:00:00',
+    ]);
+    $publicaciones->for($actor, 'publicador')->publicada()->create();
+    $entregable->refresh()->load('publicaciones');
+
+    expect($entregable->estadoDestinos())->toBe(['publicacion' => 'pendiente', 'impresion' => 'realizado', 'entrega' => 'realizado']);
+    expect($entregable->tieneOperacionesPendientes())->toBeTrue();
+    expect($entregable->destinosCompletados())->toBeFalse();
+
+    $programada->estado = EstadoPublicacion::PUBLICADA;
+    $programada->fecha_publicacion = now();
+    $programada->url_publicacion = 'https://example.test/publicacion';
+    $programada->publicador()->associate($actor);
+    $programada->save();
+    $entregable->refresh();
+
+    expect($entregable->estadoDestinos())->toBe(['publicacion' => 'realizado', 'impresion' => 'realizado', 'entrega' => 'realizado']);
+    expect($entregable->destinosCompletados())->toBeTrue();
+    expect($entregable->tieneOperacionesPendientes())->toBeFalse();
+    expect($entregable->creador->is($actor))->toBeTrue();
+    expect($entregable->impresor->is($actor))->toBeTrue();
+    expect($entregable->entregador->is($actor))->toBeTrue();
+    expect($programada->responsable->is($planificador))->toBeTrue();
+    expect($programada->publicador->is($actor))->toBeTrue();
+});
+
+test('una publicación histórica incompleta deja pendiente el destino', function (array $campos): void {
+    $this->seed([TipoServicioSeeder::class, PrioridadSeeder::class, PlataformaSeeder::class]);
+    $entregable = EntregableTrabajo::factory()->paraPublicacion()->create();
+    $publicaciones = Publicacion::factory()->for($entregable, 'entregable');
+    $publicaciones->publicada()->create();
+    $publicaciones->publicada()->create($campos);
+
+    expect($entregable->publicacionRealizada())->toBeFalse();
+    expect($entregable->estadoDestinos())->toBe(['publicacion' => 'pendiente', 'impresion' => 'no_aplica', 'entrega' => 'no_aplica']);
+})->with([
+    'sin estado anterior' => [['estado' => null]],
+    'sin fecha efectiva' => [['fecha_publicacion' => null]],
+    'sin autor de la publicación' => [['publicado_por' => null]],
+]);
+
+test('se pueden asignar destinos y el modelo protege los datos de ejecución', function (): void {
+    $entregable = new EntregableTrabajo(['se_publica' => true, 'se_imprime' => true, 'se_entrega' => true]);
+
+    expect($entregable->requierePublicacion())->toBeTrue();
+    expect($entregable->requiereImpresion())->toBeTrue();
+    expect($entregable->requiereEntrega())->toBeTrue();
+    expect($entregable->getFillable())->not->toContain(
+        'trabajo_id', 'estado_ejecucion', 'fecha_limite', 'cantidad_impresiones', 'fecha_impresion',
+        'fecha_entrega', 'creado_por', 'impreso_por', 'entregado_por', 'envio',
+    );
+    expect((new Publicacion)->getFillable())->not->toContain(
+        'entregable_id', 'estado', 'fecha_publicacion', 'url_publicacion', 'publicado_por', 'responsable_id', 'envio',
+    );
 });

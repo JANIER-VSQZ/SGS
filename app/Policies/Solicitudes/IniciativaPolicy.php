@@ -8,6 +8,7 @@ use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Models\Role;
+use App\Models\Solicitudes\Archivos\EntregableArchivo;
 use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
@@ -101,7 +102,7 @@ class IniciativaPolicy
         return $this->view($usuario, $iniciativa) && $this->verAdjunto($usuario, $adjunto);
     }
 
-    public function verAdjunto(User $usuario, IniciativaArchivo|TrabajoArchivo $adjunto): bool
+    public function verAdjunto(User $usuario, IniciativaArchivo|TrabajoArchivo|EntregableArchivo $adjunto): bool
     {
         return ! $adjunto->es_interno || $adjunto->archivo->subido_por === $usuario->id || $this->gestionar($usuario);
     }

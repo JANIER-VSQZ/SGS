@@ -7,6 +7,7 @@ import type {
     IniciativaFila,
     ListadoProps,
 } from '@/types/Solicitudes/iniciativa';
+import AvanceEjecucion from './AvanceEjecucion';
 import { fechaVisible, origenes } from './campos-iniciativa';
 import { EstadosTrabajo } from './EstadosTrabajo';
 
@@ -53,6 +54,7 @@ export default function TablaIniciativas({
                                     ? 'Registrado por'
                                     : 'Solicitante o creador',
                                 'Servicios y estados por trabajo',
+                                'Avance de ejecución',
                                 soloPlanificaciones
                                     ? 'Fecha de la campaña'
                                     : 'Registro',
@@ -125,6 +127,11 @@ export default function TablaIniciativas({
                                             )}
                                         </ul>
                                     )}
+                                </td>
+                                <td className="min-w-36 px-4 py-3">
+                                    <AvanceEjecucion
+                                        resumen={iniciativa.resumen_ejecucion}
+                                    />
                                 </td>
                                 <td className="px-4 py-3">
                                     {fechaVisible(

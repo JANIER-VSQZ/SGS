@@ -98,15 +98,15 @@ test('la eliminación física de una iniciativa con una solicitud está restring
     $this->assertModelExists($solicitud);
 });
 
-test('los estados son columnas obligatorias sin catálogo ni valor predeterminado en la base', function () {
+test('los estados de trabajo son obligatorios y el estado histórico del entregable es opcional', function () {
     foreach ([
-        'trabajos_comunicacionales' => ['estado_aprobacion', 'estado_ejecucion'],
-        'entregables_trabajo' => ['estado_ejecucion'],
+        'trabajos_comunicacionales' => ['estado_aprobacion' => false, 'estado_ejecucion' => false],
+        'entregables_trabajo' => ['estado_ejecucion' => true],
     ] as $tabla => $estados) {
         $columnas = collect(Schema::getColumns($tabla))->keyBy('name');
-        foreach ($estados as $estado) {
+        foreach ($estados as $estado => $admiteNulo) {
             expect($columnas->has($estado))->toBeTrue();
-            expect($columnas[$estado]['nullable'])->toBeFalse();
+            expect($columnas[$estado]['nullable'])->toBe($admiteNulo);
             expect($columnas[$estado]['default'])->toBeNull();
             expect($columnas->has($estado.'_id'))->toBeFalse();
         }
