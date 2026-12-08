@@ -113,8 +113,7 @@ test('la edición multipart guarda el archivo y el lector puede descargarlo sin 
     $parametros = parametrosParaRutasEntregables($trabajo, $entregable);
     $detalle = route('trabajos.show', ['trabajo' => $trabajo->codigo]);
 
-    $this->actingAs($actor)->from($detalle)->post(route('trabajos.entregables.update', $parametros), [
-        '_method' => 'PUT',
+    $this->actingAs($actor)->from($detalle)->post(route('trabajos.entregables.update', $parametros + ['_method' => 'PUT']), [
         'version' => versionParaRutasEntregables($trabajo),
         'nombre' => 'Video con archivo local',
         'se_publica' => '1',
@@ -216,6 +215,12 @@ test('la impresión HTTP convierte la fecha local y los números del formulario'
         'cantidad_impresiones' => 12,
         'fecha_impresion' => '2026-12-08 09:30:00',
     ]);
+
+    $this->get($detalle)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregables.0.permisos.destinosBloqueados.impresion', true)
+        ->where('entregables.0.permisos.corregirImpresion', true)
+        ->where('entregables.0.permisos.editarArchivos', false)
+    );
 });
 
 test('el dueño recibe solo los archivos compartibles vigentes después de registrar la entrega', function (): void {
@@ -252,6 +257,12 @@ test('el dueño recibe solo los archivos compartibles vigentes después de regis
         'version' => versionParaRutasEntregables($trabajo), 'fecha_entrega' => '2026-12-08T09:30',
     ])->assertRedirect()->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'success');
 
+    $this->get(route('trabajos.show', ['trabajo' => $trabajo->codigo]))
+        ->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregables.0.permisos.destinosBloqueados.entrega', true)
+        ->where('entregables.0.permisos.registrarEntrega', false)
+        );
+
     $this->actingAs($dueño)->get($detalleSolicitud)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
         ->component('Solicitudes/MisSolicitudes/show')
         ->has('entregablesPorTrabajo', 1)
@@ -266,6 +277,7 @@ test('el dueño recibe solo los archivos compartibles vigentes después de regis
         ->missing('entregablesPorTrabajo.0.entregables.0.archivos.0.ruta_archivo')
         ->missing('entregablesPorTrabajo.0.entregables.0.archivos.0.url_externa')
     );
+
     $this->get($descarga)->assertDownload('video-final.mp4');
     $this->get(route('solicitudes.entregables.descargar', $parametros + ['adjunto' => $adjuntoExterno->id]))->assertRedirect($enlace);
     $this->get(route('solicitudes.entregables.descargar', $parametros + ['adjunto' => $anterior->id]))->assertNotFound();
@@ -300,6 +312,11 @@ test('las rutas publican los cambios de planificación y confirmación en el det
     ])->assertRedirect($detalle)->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'success');
 
     $this->assertDatabaseHas($publicacion, ['estado' => 'programada', 'fecha_programada' => '2026-12-10 11:30:00']);
+    $this->get($detalle)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregables.0.destinos.publicacion', 'pendiente')
+        ->where('entregables.0.permisos.destinosBloqueados.publicacion', true)
+        ->where('entregables.0.permisos.editarArchivos', true)
+    );
     $url = 'https://publicaciones.example.test/video-final';
     $this->from($detalle)->patch(route('trabajos.entregables.publicaciones.confirmar', $parametros), [
         'fecha_publicacion' => '2026-12-08T09:30', 'url_publicacion' => $url, 'version' => versionParaRutasEntregables($trabajo),
@@ -335,6 +352,10 @@ test('la cancelación HTTP rechaza una publicación ajena y conserva la propia e
 
     expect($publicacion->refresh()->estado)->toBe(EstadoPublicacion::CANCELADA);
     expect($entregable->historial()->sole()->valores_nuevos['publicacion_id'])->toBe($publicacion->id);
+    $this->get($detalle)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregables.1.id', $entregable->id)
+        ->where('entregables.1.permisos.destinosBloqueados.publicacion', false)
+    );
 });
 
 test('la descarga operativa rechaza enlaces históricos con esquemas incompatibles', function (): void {

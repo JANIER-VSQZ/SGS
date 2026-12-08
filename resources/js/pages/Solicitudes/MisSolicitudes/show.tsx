@@ -3,9 +3,11 @@ import { formularioInicial } from '@/components/Solicitudes/Iniciativas/formular
 import CorregirSolicitudAviso from '@/components/Solicitudes/Iniciativas/CorregirSolicitudAviso';
 import HistorialRevisiones from '@/components/Solicitudes/Iniciativas/HistorialRevisiones';
 import ResumenIniciativa from '@/components/Solicitudes/Iniciativas/ResumenIniciativa';
+import EntregablesSolicitud from '@/components/Solicitudes/Trabajos/Entregables/EntregablesSolicitud';
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { index, show } from '@/routes/solicitudes';
+import type { EntregablesPorTrabajo } from '@/types/Solicitudes/entregable';
 import type {
     Catalogos,
     IniciativaDetalle,
@@ -14,9 +16,11 @@ import type {
 export default function Show({
     iniciativa,
     catalogos,
+    entregablesPorTrabajo,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
+    entregablesPorTrabajo: EntregablesPorTrabajo[];
 }) {
     useFlashToast();
     setLayoutProps({
@@ -59,6 +63,10 @@ export default function Show({
                 }}
                 registro={iniciativa}
                 ejecucion={iniciativa.resumen_ejecucion}
+            />
+            <EntregablesSolicitud
+                iniciativa={iniciativa.codigo}
+                trabajos={entregablesPorTrabajo}
             />
         </main>
     );

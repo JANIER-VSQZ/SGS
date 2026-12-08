@@ -196,6 +196,11 @@ class ConsultaEntregables
             'permisos' => [
                 'editar' => $permisos['editar'],
                 'editarArchivos' => $permisos['editar'] && ! $datosImpresion && ! $datosEntrega && ! $tienePublicadas,
+                'destinosBloqueados' => [
+                    'publicacion' => $entregable->requierePublicacion() && $tienePublicacionesSinCancelar,
+                    'impresion' => $entregable->requiereImpresion() && $datosImpresion,
+                    'entrega' => $entregable->requiereEntrega() && $datosEntrega,
+                ],
                 'eliminar' => $permisos['eliminar'] && ! $datosImpresion && ! $datosEntrega
                     && ! $tienePublicacionesSinCancelar && ! $tieneVersionesHistoricas,
                 'registrarImpresion' => $permisos['registrarImpresion'] && $entregable->requiereImpresion(),

@@ -23,6 +23,7 @@ export default function FormularioTrabajoDialog({
     procesando,
     deshabilitado = false,
     error,
+    recargar,
     children,
     cerrar,
     devolverFoco,
@@ -35,6 +36,7 @@ export default function FormularioTrabajoDialog({
     procesando: boolean;
     deshabilitado?: boolean;
     error?: string;
+    recargar?: () => void;
     children?: ReactNode;
     enviar: () => void;
 }) {
@@ -77,13 +79,25 @@ export default function FormularioTrabajoDialog({
                         >
                             Volver
                         </Button>
-                        <Button
-                            type="submit"
-                            variant={destructivo ? 'destructive' : 'default'}
-                            disabled={procesando || deshabilitado}
-                        >
-                            {procesando ? 'Guardando…' : accion}
-                        </Button>
+                        {recargar ? (
+                            <Button
+                                type="button"
+                                disabled={procesando}
+                                onClick={recargar}
+                            >
+                                Cerrar y recargar
+                            </Button>
+                        ) : (
+                            <Button
+                                type="submit"
+                                variant={
+                                    destructivo ? 'destructive' : 'default'
+                                }
+                                disabled={procesando || deshabilitado}
+                            >
+                                {procesando ? 'Guardando…' : accion}
+                            </Button>
+                        )}
                     </DialogFooter>
                 </form>
             </DialogContent>

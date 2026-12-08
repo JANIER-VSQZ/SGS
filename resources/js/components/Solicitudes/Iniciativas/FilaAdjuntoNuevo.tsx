@@ -1,4 +1,5 @@
 import { FileText, Link2, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +41,7 @@ export default function FilaAdjuntoNuevo({
     errores,
     cambiarEnlace,
     quitar,
+    children,
 }: {
     fila: AdjuntoNuevo;
     id: string;
@@ -48,6 +50,7 @@ export default function FilaAdjuntoNuevo({
     errores: Errores;
     cambiarEnlace: (url: string) => void;
     quitar: () => void;
+    children?: ReactNode;
 }) {
     return (
         <li className="flex flex-wrap items-center gap-3 py-2">
@@ -91,6 +94,7 @@ export default function FilaAdjuntoNuevo({
                 <InputError message={errores[ubicacion + '.archivo']} />
                 <InputError message={errores[ubicacion + '.url_externa']} />
                 <InputError message={errores[ubicacion + '.reemplaza_id']} />
+                {children}
             </div>
             <Button
                 type="button"

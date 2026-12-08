@@ -11,6 +11,7 @@ import TrabajoIniciativaLectura from '@/components/Solicitudes/Iniciativas/Traba
 import AlertaPlazo from '@/components/Solicitudes/Trabajos/AlertaPlazo';
 import AsignarResponsablesDialog from '@/components/Solicitudes/Trabajos/AsignarResponsablesDialog';
 import CambiarEjecucionDialog from '@/components/Solicitudes/Trabajos/CambiarEjecucionDialog';
+import SeccionEntregables from '@/components/Solicitudes/Trabajos/Entregables/SeccionEntregables';
 import ProgramarTrabajoDialog from '@/components/Solicitudes/Trabajos/ProgramarTrabajoDialog';
 import {
     EquipoTrabajo,
@@ -44,6 +45,8 @@ export default function Show({
     candidatos,
     permisos,
     desdeMisTrabajos,
+    puedeVerEntregables,
+    ...datosEntregables
 }: TrabajoDetalleProps) {
     const [dialogo, setDialogo] = useState<Dialogo | null>(null);
     const encabezado = useRef<HTMLHeadingElement>(null);
@@ -298,6 +301,13 @@ export default function Show({
                     descargaTrabajo={trabajo.codigo}
                 />
             </section>
+            {puedeVerEntregables && (
+                <SeccionEntregables
+                    trabajo={trabajo}
+                    verInterno={permisos.verInterno}
+                    {...datosEntregables}
+                />
+            )}
             <SeguimientoTrabajo trabajo={trabajo} permisos={permisos} />
             {dialogo?.tipo === 'asignar' && permisos.asignar && (
                 <AsignarResponsablesDialog

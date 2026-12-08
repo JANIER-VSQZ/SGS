@@ -1,4 +1,5 @@
 import type { CatalogoPaginado } from './Catalogos/catalogo';
+import type { EntregablesTrabajoProps } from './entregable';
 import type {
     Catalogos,
     EventoIniciativa,
@@ -79,7 +80,7 @@ export type PermisosTrabajo = {
     verIniciativa: boolean;
 };
 
-export type TrabajoDetalleProps = {
+export type TrabajoDetalleProps = EntregablesTrabajoProps & {
     trabajo: TrabajoGestion;
     catalogos: Catalogos;
     candidatos: PersonaTrabajo[];
