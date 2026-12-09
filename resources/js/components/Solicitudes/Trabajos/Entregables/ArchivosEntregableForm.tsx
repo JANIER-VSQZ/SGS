@@ -137,8 +137,9 @@ export default function ArchivosEntregableForm({
             )}
             {editable && permitirCompartir && (
                 <p className="text-sm text-muted-foreground">
-                    La entrega requiere al menos un archivo compartible. Elige
-                    qué compartir antes de imprimir o confirmar una publicación.
+                    El solicitante verá los archivos compartidos al guardar.
+                    Elige al menos uno antes de imprimir o confirmar una
+                    publicación.
                 </p>
             )}
             {editable && uso && (
@@ -234,7 +235,7 @@ export default function ArchivosEntregableForm({
                                     campo={{
                                         nombre: 'es_interno',
                                         etiqueta:
-                                            'Compartir con el solicitante al entregar',
+                                            'Compartir con el solicitante',
                                         tipo: 'boolean',
                                     }}
                                     valor={!fila.es_interno}

@@ -95,7 +95,7 @@ class EntregableTrabajoPolicy
 
     public function verParaSolicitante(User $usuario, EntregableTrabajo $entregable): Response
     {
-        if ($entregable->trashed() || ! $entregable->entregaRealizada()) {
+        if ($entregable->trashed() || ! $entregable->requiereEntrega()) {
             return Response::denyAsNotFound();
         }
 

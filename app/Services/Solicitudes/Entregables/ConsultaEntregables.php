@@ -120,8 +120,6 @@ class ConsultaEntregables
         $trabajos = $iniciativa->trabajos()->aceptados()
             ->with([
                 'entregables' => fn ($query) => $query->where('se_entrega', true)
-                    ->whereNotNull('fecha_entrega')
-                    ->whereNotNull('entregado_por')
                     ->whereHas('archivosCompartibles')
                     ->orderBy('id'),
                 'entregables.archivosCompartibles.archivo',
@@ -136,7 +134,7 @@ class ConsultaEntregables
                     'id' => $entregable->id,
                     'nombre' => $entregable->nombre,
                     'descripcion' => $entregable->descripcion,
-                    'fecha_entrega' => $entregable->fecha_entrega?->format('Y-m-d\TH:i'),
+                    'fecha_entrega' => $entregable->entregaRealizada() ? $entregable->fecha_entrega?->format('Y-m-d\TH:i') : null,
                     'archivos' => $entregable->archivosCompartibles
                         ->map(fn (EntregableArchivo $adjunto): array => $this->archivo($adjunto, $puedeDescargar))
                         ->values()->all(),

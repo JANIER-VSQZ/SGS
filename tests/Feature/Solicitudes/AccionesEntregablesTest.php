@@ -400,7 +400,7 @@ test('la entrega de una solicitud verifica sus adjuntos vigentes', function (boo
     'falta el mínimo del servicio' => [false, 2, 'al menos 2'],
 ]);
 
-test('registrar la entrega habilita solo los adjuntos compartibles para el dueño de la solicitud', function (): void {
+test('los adjuntos compartibles son accesibles para el dueño desde el registro del entregable', function (): void {
     $actor = actorAccionesEntregables();
     $solicitante = actorAccionesEntregables(Role::SOLICITANTE);
     $otroSolicitante = actorAccionesEntregables(Role::SOLICITANTE);
@@ -411,15 +411,13 @@ test('registrar la entrega habilita solo los adjuntos compartibles para el dueñ
     $compartible = $entregable->asociacionesArchivos()->noInternos()->sole();
     $interno = $entregable->asociacionesArchivos()->internos()->sole();
     $gate = Gate::forUser($solicitante);
-    expect($gate->denies('verParaSolicitante', $entregable))->toBeTrue();
-
-    app(RegistrarEntrega::class)->execute($trabajo, $entregable, $actor, now(), versionAccionesEntregables($trabajo));
-    $entregable->refresh();
-
     expect($gate->allows('verParaSolicitante', $entregable))->toBeTrue();
     expect($gate->allows('descargarParaSolicitante', [$entregable, $compartible]))->toBeTrue();
     expect($gate->denies('descargarParaSolicitante', [$entregable, $interno]))->toBeTrue();
     expect(Gate::forUser($otroSolicitante)->denies('descargarParaSolicitante', [$entregable, $compartible]))->toBeTrue();
+
+    app(RegistrarEntrega::class)->execute($trabajo, $entregable, $actor, now(), versionAccionesEntregables($trabajo));
+
     $evento = $entregable->historial()->where('accion', 'entrega_registrada')->sole();
     expect($evento->valores_nuevos)->toMatchArray(['entregado_por' => $actor->id, 'fecha_entrega' => '2026-12-08 10:00:00']);
 });

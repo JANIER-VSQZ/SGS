@@ -21,7 +21,7 @@ export default function EntregablesSolicitud({
             className="min-w-0 rounded-lg border bg-card"
         >
             <h2 id={id} className="p-4 font-semibold">
-                Entregables recibidos
+                Entregables de Comunicaciones
             </h2>
             <div className="divide-y border-t">
                 {trabajos.map(

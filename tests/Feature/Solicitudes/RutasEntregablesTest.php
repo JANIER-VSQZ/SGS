@@ -223,7 +223,7 @@ test('la impresión HTTP convierte la fecha local y los números del formulario'
     );
 });
 
-test('el dueño recibe solo los archivos compartibles vigentes después de registrar la entrega', function (): void {
+test('el dueño puede ver y descargar los archivos compartibles vigentes desde la carga', function (): void {
     Storage::fake('local');
     $actor = usuarioParaRutasEntregables();
     $dueño = usuarioParaRutasEntregables(Role::SOLICITANTE);
@@ -251,24 +251,12 @@ test('el dueño recibe solo los archivos compartibles vigentes después de regis
     $descarga = route('solicitudes.entregables.descargar', $parametros + ['adjunto' => $vigente->id]);
     $detalleSolicitud = route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
 
-    $this->actingAs($dueño)->get($detalleSolicitud)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina->has('entregablesPorTrabajo', 0));
-    $this->get($descarga)->assertNotFound();
-    $this->actingAs($actor)->put(route('trabajos.entregables.entrega', parametrosParaRutasEntregables($trabajo, $entregable)), [
-        'version' => versionParaRutasEntregables($trabajo), 'fecha_entrega' => '2026-12-08T09:30',
-    ])->assertRedirect()->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'success');
-
-    $this->get(route('trabajos.show', ['trabajo' => $trabajo->codigo]))
-        ->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
-        ->where('entregables.0.permisos.destinosBloqueados.entrega', true)
-        ->where('entregables.0.permisos.registrarEntrega', false)
-        );
-
     $this->actingAs($dueño)->get($detalleSolicitud)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
         ->component('Solicitudes/MisSolicitudes/show')
         ->has('entregablesPorTrabajo', 1)
         ->where('entregablesPorTrabajo.0.trabajo_codigo', $trabajo->codigo)
         ->where('entregablesPorTrabajo.0.entregables.0.id', $entregable->id)
-        ->where('entregablesPorTrabajo.0.entregables.0.fecha_entrega', '2026-12-08T09:30')
+        ->where('entregablesPorTrabajo.0.entregables.0.fecha_entrega', null)
         ->where('entregablesPorTrabajo.0.entregables.0.archivos', fn ($archivos) => collect($archivos)
             ->pluck('id')->sort()->values()->all() === [$vigente->id, $adjuntoExterno->id])
         ->missing('entregablesPorTrabajo.0.entregables.0.observaciones')
@@ -286,6 +274,20 @@ test('el dueño recibe solo los archivos compartibles vigentes después de regis
         ->assertNotFound();
     $this->actingAs($otro)->get($descarga)->assertNotFound();
     $this->get($detalleSolicitud)->assertNotFound();
+
+    $this->actingAs($actor)->put(route('trabajos.entregables.entrega', parametrosParaRutasEntregables($trabajo, $entregable)), [
+        'version' => versionParaRutasEntregables($trabajo), 'fecha_entrega' => '2026-12-08T09:30',
+    ])->assertRedirect()->assertSessionHasNoErrors()->assertInertiaFlash('toast.type', 'success');
+
+    $this->get(route('trabajos.show', ['trabajo' => $trabajo->codigo]))
+        ->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregables.0.permisos.destinosBloqueados.entrega', true)
+        ->where('entregables.0.permisos.registrarEntrega', false)
+        );
+
+    $this->actingAs($dueño)->get($detalleSolicitud)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('entregablesPorTrabajo.0.entregables.0.fecha_entrega', '2026-12-08T09:30')
+    );
 });
 
 test('las rutas publican los cambios de planificación y confirmación en el detalle del trabajo', function (): void {
