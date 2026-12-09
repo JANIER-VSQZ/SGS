@@ -1,23 +1,21 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { ArrowLeft, CalendarClock, UserPlus, XCircle } from 'lucide-react';
-import { useRef, useState } from 'react';
-import {
-    fechaVisible,
-    origenes,
-} from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
-import { EstadoEjecucion } from '@/components/Solicitudes/Iniciativas/EstadosTrabajo';
+import { ArrowLeft, UserPlus, XCircle } from 'lucide-react';
+import { EstadoEjecucion } from '@/components/Solicitudes/EstadosTrabajo';
 import { trabajoFormulario } from '@/components/Solicitudes/Iniciativas/formulario-iniciativa';
 import TrabajoIniciativaLectura from '@/components/Solicitudes/Iniciativas/TrabajoIniciativaLectura';
+import { origenes } from '@/components/Solicitudes/opciones-trabajo';
 import AlertaPlazo from '@/components/Solicitudes/Trabajos/AlertaPlazo';
 import AsignarResponsablesDialog from '@/components/Solicitudes/Trabajos/AsignarResponsablesDialog';
 import CambiarEjecucionDialog from '@/components/Solicitudes/Trabajos/CambiarEjecucionDialog';
 import SeccionEntregables from '@/components/Solicitudes/Trabajos/Entregables/SeccionEntregables';
+import ProgramacionTrabajo from '@/components/Solicitudes/Trabajos/ProgramacionTrabajo';
 import ProgramarTrabajoDialog from '@/components/Solicitudes/Trabajos/ProgramarTrabajoDialog';
 import {
     EquipoTrabajo,
     SeguimientoTrabajo,
 } from '@/components/Solicitudes/Trabajos/SeguimientoTrabajo';
 import { Button } from '@/components/ui/button';
+import { useDialogoConFoco } from '@/hooks/use-dialogo-con-foco';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { show as mostrarIniciativa } from '@/routes/iniciativas';
 import { index, mis, show } from '@/routes/trabajos';
@@ -48,9 +46,8 @@ export default function Show({
     puedeVerEntregables,
     ...datosEntregables
 }: TrabajoDetalleProps) {
-    const [dialogo, setDialogo] = useState<Dialogo | null>(null);
-    const encabezado = useRef<HTMLHeadingElement>(null);
-    const controlActivo = useRef<HTMLButtonElement>(null);
+    const { dialogo, encabezado, abrir, cerrar, devolverFoco } =
+        useDialogoConFoco<Dialogo>();
     const listado = desdeMisTrabajos
         ? { title: 'Mis trabajos', href: mis() }
         : { title: 'Trabajos', href: index() };
@@ -77,28 +74,7 @@ export default function Show({
         ],
     });
 
-    function abrir(dialogo: Dialogo, boton: HTMLButtonElement) {
-        controlActivo.current = boton;
-        setDialogo(dialogo);
-    }
-
-    const cierre = {
-        cerrar: () => setDialogo(null),
-        devolverFoco: (evento: Event) => {
-            evento.preventDefault();
-            const control = controlActivo.current;
-            (control?.isConnected ? control : encabezado.current)?.focus();
-        },
-    };
-    const fechas = [
-        { etiqueta: 'Inicio previsto', fecha: trabajo.fecha_inicio_programada },
-        { etiqueta: 'Entrega acordada', fecha: trabajo.fecha_entrega_acordada },
-        { etiqueta: 'Inicio real', fecha: trabajo.fecha_inicio_real },
-        { etiqueta: 'Finalización real', fecha: trabajo.fecha_finalizacion },
-        ...(trabajo.fecha_cancelacion
-            ? [{ etiqueta: 'Cancelación', fecha: trabajo.fecha_cancelacion }]
-            : []),
-    ];
+    const cierre = { cerrar, devolverFoco };
 
     return (
         <main className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 p-4 sm:p-6">
@@ -191,62 +167,15 @@ export default function Show({
                 )}
             </header>
             <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
-                <section
-                    className="grid gap-4 rounded-xl border bg-card p-4 sm:p-5"
-                    aria-labelledby="programacion-trabajo"
-                >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 id="programacion-trabajo" className="font-semibold">
-                            Programación
-                        </h2>
-                        {permisos.programar && (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={(evento) =>
-                                    abrir(
-                                        { tipo: 'programar' },
-                                        evento.currentTarget,
-                                    )
-                                }
-                            >
-                                <CalendarClock aria-hidden="true" /> Editar
-                                programación
-                            </Button>
-                        )}
-                    </div>
-                    <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                        <div className="grid gap-1">
-                            <dt className="text-muted-foreground">
-                                Prioridad operativa
-                            </dt>
-                            <dd className="font-medium">
-                                {trabajo.prioridad_operativa ?? '—'}
-                            </dd>
-                        </div>
-                        {fechas.map(({ etiqueta, fecha }) => (
-                            <div className="grid gap-1" key={etiqueta}>
-                                <dt className="text-muted-foreground">
-                                    {etiqueta}
-                                </dt>
-                                <dd className="font-medium">
-                                    {fechaVisible(fecha)}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                    {permisos.verInterno && trabajo.indicaciones_internas && (
-                        <div className="grid gap-1 border-t pt-3 text-sm">
-                            <h3 className="font-medium">
-                                Indicaciones internas
-                            </h3>
-                            <p className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                                {trabajo.indicaciones_internas}
-                            </p>
-                        </div>
-                    )}
-                </section>
+                <ProgramacionTrabajo
+                    trabajo={trabajo}
+                    verInterno={permisos.verInterno}
+                    editar={
+                        permisos.programar
+                            ? (boton) => abrir({ tipo: 'programar' }, boton)
+                            : undefined
+                    }
+                />
                 <section
                     className="grid gap-2 rounded-xl border bg-card p-4 sm:p-5"
                     aria-labelledby="responsables-trabajo"

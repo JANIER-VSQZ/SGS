@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useId } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,7 +15,6 @@ import {
 import { Label } from '@/components/ui/label';
 import { cancelar } from '@/routes/iniciativas';
 import type { Encabezado } from '@/types/Solicitudes/iniciativa';
-import { claseControl } from './Campos';
 
 export default function CancelarIniciativaDialog({
     iniciativa,

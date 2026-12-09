@@ -15,6 +15,7 @@ use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\DetalleCobertura;
 use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
+use App\Models\Solicitudes\Trabajos\DetalleVideo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Services\Solicitudes\Iniciativas\RequisitosAdjuntos;
 use Closure;
@@ -32,6 +33,10 @@ class GuardarIniciativaRequest extends FormRequest
     private const int MAX_TRABAJOS = 20;
 
     private const int MAX_PRODUCTOS_GRAFICOS = 20;
+
+    private const array CAMPOS_PUBLICACION = [
+        'requiere_publicacion', 'plataforma_publicacion_id', 'plataformas_publicacion_ids', 'fecha_publicacion_programada',
+    ];
 
     protected function prepareForValidation(): void
     {
@@ -122,9 +127,11 @@ class GuardarIniciativaRequest extends FormRequest
             'date_format' => 'Ingresa una fecha y hora válidas.',
             'after_or_equal' => 'La fecha debe ser igual o posterior a la fecha de inicio.',
             'required_with' => 'Indica también la fecha y hora de inicio.',
+            'required_if' => 'Completa este campo para el destino seleccionado.',
             'required_without' => 'Selecciona un archivo o ingresa un enlace.',
             'prohibits' => 'Selecciona un archivo o un enlace por adjunto.',
             'prohibited' => 'Este campo no corresponde a la modalidad seleccionada.',
+            'prohibited_unless' => 'Selecciona el destino correspondiente para completar este campo.',
             'url' => 'Ingresa un enlace válido que comience con http:// o https://.',
             'file' => 'Selecciona un archivo válido.',
             'uploaded' => 'No se pudo cargar el archivo. Comprueba su tamaño e inténtalo de nuevo.',
@@ -182,7 +189,11 @@ class GuardarIniciativaRequest extends FormRequest
 
         $servicios = TipoServicio::query()->whereKey($this->identificadoresCatalogo($trabajos, 'tipo_servicio_id'))->get()->keyBy('id');
         $modalidades = ModalidadCobertura::query()->whereKey($this->identificadoresCatalogo($trabajos, 'cobertura.modalidad_id'))->get()->keyBy('id');
-        $existentes = $iniciativa?->loadMissing(['trabajos.detalleCobertura.tiposCobertura', 'trabajos.detallesGraficos'])
+        $existentes = $iniciativa?->loadMissing([
+            'trabajos.detalleCobertura.tiposCobertura',
+            'trabajos.detalleVideo.plataformasPublicacion',
+            'trabajos.detallesGraficos.plataformasPublicacion',
+        ])
             ->trabajos->keyBy('id');
 
         $creando = $iniciativa === null;
@@ -242,7 +253,7 @@ class GuardarIniciativaRequest extends FormRequest
     ): array {
         $reglas = match ($codigo) {
             CodigoTipoServicio::COBERTURA => $this->reglasCobertura("$campo.cobertura", $actual?->detalleCobertura, $modalidad, $creando),
-            CodigoTipoServicio::VIDEO => $this->reglasVideo("$campo.video"),
+            CodigoTipoServicio::VIDEO => $this->reglasVideo("$campo.video", $actual?->detalleVideo),
             CodigoTipoServicio::PRODUCTO_GRAFICO => $this->reglasGraficos("$campo.graficos", $productos, $actual?->detallesGraficos->keyBy('id')->all() ?? [], $creando),
             default => [],
         };
@@ -404,12 +415,13 @@ class GuardarIniciativaRequest extends FormRequest
     }
 
     /** @return array<string, list<mixed>> */
-    private function reglasVideo(string $campo): array
+    private function reglasVideo(string $campo, ?DetalleVideo $actual): array
     {
         return [
             $campo => ['required', Rule::array([
                 'tipo_produccion', 'duracion_estimada_segundos', 'formato_video', 'orientacion',
                 'requiere_grabacion', 'requiere_subtitulos', 'requiere_locucion', 'resolucion', 'relacion_aspecto',
+                ...self::CAMPOS_PUBLICACION,
             ])],
             "$campo.tipo_produccion" => ['required', Rule::enum(TipoProduccionVideo::class)],
             "$campo.duracion_estimada_segundos" => ['nullable', 'integer', 'min:1', 'max:4294967295'],
@@ -420,6 +432,8 @@ class GuardarIniciativaRequest extends FormRequest
             "$campo.requiere_locucion" => ['sometimes', 'boolean'],
             "$campo.resolucion" => $this->texto(30),
             "$campo.relacion_aspecto" => $this->texto(20),
+            ...$this->reglasPublicacion($campo),
+            ...$this->reglasPlataformasPublicacion($campo, $actual),
         ];
     }
 
@@ -436,12 +450,19 @@ class GuardarIniciativaRequest extends FormRequest
             $producto => ['required', Rule::array([
                 'id', 'cantidad_piezas', 'dimensiones_id', 'ancho_personalizado', 'alto_personalizado',
                 'unidad_medida_personalizada', 'tipo_producto_id', 'contenido_textual', 'descripcion', 'indicaciones_diseno',
+                ...self::CAMPOS_PUBLICACION, 'requiere_impresion', 'cantidad_impresiones_solicitadas',
             ])],
             "$producto.id" => $this->reglasIdDetalle($creando),
             "$producto.cantidad_piezas" => ['required', 'integer', 'min:1', 'max:4294967295'],
             "$producto.contenido_textual" => $this->texto(),
             "$producto.descripcion" => $this->texto(),
             "$producto.indicaciones_diseno" => $this->texto(),
+            ...$this->reglasPublicacion($producto),
+            "$producto.requiere_impresion" => ['sometimes', 'boolean'],
+            "$producto.cantidad_impresiones_solicitadas" => [
+                "prohibited_unless:$producto.requiere_impresion,true,1",
+                'nullable', 'integer', 'min:1', 'max:4294967295',
+            ],
             ...$this->reglasMedidasPersonalizadas($producto),
             ...$this->reglasCatalogosGraficos($campo, $productos, $actuales),
         ];
@@ -459,6 +480,40 @@ class GuardarIniciativaRequest extends FormRequest
             $ancho => ["required_with:$alto,$unidad", ...$medida],
             $alto => ["required_with:$ancho,$unidad", ...$medida],
             $unidad => ["required_with:$ancho,$alto", 'nullable', Rule::enum(UnidadMedida::class)],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function reglasPublicacion(string $campo): array
+    {
+        return [
+            "$campo.requiere_publicacion" => ['sometimes', 'boolean'],
+            "$campo.fecha_publicacion_programada" => [
+                "required_if:$campo.requiere_publicacion,true,1", "prohibited_unless:$campo.requiere_publicacion,true,1",
+                ...$this->fecha(),
+            ],
+        ];
+    }
+
+    /** @return array<string, list<mixed>> */
+    private function reglasPlataformasPublicacion(string $campo, DetalleVideo|DetalleProductoGrafico|null $actual): array
+    {
+        $singular = "$campo.plataforma_publicacion_id";
+        $lista = "$campo.plataformas_publicacion_ids";
+        $plataformasActuales = array_values($actual?->plataformasPublicacion->modelKeys() ?? []);
+        $catalogo = $this->activo('plataformas', array_map('intval', $plataformasActuales));
+        $condiciones = [
+            'bail', "required_if:$campo.requiere_publicacion,true,1", "prohibited_unless:$campo.requiere_publicacion,true,1", 'nullable',
+        ];
+
+        if ($this->has($singular) && ! $this->has($lista)) {
+            return [$singular => [...$condiciones, 'integer', $catalogo]];
+        }
+
+        return [
+            $singular => ['missing'],
+            $lista => [...$condiciones, 'array', 'list'],
+            "$lista.*" => ['bail', 'required', 'integer', 'distinct', $catalogo],
         ];
     }
 
@@ -481,6 +536,7 @@ class GuardarIniciativaRequest extends FormRequest
                 "prohibits:$fila.ancho_personalizado,$fila.alto_personalizado,$fila.unidad_medida_personalizada",
             ];
             $reglas["$fila.tipo_producto_id"] = ['nullable', 'integer', $this->activo('tipos_producto', $actual?->tipo_producto_id)];
+            $reglas += $this->reglasPlataformasPublicacion($fila, $actual);
         }
 
         return $reglas;

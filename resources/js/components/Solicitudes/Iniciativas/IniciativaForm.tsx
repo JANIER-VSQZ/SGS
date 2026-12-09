@@ -12,11 +12,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { useFlashToast } from '@/hooks/use-flash-toast';
+import { fechaVisible } from '@/lib/formato';
 import { index, show, store, update } from '@/routes/iniciativas';
 import { reenviar, show as mostrarSolicitud } from '@/routes/solicitudes';
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     Catalogos,
-    Errores,
     Formulario,
     IniciativaEditable,
     Origen,
@@ -27,7 +28,6 @@ import type {
     Revision,
 } from '@/types/Solicitudes/revision';
 import AvisoObservaciones from './AvisoObservaciones';
-import { fechaVisible } from './campos-iniciativa';
 import { formularioInicial, prepararEnvio } from './formulario-iniciativa';
 import {
     ContenidoPasoIniciativa,

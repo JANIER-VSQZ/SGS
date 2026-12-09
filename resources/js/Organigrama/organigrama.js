@@ -1,12 +1,12 @@
 import cytoscape from 'cytoscape';
 import dagre from 'cytoscape-dagre';
 import { subscribeAppearance } from '../lib/appearance';
+import { normalizarBusqueda } from '../lib/busqueda.js';
 import { temaGrafico } from './colores';
 import {
     crearElementos,
     estilosGrafo,
     imagenesNodo,
-    normalizarBusqueda,
     ZOOM_VISTA_REDUCIDA,
 } from './organigrama-core';
 import {

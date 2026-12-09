@@ -1,10 +1,11 @@
 import { FileText, Link2, Paperclip } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { tamanoArchivo } from '@/lib/formato';
 import { cn } from '@/lib/utils';
 import type { Adjuntos } from '@/types/Solicitudes/iniciativa';
-import { EnlaceAdjunto, tamano } from './EnlaceAdjunto';
 import BotonObservar from './BotonObservar';
 import type { DestinoRevision } from './campos-revision';
+import { EnlaceAdjunto } from './EnlaceAdjunto';
 
 type AdjuntosLecturaProps = {
     adjuntos: Adjuntos;
@@ -108,7 +109,7 @@ function AdjuntosLectura({
                         <p className="text-xs wrap-anywhere text-muted-foreground">
                             {adjunto.uso}
                             {adjunto.tamano_bytes != null &&
-                                ' · ' + tamano(adjunto.tamano_bytes)}
+                                ' · ' + tamanoArchivo(adjunto.tamano_bytes)}
                             {adjunto.tipo && ' · ' + adjunto.tipo}
                         </p>
                     </div>
@@ -133,7 +134,13 @@ function AdjuntosLectura({
                 </li>
             ))}
             {adjuntos.nuevos.map((adjunto) => (
-                <li key={adjunto.clave} className="flex items-start gap-2 py-2">
+                <li
+                    key={adjunto.clave}
+                    className={cn(
+                        'flex items-start gap-2',
+                        compacto ? 'py-1' : 'py-2',
+                    )}
+                >
                     {adjunto.archivo ? (
                         <FileText className="size-4 shrink-0" />
                     ) : (
@@ -145,7 +152,7 @@ function AdjuntosLectura({
                         </p>
                         <p className="text-xs text-muted-foreground">
                             {adjunto.archivo
-                                ? tamano(adjunto.archivo.size)
+                                ? tamanoArchivo(adjunto.archivo.size)
                                 : 'Enlace externo'}
                         </p>
                     </div>

@@ -1,16 +1,16 @@
 import { Plus, Trash2 } from 'lucide-react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     Catalogos,
-    Errores,
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';
-import { Campos } from './Campos';
 import AvisoObservaciones from './AvisoObservaciones';
-import { useObservacionesTrabajo } from './observaciones-contexto';
+import { Campos } from './Campos';
 import { camposTrabajo } from './campos-iniciativa';
 import { trabajoFormulario } from './formulario-iniciativa';
+import { useObservacionesTrabajo } from './observaciones-contexto';
 
 function AvisoTrabajo({ id }: { id?: number }) {
     const observaciones = useObservacionesTrabajo(id);

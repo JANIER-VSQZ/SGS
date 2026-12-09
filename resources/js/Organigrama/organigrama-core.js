@@ -1,7 +1,5 @@
 import { coloresRelaciones, TEMA } from './colores.js';
-import { normalizarBusqueda } from './busqueda.js';
-
-export { normalizarBusqueda };
+import { normalizarBusqueda } from '../lib/busqueda.js';
 
 export const OPCIONES_DAGRE = {
     name: 'dagre',

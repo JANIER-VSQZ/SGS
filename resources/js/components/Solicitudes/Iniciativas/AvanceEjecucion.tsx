@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import type { ResumenEjecucion } from '@/types/Solicitudes/iniciativa';
-import { EstadoEjecucion } from './EstadosTrabajo';
+import { EstadoEjecucion } from '../EstadosTrabajo';
 
 export default function AvanceEjecucion({
     resumen,

@@ -1,3 +1,4 @@
+import type { Valores } from '@/types/Solicitudes/campo';
 import type {
     Adjuntos,
     Catalogos,
@@ -8,7 +9,6 @@ import type {
     Origen,
     TrabajoDetalle,
     TrabajoFormulario,
-    Valores,
 } from '@/types/Solicitudes/iniciativa';
 import {
     camposCobertura,
@@ -20,6 +20,7 @@ import {
     camposVideo,
     extraerCampos,
 } from './campos-iniciativa';
+import { camposDestinos, valoresConImpresiones } from './campos-servicios';
 
 const adjuntosVacios = (): Adjuntos => ({
     existentes: [],
@@ -63,7 +64,10 @@ export function trabajoFormulario(
                 trabajo?.cobertura?.personas_testimonios,
             ),
         },
-        video: extraerCampos(camposVideo(catalogos), trabajo?.video),
+        video: extraerCampos(
+            [...camposVideo(catalogos), ...camposDestinos(catalogos, 'video')],
+            trabajo?.video,
+        ),
         graficos: filasIniciales(trabajo?.graficos).map((fila) => ({
             ...fila,
             valores: {
@@ -182,9 +186,23 @@ export function prepararEnvio(
                             (fila) => fila.valores,
                         ),
                 },
-                video: extraerCampos(camposVideo(catalogos), trabajo.video),
+                video: extraerCampos(
+                    [
+                        ...camposVideo(catalogos),
+                        ...camposDestinos(catalogos, 'video', trabajo.video),
+                    ],
+                    trabajo.video,
+                ),
                 producto_grafico: trabajo.graficos.map((fila) => ({
                     ...extraerCampos(camposGraficos(catalogos), fila.valores),
+                    ...extraerCampos(
+                        camposDestinos(
+                            catalogos,
+                            'producto_grafico',
+                            fila.valores,
+                        ),
+                        valoresConImpresiones(fila.valores),
+                    ),
                     ...(fila.valores.id != null ? { id: fila.valores.id } : {}),
                 })),
             };

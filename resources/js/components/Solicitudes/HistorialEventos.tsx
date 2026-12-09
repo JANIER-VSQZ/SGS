@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
+import { fechaVisible } from '@/lib/formato';
 import type { EventoIniciativa } from '@/types/Solicitudes/iniciativa';
-import { fechaVisible } from './campos-iniciativa';
 
-export default function EventosIniciativa({
+export default function HistorialEventos({
     titulo,
     eventos,
 }: {

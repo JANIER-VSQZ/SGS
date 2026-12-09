@@ -1,7 +1,7 @@
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     Adjuntos,
     Catalogos,
-    Errores,
     RequisitoAdjunto,
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';

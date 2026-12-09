@@ -1,26 +1,28 @@
 import { Link2, Upload } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useContext, useId, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { tamanoArchivo } from '@/lib/formato';
 import { cn } from '@/lib/utils';
+import type {
+    AdjuntoNuevo,
+    LimitesAdjuntos,
+} from '@/types/Solicitudes/adjunto';
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     Adjuntos,
     AdjuntoExistente,
-    AdjuntoNuevo,
-    Errores,
-    LimitesAdjuntos,
     RequisitoAdjunto,
 } from '@/types/Solicitudes/iniciativa';
-import { claseControl } from './Campos';
+import FilaAdjuntoNuevo from '../FilaAdjuntoNuevo';
 import AvisoObservaciones from './AvisoObservaciones';
+import { EnlaceAdjunto } from './EnlaceAdjunto';
 import {
     ContextoCorreccion,
     useObservacionesAdjunto,
 } from './observaciones-contexto';
-import { useContext } from 'react';
-import FilaAdjuntoNuevo from './FilaAdjuntoNuevo';
-import { EnlaceAdjunto, tamano } from './EnlaceAdjunto';
 
 type Props = {
     titulo: string;
@@ -210,8 +212,10 @@ export default function ArchivosAdjuntos({
                         )}
                         <p className="basis-full text-xs text-muted-foreground">
                             También puedes arrastrar archivos a esta área. Hasta{' '}
-                            {tamano(limites.max_archivo_kb * 1024)} por archivo
-                            y {tamano(limites.max_total_kb * 1024)} en total.
+                            {tamanoArchivo(limites.max_archivo_kb * 1024)} por
+                            archivo y{' '}
+                            {tamanoArchivo(limites.max_total_kb * 1024)} en
+                            total.
                         </p>
                     </div>
                 </>

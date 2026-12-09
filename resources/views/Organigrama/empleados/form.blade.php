@@ -68,21 +68,12 @@
             <input type="hidden" name="correos_presentes" value="1">
             <div class="space-y-4" data-repeater-list="correos">
                 @foreach($correosFormulario as $indice => $correo)
-                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item data-repeater-index="{{ $indice }}">
-                        <legend class="sr-only">Correo {{ $loop->iteration }}</legend>
-                        <x-organigrama::input type="email" name="correos[{{ $indice }}][correo]" label="Correo" :value="$correo['correo'] ?? ''" maxlength="254" autocomplete="email" />
-                        <x-organigrama::select name="correos[{{ $indice }}][tipo]" label="Tipo" :options="['personal' => 'Personal', 'institucional' => 'Institucional']" :value="$correo['tipo'] ?? 'personal'" placeholder="Seleccione" />
-                        <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="correos[{{ $indice }}][es_principal]" value="1" @checked(filter_var($correo['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN)) class="size-4 accent-green-dark"> Principal</label>
-                        <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
-                    </fieldset>
+                    @include('organigrama::empleados.partials.correo', ['indice' => $indice, 'correo' => $correo, 'ordinal' => $loop->iteration])
                 @endforeach
             </div>
-            <template data-repeater-template="correos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_12rem_auto_auto] sm:items-end" data-repeater-item data-repeater-index="__INDEX__">
-                <x-organigrama::input type="email" name="correos[__INDEX__][correo]" label="Correo" maxlength="254" autocomplete="email" />
-                <x-organigrama::select name="correos[__INDEX__][tipo]" label="Tipo" :options="['personal' => 'Personal', 'institucional' => 'Institucional']" value="personal" placeholder="Seleccione" />
-                <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="correos[__INDEX__][es_principal]" value="1" class="size-4 accent-green-dark"> Principal</label>
-                <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
-            </fieldset></template>
+            <template data-repeater-template="correos">
+                @include('organigrama::empleados.partials.correo', ['indice' => '__INDEX__', 'correo' => [], 'ordinal' => null])
+            </template>
             @error('correos')<p class="mt-2 text-xs text-destructive">{{ $message }}</p>@enderror
         </section>
 
@@ -91,18 +82,12 @@
             <input type="hidden" name="telefonos_presentes" value="1">
             <div class="space-y-4" data-repeater-list="telefonos">
                 @foreach($telefonosFormulario as $indice => $telefono)
-                    <fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item data-repeater-index="{{ $indice }}">
-                        <x-organigrama::input type="tel" name="telefonos[{{ $indice }}][numero]" label="Número" :value="$telefono['numero'] ?? ''" maxlength="25" autocomplete="tel" />
-                        <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="telefonos[{{ $indice }}][es_principal]" value="1" @checked(filter_var($telefono['es_principal'] ?? false, FILTER_VALIDATE_BOOLEAN)) class="size-4 accent-green-dark"> Principal</label>
-                        <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
-                    </fieldset>
+                    @include('organigrama::empleados.partials.telefono', ['indice' => $indice, 'telefono' => $telefono])
                 @endforeach
             </div>
-            <template data-repeater-template="telefonos"><fieldset class="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end" data-repeater-item data-repeater-index="__INDEX__">
-                <x-organigrama::input type="tel" name="telefonos[__INDEX__][numero]" label="Número" maxlength="25" autocomplete="tel" />
-                <label class="flex items-center gap-2 pb-2 text-sm text-foreground"><input type="checkbox" name="telefonos[__INDEX__][es_principal]" value="1" class="size-4 accent-green-dark"> Principal</label>
-                <button type="button" class="button-secondary" data-repeater-remove>Quitar</button>
-            </fieldset></template>
+            <template data-repeater-template="telefonos">
+                @include('organigrama::empleados.partials.telefono', ['indice' => '__INDEX__', 'telefono' => []])
+            </template>
             @error('telefonos')<p class="mt-2 text-xs text-destructive">{{ $message }}</p>@enderror
         </section>
 

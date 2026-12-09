@@ -1,9 +1,10 @@
 import { router } from '@inertiajs/react';
 import { Pencil, Plus, Printer, Trash2 } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
+import { useId } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useDialogoConFoco } from '@/hooks/use-dialogo-con-foco';
+import { fechaVisible } from '@/lib/formato';
 import { descargar } from '@/routes/trabajos/entregables';
 import type {
     DestinoEntregable,
@@ -286,9 +287,8 @@ export default function SeccionEntregables({
     verInterno: boolean;
 }) {
     const id = useId();
-    const encabezado = useRef<HTMLHeadingElement>(null);
-    const controlActivo = useRef<HTMLButtonElement>(null);
-    const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+    const { dialogo, encabezado, abrir, cerrar, devolverFoco } =
+        useDialogoConFoco<Dialogo>({ omitirDisparadorDeshabilitado: true });
     const seleccionado =
         dialogo && 'id' in dialogo
             ? entregables.find(({ id }) => id === dialogo.id)
@@ -300,23 +300,11 @@ export default function SeccionEntregables({
               )
             : undefined;
 
-    function abrir(dialogo: Dialogo, boton: HTMLButtonElement) {
-        controlActivo.current = boton;
-        setDialogo(dialogo);
-    }
-
     const cierre = {
-        cerrar: () => setDialogo(null),
-        devolverFoco: (evento: Event) => {
-            evento.preventDefault();
-            const control = controlActivo.current;
-            (control?.isConnected && !control.disabled
-                ? control
-                : encabezado.current
-            )?.focus();
-        },
+        cerrar,
+        devolverFoco,
         recargar: () => {
-            setDialogo(null);
+            cerrar();
             router.reload();
         },
     };

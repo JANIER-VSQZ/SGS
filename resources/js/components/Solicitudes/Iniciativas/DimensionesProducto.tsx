@@ -1,8 +1,5 @@
-import type {
-    Catalogos,
-    Errores,
-    Valores,
-} from '@/types/Solicitudes/iniciativa';
+import type { Errores, Valores } from '@/types/Solicitudes/campo';
+import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import { CampoEditable, Campos } from './Campos';
 import {
     campoDimension,

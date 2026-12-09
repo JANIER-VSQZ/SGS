@@ -1,15 +1,15 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
-import CatalogoPagination from '@/components/Solicitudes/Catalogos/CatalogoPagination';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
-import { EstadoAprobacion } from '@/components/Solicitudes/Iniciativas/EstadosTrabajo';
-import FiltroEstadoAprobacion from '@/components/Solicitudes/Iniciativas/FiltroEstadoAprobacion';
+import { PaginacionResultados } from '@/components/paginacion';
+import { EstadoAprobacion } from '@/components/Solicitudes/EstadosTrabajo';
+import FiltroEstadoAprobacion from '@/components/Solicitudes/FiltroEstadoAprobacion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { fechaVisible } from '@/lib/formato';
 import { index, show } from '@/routes/solicitudes/aprobaciones';
-import type { CatalogoPaginado } from '@/types/Solicitudes/Catalogos/catalogo';
+import type { PaginaConEnlaces } from '@/types/paginacion';
 
 type SolicitudFila = {
     id: number;
@@ -31,7 +31,7 @@ export default function Index({
     buscar,
     estado,
 }: {
-    solicitudes: CatalogoPaginado<SolicitudFila>;
+    solicitudes: PaginaConEnlaces<SolicitudFila>;
     buscar: string;
     estado: string;
 }) {
@@ -191,7 +191,10 @@ export default function Index({
                     </div>
                 )}
                 {solicitudes.total > 0 && (
-                    <CatalogoPagination {...solicitudes} />
+                    <PaginacionResultados
+                        {...solicitudes}
+                        etiqueta="Paginación del catálogo"
+                    />
                 )}
             </section>
         </main>

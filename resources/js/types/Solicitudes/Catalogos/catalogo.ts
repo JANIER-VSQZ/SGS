@@ -1,19 +1,11 @@
 import type { ReactNode } from 'react';
+import type { PaginaConEnlaces } from '@/types/paginacion';
 import type { RouteDefinition } from '@/wayfinder';
 
 export interface RegistroCatalogo {
     id: number;
     nombre: string | null;
     activo: boolean;
-}
-
-export interface CatalogoPaginado<T> {
-    data: T[];
-    total: number;
-    current_page: number;
-    last_page: number;
-    prev_page_url: string | null;
-    next_page_url: string | null;
 }
 
 export interface PermisosCatalogo {
@@ -31,7 +23,7 @@ export interface CatalogoProps<
     T,
     Filtros extends FiltrosCatalogo = FiltrosCatalogo,
 > {
-    registros: CatalogoPaginado<T>;
+    registros: PaginaConEnlaces<T>;
     filtros: Filtros;
     permisos: PermisosCatalogo;
 }

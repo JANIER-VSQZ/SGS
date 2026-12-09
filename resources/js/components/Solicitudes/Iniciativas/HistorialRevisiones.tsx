@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { fechaVisible } from '@/lib/formato';
 import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import type { Observacion, Revision } from '@/types/Solicitudes/revision';
-import { fechaVisible } from './campos-iniciativa';
+import { EstadoAprobacion } from '../EstadosTrabajo';
 import { etiquetaCampo, etiquetaObservacion } from './campos-revision';
-import { EstadoAprobacion } from './EstadosTrabajo';
 
 const estados = {
     pendiente: 'Pendiente',

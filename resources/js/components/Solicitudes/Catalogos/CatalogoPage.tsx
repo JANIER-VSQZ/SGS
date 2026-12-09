@@ -1,11 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import CatalogoFilters from '@/components/Solicitudes/Catalogos/CatalogoFilters';
 import CatalogoTable from '@/components/Solicitudes/Catalogos/CatalogoTable';
 import ConfirmarCambioEstado from '@/components/Solicitudes/Catalogos/ConfirmarCambioEstado';
 import { Button } from '@/components/ui/button';
+import { useDialogoConFoco } from '@/hooks/use-dialogo-con-foco';
 import type {
     CatalogoProps,
     ColumnaCatalogo,
@@ -44,26 +44,17 @@ export default function CatalogoPage<T extends RegistroCatalogo>({
     filtrosAdicionales,
     formulario,
 }: Props<T>) {
-    const [operacion, setOperacion] = useState<Operacion<T> | null>(null);
-    const encabezado = useRef<HTMLHeadingElement>(null);
-    const disparador = useRef<HTMLButtonElement>(null);
-
-    function abrirOperacion(siguiente: Operacion<T>, boton: HTMLButtonElement) {
-        disparador.current = boton;
-        setOperacion(siguiente);
-    }
-
-    function restaurarFoco(event: Event) {
-        event.preventDefault();
-        const destino = disparador.current?.isConnected
-            ? disparador.current
-            : encabezado.current;
-        destino?.focus();
-    }
+    const {
+        dialogo: operacion,
+        encabezado,
+        abrir: abrirOperacion,
+        cerrar,
+        devolverFoco,
+    } = useDialogoConFoco<Operacion<T>>();
 
     const dialogo = {
-        onClose: () => setOperacion(null),
-        onCloseAutoFocus: restaurarFoco,
+        onClose: cerrar,
+        onCloseAutoFocus: devolverFoco,
     };
 
     return (

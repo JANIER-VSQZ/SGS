@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 import type {
     Catalogos,
     Formulario,
@@ -34,36 +33,17 @@ export default function ResumenIniciativa({
     observar,
     ejecucion,
 }: Props) {
-    const compacto = registro !== undefined;
     return (
-        <div
-            className={cn(
-                'grid',
-                compacto
-                    ? 'items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
-                    : 'gap-5',
-            )}
-        >
+        <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <InformacionGeneralLectura
                 formulario={formulario}
                 catalogos={catalogos}
                 persona={persona}
                 registro={registro}
                 observar={observar}
-                compacto={compacto}
             />
-            <section
-                className={cn(
-                    'grid min-w-0',
-                    compacto ? 'rounded-lg border bg-card' : 'gap-3',
-                )}
-            >
-                <h3
-                    className={cn(
-                        'font-semibold',
-                        compacto && 'px-3 py-2.5 sm:px-4',
-                    )}
-                >
+            <section className="grid min-w-0 rounded-lg border bg-card">
+                <h3 className="px-3 py-2.5 font-semibold sm:px-4">
                     Trabajos comunicacionales
                 </h3>
                 {ejecucion && (
@@ -74,18 +54,9 @@ export default function ResumenIniciativa({
                         <AvanceEjecucion resumen={ejecucion} desglose />
                     </div>
                 )}
-                <div
-                    className={cn(
-                        compacto ? 'divide-y border-t' : 'grid gap-3',
-                    )}
-                >
+                <div className="divide-y border-t">
                     {formulario.trabajos.length === 0 && (
-                        <p
-                            className={cn(
-                                'text-sm text-muted-foreground',
-                                compacto && 'px-3 py-2.5 sm:px-4',
-                            )}
-                        >
+                        <p className="px-3 py-2.5 text-sm text-muted-foreground sm:px-4">
                             Sin trabajos registrados.
                         </p>
                     )}
@@ -102,7 +73,7 @@ export default function ResumenIniciativa({
                             catalogos={catalogos}
                             iniciativa={registro?.id}
                             observar={observar}
-                            compacto={compacto}
+                            compacto
                         />
                     ))}
                 </div>

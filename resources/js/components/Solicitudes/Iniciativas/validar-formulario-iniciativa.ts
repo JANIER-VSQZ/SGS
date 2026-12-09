@@ -1,9 +1,5 @@
-import type {
-    Catalogos,
-    Errores,
-    Formulario,
-    Valores,
-} from '@/types/Solicitudes/iniciativa';
+import type { Errores, Valores } from '@/types/Solicitudes/campo';
+import type { Catalogos, Formulario } from '@/types/Solicitudes/iniciativa';
 import {
     camposCoberturaVisibles,
     camposGenerales,
@@ -18,6 +14,7 @@ import {
     validarCampos,
     videoPersonalizado,
 } from './campos-iniciativa';
+import { camposDestinos, valoresConImpresiones } from './campos-servicios';
 import {
     requisitosGenerales,
     requisitosTrabajo,
@@ -171,12 +168,15 @@ export function validarPaso(
             Object.assign(
                 errores,
                 validarCampos(
-                    camposVideo(catalogos).map((entrada) => ({
-                        ...entrada,
-                        requerido:
-                            entrada.requerido ||
-                            videoPersonalizado(entrada, trabajo.video),
-                    })),
+                    [
+                        ...camposVideo(catalogos).map((entrada) => ({
+                            ...entrada,
+                            requerido:
+                                entrada.requerido ||
+                                videoPersonalizado(entrada, trabajo.video),
+                        })),
+                        ...camposDestinos(catalogos, 'video', trabajo.video),
+                    ],
                     trabajo.video,
                     campo + 'video.',
                 ),
@@ -191,8 +191,15 @@ export function validarPaso(
                 Object.assign(
                     errores,
                     validarCampos(
-                        camposProducto(catalogos),
-                        fila.valores,
+                        [
+                            ...camposProducto(catalogos),
+                            ...camposDestinos(
+                                catalogos,
+                                'producto_grafico',
+                                fila.valores,
+                            ),
+                        ],
+                        valoresConImpresiones(fila.valores),
                         prefijo,
                     ),
                 );

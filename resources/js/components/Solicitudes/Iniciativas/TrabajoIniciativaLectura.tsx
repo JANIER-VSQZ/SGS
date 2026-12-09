@@ -6,11 +6,11 @@ import type {
     TrabajoDetalle,
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';
+import { EstadosTrabajo } from '../EstadosTrabajo';
 import { CamposLectura } from './Campos';
 import { camposTrabajo } from './campos-iniciativa';
 import type { DestinoRevision } from './campos-revision';
 import DetalleTrabajoLectura from './DetalleTrabajoLectura';
-import { EstadosTrabajo } from './EstadosTrabajo';
 import SeccionAdjuntosLectura from './SeccionAdjuntosLectura';
 
 export default function TrabajoIniciativaLectura({

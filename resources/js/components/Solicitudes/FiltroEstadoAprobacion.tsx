@@ -1,6 +1,6 @@
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
+import { aprobaciones } from '@/components/Solicitudes/opciones-trabajo';
 import { Label } from '@/components/ui/label';
-import { claseControl } from './Campos';
-import { aprobaciones } from './campos-iniciativa';
 
 export default function FiltroEstadoAprobacion({
     estado,

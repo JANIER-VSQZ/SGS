@@ -11,6 +11,7 @@ use App\Models\Solicitudes\Archivos\TipoServicioUsoArchivo;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
 use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
+use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\TipoServicio;
@@ -160,6 +161,157 @@ test('comunicaciones registra planificaciones con la fecha de ocurrencia y sin e
 
     $this->postJson(route('iniciativas.store'), ['origen' => 'solicitud'] + Arr::except($datos, ['planificacion']))
         ->assertConflict();
+});
+
+test('registra los destinos solicitados por video y por pieza gráfica', function (string $origen, string $rol, string $alta, string $guardado): void {
+    $usuario = usuarioIniciativas($rol);
+    $plataforma = Plataforma::factory()->create();
+    $segundaPlataforma = Plataforma::factory()->create();
+    $inactiva = Plataforma::factory()->inactivo()->create();
+    $video = trabajoParaIniciativa();
+    $graficos = trabajoParaIniciativa('producto_grafico');
+    $video['video'] += [
+        'requiere_publicacion' => true,
+        'plataformas_publicacion_ids' => [(string) $plataforma->id, $segundaPlataforma->id],
+        'fecha_publicacion_programada' => '2027-03-22T16:30',
+    ];
+    $graficos['graficos'][0] += [
+        'requiere_publicacion' => true,
+        'plataformas_publicacion_ids' => [$plataforma->id, $segundaPlataforma->id],
+        'fecha_publicacion_programada' => '2027-03-24T07:00',
+        'requiere_impresion' => true,
+    ];
+    $graficos['graficos'][1] += ['requiere_impresion' => true, 'cantidad_impresiones_solicitadas' => 120];
+    $datos = ['origen' => $origen] + datosIniciativa([$video, $graficos]);
+    if ($origen === 'planificacion') {
+        $datos['planificacion'] = ['fecha_ocurrencia' => '2027-03-23T08:00'];
+    }
+
+    $this->actingAs($usuario)->get(route($alta))->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('catalogos.plataformas', fn ($opciones) => collect($opciones)->pluck('id')->contains($plataforma->id)
+            && ! collect($opciones)->pluck('id')->contains($inactiva->id))
+    );
+    $respuesta = $this->post(route($guardado), ['datos' => json_encode($datos)])->assertSessionHasNoErrors();
+
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $respuesta->assertRedirect();
+    $videoGuardado = $iniciativa->trabajos()->oldest('id')->firstOrFail()->detalleVideo;
+    $this->assertDatabaseHas($videoGuardado, [
+        'requiere_publicacion' => true,
+        'plataforma_publicacion_id' => $plataforma->id,
+        'fecha_publicacion_programada' => '2027-03-22 16:30:00',
+    ]);
+    $productos = $iniciativa->trabajos()->latest('id')->firstOrFail()->detallesGraficos()->orderBy('id')->get();
+    $this->assertDatabaseHas($productos[0], [
+        'requiere_publicacion' => true,
+        'plataforma_publicacion_id' => $plataforma->id,
+        'fecha_publicacion_programada' => '2027-03-24 07:00:00',
+        'requiere_impresion' => true,
+        'cantidad_impresiones_solicitadas' => 2,
+    ]);
+    $this->assertDatabaseHas($productos[1], [
+        'requiere_publicacion' => false,
+        'plataforma_publicacion_id' => null,
+        'requiere_impresion' => true,
+        'cantidad_impresiones_solicitadas' => 120,
+    ]);
+    $detalle = $origen === 'solicitud'
+        ? route('solicitudes.show', ['codigo' => $iniciativa->codigo])
+        : route('iniciativas.show', $iniciativa);
+    $this->get($detalle)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('iniciativa.trabajos.0.video.fecha_publicacion_programada', '2027-03-22T16:30')
+        ->where('iniciativa.trabajos.0.video.plataformas_publicacion_ids', [$plataforma->id, $segundaPlataforma->id])
+        ->missing('iniciativa.trabajos.0.video.requiere_impresion')
+        ->missing('iniciativa.trabajos.0.video.cantidad_impresiones_solicitadas')
+        ->where('iniciativa.trabajos.1.graficos.0.plataformas_publicacion_ids', [$plataforma->id, $segundaPlataforma->id])
+        ->where('iniciativa.trabajos.1.graficos.1.cantidad_impresiones_solicitadas', 120)
+    );
+})->with([
+    'solicitud' => ['solicitud', Role::SOLICITANTE, 'solicitudes.create', 'solicitudes.store'],
+    'campaña' => ['planificacion', Role::COMUNICACIONES, 'planificaciones.create', 'iniciativas.store'],
+]);
+
+test('valida los datos de impresión y publicación contra su destino y su pieza', function (): void {
+    $usuario = usuarioIniciativas();
+    $plataforma = Plataforma::factory()->create();
+    $inactiva = Plataforma::factory()->inactivo()->create();
+    $video = trabajoParaIniciativa();
+    $graficos = trabajoParaIniciativa('producto_grafico');
+    $video['video'] += ['requiere_publicacion' => '1'];
+    $graficos['graficos'][0] += [
+        'requiere_publicacion' => true,
+        'plataformas_publicacion_ids' => [$inactiva->id],
+        'fecha_publicacion_programada' => '2027-03-24T07:00',
+        'requiere_impresion' => false,
+        'cantidad_impresiones_solicitadas' => 25,
+    ];
+    $graficos['graficos'][1] += [
+        'requiere_publicacion' => true,
+        'plataformas_publicacion_ids' => [$plataforma->id, (string) $plataforma->id],
+        'fecha_publicacion_programada' => '2027-03-24T07:00',
+        'requiere_impresion' => true,
+        'cantidad_impresiones_solicitadas' => 0,
+    ];
+
+    $this->actingAs($usuario)->postJson(route('solicitudes.store'), datosIniciativa([$video, $graficos]))
+        ->assertUnprocessable()->assertJsonValidationErrors([
+            'trabajos.0.video.plataformas_publicacion_ids',
+            'trabajos.0.video.fecha_publicacion_programada',
+            'trabajos.1.graficos.0.plataformas_publicacion_ids.0',
+            'trabajos.1.graficos.0.cantidad_impresiones_solicitadas',
+            'trabajos.1.graficos.1.cantidad_impresiones_solicitadas',
+            'trabajos.1.graficos.1.plataformas_publicacion_ids.1',
+        ]);
+    $this->assertDatabaseEmpty('iniciativas_comunicacionales');
+});
+
+test('rechaza los campos de impresión en el detalle de video', function (string $campo, int|bool $valor): void {
+    $usuario = usuarioIniciativas();
+    $video = trabajoParaIniciativa();
+    $video['video'][$campo] = $valor;
+
+    $this->actingAs($usuario)->postJson(route('solicitudes.store'), datosIniciativa([$video]))
+        ->assertUnprocessable()->assertJsonValidationErrors('trabajos.0.video');
+
+    $this->assertDatabaseEmpty('iniciativas_comunicacionales');
+})->with([
+    'destino de impresión' => ['requiere_impresion', true],
+    'cantidad de impresiones' => ['cantidad_impresiones_solicitadas', 5],
+]);
+
+test('permite ampliar y limpiar una publicación guardada con el formato de plataforma única', function (): void {
+    $actor = usuarioIniciativas(Role::COMUNICACIONES);
+    $plataforma = Plataforma::factory()->create();
+    $otraPlataforma = Plataforma::factory()->create();
+    $video = trabajoParaIniciativa();
+    $video['video'] += [
+        'requiere_publicacion' => true,
+        'plataforma_publicacion_id' => $plataforma->id,
+        'fecha_publicacion_programada' => '2027-03-22T16:30',
+    ];
+    $datos = ['origen' => 'planificacion', 'planificacion' => ['fecha_ocurrencia' => '2027-03-23T08:00']] + datosIniciativa([$video]);
+    $this->actingAs($actor)->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $plataforma->update(['activo' => false]);
+    $url = route('iniciativas.update', $iniciativa);
+
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['trabajos'][0]['titulo'] = 'Video actualizado';
+    unset($edicion['trabajos'][0]['video']['plataforma_publicacion_id']);
+    $edicion['trabajos'][0]['video']['plataformas_publicacion_ids'] = [$plataforma->id, $otraPlataforma->id];
+    $this->from(route('iniciativas.edit', $iniciativa))->put($url, $edicion)->assertSessionHasNoErrors();
+    $detalle = $iniciativa->trabajos()->sole()->detalleVideo;
+    expect($detalle->plataformasPublicacion()->get()->modelKeys())->toBe([$plataforma->id, $otraPlataforma->id]);
+
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['trabajos'][0]['video'] = ['tipo_produccion' => 'produccion', 'requiere_publicacion' => false];
+    $this->put($url, $edicion)->assertSessionHasNoErrors();
+    $this->assertDatabaseHas($detalle, [
+        'requiere_publicacion' => false,
+        'plataforma_publicacion_id' => null,
+        'fecha_publicacion_programada' => null,
+    ]);
+    expect($detalle->plataformasPublicacion()->exists())->toBeFalse();
 });
 
 test('el listado de planificaciones muestra las actividades y filtra por su fecha de ocurrencia', function () {

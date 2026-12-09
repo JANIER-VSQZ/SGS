@@ -2,10 +2,10 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import type { Errores, Fila, Valores } from '@/types/Solicitudes/iniciativa';
+import type { Campo, Errores, Valores } from '@/types/Solicitudes/campo';
+import type { Fila } from '@/types/Solicitudes/iniciativa';
 import { Campos } from './Campos';
 import { extraerCampos } from './campos-iniciativa';
-import type { Campo } from './campos-iniciativa';
 
 type FilasProps = {
     titulo: string;

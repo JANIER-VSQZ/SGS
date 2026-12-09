@@ -1,16 +1,17 @@
 import { useForm } from '@inertiajs/react';
 import { useId } from 'react';
 import InputError from '@/components/input-error';
-import { CampoEditable } from '@/components/Solicitudes/Iniciativas/Campos';
+import CampoEditable from '@/components/Solicitudes/CampoEditable';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { store, update } from '@/routes/trabajos/entregables';
+import type { LimitesAdjuntos } from '@/types/Solicitudes/adjunto';
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     DestinoEntregable,
     EntregableTrabajo,
     UsoEntregable,
 } from '@/types/Solicitudes/entregable';
-import type { Errores, LimitesAdjuntos } from '@/types/Solicitudes/iniciativa';
 import type { TrabajoGestion } from '@/types/Solicitudes/trabajo';
 import FormularioTrabajoDialog from '../FormularioTrabajoDialog';
 import type { CierreDialogoTrabajo } from '../FormularioTrabajoDialog';

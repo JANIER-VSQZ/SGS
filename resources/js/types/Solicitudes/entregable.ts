@@ -1,4 +1,4 @@
-import type { LimitesAdjuntos } from './iniciativa';
+import type { LimitesAdjuntos } from '@/types/Solicitudes/adjunto';
 
 export type DestinoEntregable = 'publicacion' | 'impresion' | 'entrega';
 export type EstadoDestino = 'no_aplica' | 'pendiente' | 'realizado';

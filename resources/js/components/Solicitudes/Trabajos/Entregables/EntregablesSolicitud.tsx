@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
+import { fechaVisible } from '@/lib/formato';
 import { descargar } from '@/routes/solicitudes/entregables';
 import type { EntregablesPorTrabajo } from '@/types/Solicitudes/entregable';
 import AdjuntosEntregable from './AdjuntosEntregable';

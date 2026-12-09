@@ -1,7 +1,7 @@
 import { ExternalLink, Plus } from 'lucide-react';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { fechaVisible } from '@/lib/formato';
 import type { EntregableTrabajo } from '@/types/Solicitudes/entregable';
 import type { OperacionPublicacion } from './PublicacionDialog';
 

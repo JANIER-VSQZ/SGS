@@ -1,6 +1,9 @@
+import {
+    aprobaciones,
+    ejecuciones,
+} from '@/components/Solicitudes/opciones-trabajo';
 import { Badge } from '@/components/ui/badge';
 import type { TrabajoResumen } from '@/types/Solicitudes/iniciativa';
-import { aprobaciones, ejecuciones } from './campos-iniciativa';
 
 export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
     return (

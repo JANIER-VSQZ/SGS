@@ -1,4 +1,4 @@
-import type { CatalogoPaginado } from './Catalogos/catalogo';
+import type { PaginaConEnlaces } from '@/types/paginacion';
 import type { EntregablesTrabajoProps } from './entregable';
 import type {
     Catalogos,
@@ -61,7 +61,7 @@ export type FiltrosTrabajo = Partial<{
 }>;
 
 export type TrabajosListadoProps = {
-    trabajos: CatalogoPaginado<TrabajoFila>;
+    trabajos: PaginaConEnlaces<TrabajoFila>;
     filtros: FiltrosTrabajo;
     servicios: OpcionTrabajo[];
     prioridades: OpcionTrabajo[];

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,7 +13,6 @@ import { Label } from '@/components/ui/label';
 import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import type { AccionArchivo } from '@/types/Solicitudes/revision';
 import { accionesArchivo } from './AvisoObservaciones';
-import { claseControl } from './Campos';
 import { opcionesTrabajo } from './campos-revision';
 import type { DestinoRevision } from './campos-revision';
 

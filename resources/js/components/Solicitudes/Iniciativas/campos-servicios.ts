@@ -1,8 +1,5 @@
-import type {
-    Catalogos,
-    Opcion,
-    Valores,
-} from '@/types/Solicitudes/iniciativa';
+import type { Campo, Opcion, Valores } from '@/types/Solicitudes/campo';
+import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import {
     enlace,
     fecha,
@@ -11,7 +8,6 @@ import {
     parrafo,
     texto,
 } from './campos-formulario';
-import type { Campo } from './campos-formulario';
 
 const camposDeSede = [
     'municipio_id',
@@ -230,6 +226,64 @@ export function videoPersonalizado(campo: Campo, valores: Valores): boolean {
             (Boolean(seleccion) &&
                 !campo.opciones?.some(({ id }) => id === seleccion)))
     );
+}
+
+export function camposDestinos(
+    catalogos: Catalogos,
+    servicio: 'video' | 'producto_grafico',
+    valores?: Valores,
+): Campo[] {
+    const publicacion = !valores || valores.requiere_publicacion === true;
+    const admiteImpresion = servicio === 'producto_grafico';
+    const impresion =
+        admiteImpresion && (!valores || valores.requiere_impresion === true);
+
+    return [
+        marca('requiere_publicacion', 'Se publica'),
+        ...(admiteImpresion ? [marca('requiere_impresion', 'Se imprime')] : []),
+        ...(publicacion
+            ? [
+                  {
+                      nombre: 'plataformas_publicacion_ids',
+                      etiqueta: 'Plataformas de publicación',
+                      tipo: 'seleccion-multiple' as const,
+                      opciones: catalogos.plataformas,
+                      requerido: true,
+                  },
+                  {
+                      ...fecha(
+                          'fecha_publicacion_programada',
+                          'Fecha y hora programadas para publicación',
+                          true,
+                      ),
+                      placeholder: 'Hora de Honduras.',
+                  },
+              ]
+            : []),
+        ...(impresion
+            ? [
+                  {
+                      nombre: 'cantidad_impresiones_solicitadas',
+                      etiqueta: 'Cantidad de impresiones solicitadas',
+                      tipo: 'number' as const,
+                      min: 1,
+                      limiteNumerico: 4294967295,
+                      paso: 1,
+                      requerido: true,
+                  },
+              ]
+            : []),
+    ];
+}
+
+export function valoresConImpresiones(valores: Valores): Valores {
+    return {
+        ...valores,
+        cantidad_impresiones_solicitadas:
+            valores.cantidad_impresiones_solicitadas ??
+            valores.cantidad_piezas ??
+            null,
+    };
 }
 
 export const camposProducto = (catalogos: Catalogos): Campo[] => [

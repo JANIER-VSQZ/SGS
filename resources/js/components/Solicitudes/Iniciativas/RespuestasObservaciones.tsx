@@ -1,12 +1,13 @@
 import InputError from '@/components/input-error';
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import type { Catalogos, Errores } from '@/types/Solicitudes/iniciativa';
+import type { Errores } from '@/types/Solicitudes/campo';
+import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import type {
     Observacion,
     RespuestasRevision,
 } from '@/types/Solicitudes/revision';
-import { claseControl } from './Campos';
 import { etiquetaObservacion } from './campos-revision';
 
 export default function RespuestasObservaciones({

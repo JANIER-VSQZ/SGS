@@ -1,16 +1,12 @@
+import { origenes } from '@/components/Solicitudes/opciones-trabajo';
+import type { Errores, Valor } from '@/types/Solicitudes/campo';
 import type {
     Catalogos,
-    Errores,
     Formulario,
     Persona,
-    Valor,
 } from '@/types/Solicitudes/iniciativa';
 import { CampoEditable, Campos } from './Campos';
-import {
-    camposGenerales,
-    camposPlanificacion,
-    origenes,
-} from './campos-iniciativa';
+import { camposGenerales, camposPlanificacion } from './campos-iniciativa';
 
 export default function InformacionGeneral({
     catalogos,

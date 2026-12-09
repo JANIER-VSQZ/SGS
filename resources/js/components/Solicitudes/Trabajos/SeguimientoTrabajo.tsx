@@ -1,11 +1,11 @@
 import { useForm } from '@inertiajs/react';
 import { ChevronRight, MessageSquarePlus } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { CampoEditable } from '@/components/Solicitudes/Iniciativas/Campos';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
-import EventosIniciativa from '@/components/Solicitudes/Iniciativas/EventosIniciativa';
+import CampoEditable from '@/components/Solicitudes/CampoEditable';
+import HistorialEventos from '@/components/Solicitudes/HistorialEventos';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { fechaVisible } from '@/lib/formato';
 import { store } from '@/routes/trabajos/observaciones';
 import type {
     AsignacionTrabajo,
@@ -119,7 +119,7 @@ export function SeguimientoTrabajo({
                         Todavía no hay cambios registrados.
                     </p>
                 ) : (
-                    <EventosIniciativa
+                    <HistorialEventos
                         titulo="Cambios registrados"
                         eventos={trabajo.historial}
                     />
@@ -141,7 +141,7 @@ export function SeguimientoTrabajo({
                             Sin observaciones registradas.
                         </p>
                     ) : (
-                        <EventosIniciativa
+                        <HistorialEventos
                             titulo="Observaciones registradas"
                             eventos={trabajo.observaciones}
                         />

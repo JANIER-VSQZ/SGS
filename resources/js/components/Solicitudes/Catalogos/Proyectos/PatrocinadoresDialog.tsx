@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import EstadoActivo from '@/components/estado-activo';
 import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -155,17 +155,9 @@ export default function PatrocinadoresDialog({
                                     <span className="text-sm font-medium wrap-anywhere">
                                         {patrocinador.nombre}
                                     </span>
-                                    <Badge
-                                        variant={
-                                            patrocinador.activo
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {patrocinador.activo
-                                            ? 'Activo'
-                                            : 'Inactivo'}
-                                    </Badge>
+                                    <EstadoActivo
+                                        activo={patrocinador.activo}
+                                    />
                                 </div>
                                 {(permisos.editar ||
                                     permisos.cambiarEstado) && (

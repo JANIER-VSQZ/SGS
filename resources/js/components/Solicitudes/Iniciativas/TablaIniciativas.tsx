@@ -1,15 +1,16 @@
 import { Link } from '@inertiajs/react';
 import { Eye, Pencil, XCircle } from 'lucide-react';
-import CatalogoPagination from '@/components/Solicitudes/Catalogos/CatalogoPagination';
+import { PaginacionResultados } from '@/components/paginacion';
+import { origenes } from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
+import { fechaVisible } from '@/lib/formato';
 import { edit, show } from '@/routes/iniciativas';
 import type {
     IniciativaFila,
     ListadoProps,
 } from '@/types/Solicitudes/iniciativa';
+import { EstadosTrabajo } from '../EstadosTrabajo';
 import AvanceEjecucion from './AvanceEjecucion';
-import { fechaVisible, origenes } from './campos-iniciativa';
-import { EstadosTrabajo } from './EstadosTrabajo';
 
 export default function TablaIniciativas({
     iniciativas,
@@ -193,7 +194,10 @@ export default function TablaIniciativas({
                     </tbody>
                 </table>
             </div>
-            <CatalogoPagination {...iniciativas} />
+            <PaginacionResultados
+                {...iniciativas}
+                etiqueta="Paginación del catálogo"
+            />
         </>
     );
 }

@@ -1,18 +1,11 @@
-import { useId } from 'react';
-import type { ReactNode } from 'react';
-import InputError from '@/components/input-error';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import type { ComponentProps, ReactNode } from 'react';
+import ControlCampoEditable from '@/components/Solicitudes/CampoEditable';
+import { fechaVisible } from '@/lib/formato';
 import { cn } from '@/lib/utils';
+import type { Campo, Errores, Valor, Valores } from '@/types/Solicitudes/campo';
 import AvisoObservaciones from './AvisoObservaciones';
+import { esEnlace } from './campos-iniciativa';
 import { useObservacionesCampo } from './observaciones-contexto';
-import type { Campo } from './campos-iniciativa';
-import { esEnlace, fechaVisible } from './campos-iniciativa';
-import type { Errores, Valor, Valores } from '@/types/Solicitudes/iniciativa';
-
-export const claseControl =
-    'border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 text-sm focus-visible:ring-[3px] focus-visible:outline-none aria-invalid:border-destructive dark:bg-input/30';
 
 type Props = {
     campos: Campo[];
@@ -37,7 +30,14 @@ export function Campos({
                     campo={campo}
                     valor={valores[campo.nombre]}
                     onChange={(valor) => actualizar(campo.nombre, valor)}
-                    error={errores[prefijo + campo.nombre]}
+                    error={
+                        errores[prefijo + campo.nombre] ??
+                        (campo.tipo === 'seleccion-multiple'
+                            ? Object.entries(errores).find(([ruta]) =>
+                                  ruta.startsWith(prefijo + campo.nombre + '.'),
+                              )?.[1]
+                            : undefined)
+                    }
                     ruta={prefijo + campo.nombre}
                 />
             ))}
@@ -46,136 +46,22 @@ export function Campos({
 }
 
 export function CampoEditable({
-    campo,
-    valor,
-    onChange,
-    error,
     ruta,
-}: {
-    campo: Campo;
-    valor: Valor | undefined;
-    onChange: (valor: Valor) => void;
-    error?: string;
+    ...props
+}: Omit<ComponentProps<typeof ControlCampoEditable>, 'aviso'> & {
     ruta?: string;
 }) {
-    const id = useId();
     const observaciones = useObservacionesCampo(ruta ?? '');
-    const accesibilidad = {
-        id,
-        'aria-invalid': Boolean(error),
-        'aria-describedby':
-            [
-                error && id + '-error',
-                observaciones.length > 0 && id + '-observaciones',
-                campo.tipo === 'datetime-local' &&
-                    campo.placeholder &&
-                    id + '-ayuda',
-            ]
-                .filter(Boolean)
-                .join(' ') || undefined,
-        'aria-required': campo.requerido,
-    };
-    const texto =
-        typeof valor === 'string' || typeof valor === 'number'
-            ? String(valor)
-            : '';
-    let control: ReactNode;
-    if (campo.tipo === 'select') {
-        control = (
-            <select
-                {...accesibilidad}
-                value={texto}
-                className={claseControl}
-                onChange={(evento) => onChange(evento.target.value)}
-            >
-                <option value="">
-                    {campo.placeholder ??
-                        (campo.requerido ? 'Seleccionar' : 'Sin seleccionar')}
-                </option>
-                {campo.opciones
-                    ?.filter(
-                        (opcion) =>
-                            opcion.activo !== false ||
-                            String(opcion.id) === texto,
-                    )
-                    .map((opcion) => (
-                        <option key={opcion.id} value={opcion.id}>
-                            {opcion.nombre}
-                            {opcion.activo === false && ' (inactivo)'}
-                        </option>
-                    ))}
-            </select>
-        );
-    } else if (campo.tipo === 'parrafo') {
-        control = (
-            <textarea
-                {...accesibilidad}
-                value={texto}
-                placeholder={campo.placeholder}
-                maxLength={campo.max}
-                rows={3}
-                className={claseControl}
-                onChange={(evento) => onChange(evento.target.value)}
-            />
-        );
-    } else if (campo.tipo === 'boolean') {
-        return (
-            <div className="grid gap-2">
-                <div className="flex items-center gap-2">
-                    <Checkbox
-                        {...accesibilidad}
-                        checked={valor === true}
-                        onCheckedChange={(marcado) =>
-                            onChange(marcado === true)
-                        }
-                    />
-                    <Label htmlFor={id}>{campo.etiqueta}</Label>
-                </div>
-                {observaciones.length > 0 && (
-                    <div id={id + '-observaciones'}>
-                        <AvisoObservaciones observaciones={observaciones} />
-                    </div>
-                )}
-                <InputError id={id + '-error'} message={error} />
-            </div>
-        );
-    } else {
-        control = (
-            <Input
-                {...accesibilidad}
-                min={campo.min}
-                max={campo.limiteNumerico}
-                step={campo.paso}
-                maxLength={campo.max}
-                placeholder={campo.placeholder}
-                type={
-                    campo.tipo === 'texto' || !campo.tipo ? 'text' : campo.tipo
-                }
-                value={texto}
-                onChange={(evento) => onChange(evento.target.value)}
-            />
-        );
-    }
 
     return (
-        <div className="grid min-w-0 content-start gap-2">
-            <Label htmlFor={id}>
-                {campo.etiqueta}
-                {campo.requerido && <span aria-hidden="true">*</span>}
-            </Label>
-            {observaciones.length > 0 && (
-                <div id={id + '-observaciones'}>
+        <ControlCampoEditable
+            {...props}
+            aviso={
+                observaciones.length > 0 ? (
                     <AvisoObservaciones observaciones={observaciones} />
-                </div>
-            )}
-            {control}
-            {campo.tipo === 'datetime-local' && campo.placeholder && (
-                <p id={id + '-ayuda'} className="text-xs text-muted-foreground">
-                    {campo.placeholder}
-                </p>
-            )}
-            <InputError id={id + '-error'} message={error} />
-        </div>
+                ) : undefined
+            }
+        />
     );
 }
 
@@ -199,15 +85,28 @@ export function CamposLectura({
         >
             {campos.map((campo) => {
                 const valor = valores[campo.nombre];
-                if ((valor == null || valor === '') && !accion) {
+                const vacio =
+                    valor == null ||
+                    valor === '' ||
+                    (Array.isArray(valor) && valor.length === 0);
+                if (vacio && !accion) {
                     return null;
                 }
                 let contenido: ReactNode =
                     valor == null || valor === ''
                         ? 'Sin indicar'
                         : String(valor);
-                if (valor == null || valor === '') {
+                if (vacio) {
                     contenido = 'Sin indicar';
+                } else if (
+                    campo.tipo === 'seleccion-multiple' &&
+                    Array.isArray(valor)
+                ) {
+                    contenido =
+                        campo.opciones
+                            ?.filter(({ id }) => valor.includes(Number(id)))
+                            .map(({ nombre }) => nombre)
+                            .join(', ') || '—';
                 } else if (campo.tipo === 'select') {
                     contenido =
                         campo.opciones?.find(

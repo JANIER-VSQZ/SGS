@@ -1,5 +1,5 @@
 import { Download, FileText, Link2 } from 'lucide-react';
-import { tamano } from '@/components/Solicitudes/Iniciativas/EnlaceAdjunto';
+import { tamanoArchivo } from '@/lib/formato';
 import type { ArchivoEntregable } from '@/types/Solicitudes/entregable';
 
 export function DatosAdjunto({
@@ -49,7 +49,7 @@ export function DatosAdjunto({
                     {archivo.uso}
                     {archivo.es_enlace && ' · Enlace externo'}
                     {archivo.tamano_bytes !== null &&
-                        ' · ' + tamano(archivo.tamano_bytes)}
+                        ' · ' + tamanoArchivo(archivo.tamano_bytes)}
                     {mostrarVisibilidad &&
                         (archivo.es_interno ? ' · Interno' : ' · Compartible')}
                 </p>

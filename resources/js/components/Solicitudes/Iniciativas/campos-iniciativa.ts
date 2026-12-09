@@ -1,14 +1,8 @@
+import type { Campo } from '@/types/Solicitudes/campo';
 import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import { fecha, opcion, parrafo, texto } from './campos-formulario';
-import type { Campo } from './campos-formulario';
 
-export {
-    esEnlace,
-    extraerCampos,
-    fechaVisible,
-    validarCampos,
-} from './campos-formulario';
-export type { Campo } from './campos-formulario';
+export { esEnlace, extraerCampos, validarCampos } from './campos-formulario';
 export {
     campoDepartamento,
     campoDimension,
@@ -24,26 +18,6 @@ export {
     modalidadCobertura,
     videoPersonalizado,
 } from './campos-servicios';
-
-export const origenes = [
-    { id: 'solicitud', nombre: 'Solicitud' },
-    { id: 'planificacion', nombre: 'Campaña' },
-];
-export const aprobaciones = [
-    { id: 'pendiente', nombre: 'Pendiente' },
-    { id: 'en_revision', nombre: 'En revisión' },
-    { id: 'requiere_cambios', nombre: 'Requiere cambios' },
-    { id: 'aceptada', nombre: 'Aceptada' },
-    { id: 'rechazada', nombre: 'Rechazada' },
-    { id: 'retirada', nombre: 'Retirada' },
-];
-export const ejecuciones = [
-    { id: 'sin_iniciar', nombre: 'Sin iniciar' },
-    { id: 'en_curso', nombre: 'En curso' },
-    { id: 'en_pausa', nombre: 'En pausa' },
-    { id: 'terminado', nombre: 'Terminado' },
-    { id: 'cancelado', nombre: 'Cancelado' },
-];
 
 export const camposGenerales = (catalogos: Catalogos): Campo[] => [
     {

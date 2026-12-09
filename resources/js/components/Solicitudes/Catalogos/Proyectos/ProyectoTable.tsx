@@ -1,7 +1,7 @@
-import { Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { useRef } from 'react';
-import { Badge } from '@/components/ui/badge';
+import EstadoActivo from '@/components/estado-activo';
+import { PaginacionRango } from '@/components/paginacion';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -110,17 +110,7 @@ export default function ProyectoTable({
                                     )}
                                 </td>
                                 <td className="px-4 py-3">
-                                    <Badge
-                                        variant={
-                                            proyecto.activo
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {proyecto.activo
-                                            ? 'Activo'
-                                            : 'Inactivo'}
-                                    </Badge>
+                                    <EstadoActivo activo={proyecto.activo} />
                                 </td>
 
                                 {mostrarAcciones && (
@@ -149,45 +139,15 @@ export default function ProyectoTable({
                 </table>
             </div>
 
-            {proyectos.total > 0 && (
-                <nav
-                    aria-label="Paginación"
-                    className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3"
-                >
-                    <p className="text-sm text-muted-foreground">
-                        {proyectos.from ?? 0}–{proyectos.to ?? 0} de{' '}
-                        {proyectos.total}
-                    </p>
-                    <div className="flex items-center gap-2">
-                        {proyectos.prev_page_url && (
-                            <Button variant="outline" size="icon" asChild>
-                                <Link
-                                    href={proyectos.prev_page_url}
-                                    aria-label="Página anterior"
-                                    preserveScroll
-                                >
-                                    <ChevronLeft />
-                                </Link>
-                            </Button>
-                        )}
-                        <span className="text-sm" aria-current="page">
-                            Página {proyectos.current_page} de{' '}
-                            {proyectos.last_page}
-                        </span>
-                        {proyectos.next_page_url && (
-                            <Button variant="outline" size="icon" asChild>
-                                <Link
-                                    href={proyectos.next_page_url}
-                                    aria-label="Página siguiente"
-                                    preserveScroll
-                                >
-                                    <ChevronRight />
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
-                </nav>
-            )}
+            <PaginacionRango
+                desde={proyectos.from ?? 0}
+                hasta={proyectos.to ?? 0}
+                total={proyectos.total}
+                pagina={proyectos.current_page}
+                ultima={proyectos.last_page}
+                anterior={proyectos.prev_page_url}
+                siguiente={proyectos.next_page_url}
+            />
         </>
     );
 }

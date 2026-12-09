@@ -1,6 +1,7 @@
 import { MessageSquarePlus } from 'lucide-react';
+import { origenes } from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { fechaVisible } from '@/lib/formato';
 import type {
     Catalogos,
     Formulario,
@@ -9,12 +10,7 @@ import type {
 } from '@/types/Solicitudes/iniciativa';
 import BotonObservar from './BotonObservar';
 import { CamposLectura } from './Campos';
-import {
-    camposGenerales,
-    camposPlanificacion,
-    fechaVisible,
-    origenes,
-} from './campos-iniciativa';
+import { camposGenerales, camposPlanificacion } from './campos-iniciativa';
 import type { DestinoRevision } from './campos-revision';
 import SeccionAdjuntosLectura from './SeccionAdjuntosLectura';
 
@@ -24,7 +20,6 @@ export default function InformacionGeneralLectura({
     persona,
     registro,
     observar,
-    compacto,
 }: {
     formulario: Pick<
         Formulario,
@@ -37,19 +32,13 @@ export default function InformacionGeneralLectura({
         'id' | 'creador' | 'fecha_registro' | 'fecha_envio'
     >;
     observar?: (destino: DestinoRevision) => void;
-    compacto: boolean;
 }) {
     const origen = origenes.find(
         (origen) => origen.id === formulario.origen,
     )?.nombre;
 
     return (
-        <section
-            className={cn(
-                'grid min-w-0 rounded-lg border',
-                compacto ? 'gap-2.5 bg-card p-3 sm:p-4' : 'gap-4 p-4 sm:p-5',
-            )}
-        >
+        <section className="grid min-w-0 gap-2.5 rounded-lg border bg-card p-3 sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">Información general</h3>
                 {observar && (
@@ -68,14 +57,7 @@ export default function InformacionGeneralLectura({
                     </Button>
                 )}
             </div>
-            <dl
-                className={cn(
-                    'grid text-sm wrap-anywhere',
-                    compacto
-                        ? 'gap-x-4 gap-y-2 border-b pb-2.5 min-[360px]:grid-cols-2 [&_dt]:text-xs'
-                        : 'gap-x-6 gap-y-4 sm:grid-cols-2',
-                )}
-            >
+            <dl className="grid gap-x-4 gap-y-2 border-b pb-2.5 text-sm wrap-anywhere min-[360px]:grid-cols-2 [&_dt]:text-xs">
                 <div>
                     <dt className="text-muted-foreground">Origen</dt>
                     <dd>{origen}</dd>
@@ -124,12 +106,12 @@ export default function InformacionGeneralLectura({
             <CamposLectura
                 campos={camposGenerales(catalogos).filter(
                     (campo) =>
-                        !compacto ||
+                        !registro ||
                         observar ||
                         campo.nombre !== 'nombre_actividad',
                 )}
                 valores={formulario.general}
-                compacto={compacto}
+                compacto
                 accion={
                     observar &&
                     ((campo) => (
@@ -150,14 +132,14 @@ export default function InformacionGeneralLectura({
                 <CamposLectura
                     campos={camposPlanificacion(catalogos)}
                     valores={formulario.planificacion}
-                    compacto={compacto}
+                    compacto
                 />
             )}
             <SeccionAdjuntosLectura
                 adjuntos={formulario.adjuntos}
                 iniciativa={registro?.id}
                 observar={observar}
-                compacto={compacto}
+                compacto
             />
         </section>
     );

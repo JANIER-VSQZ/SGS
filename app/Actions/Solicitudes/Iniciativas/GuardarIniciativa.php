@@ -10,6 +10,8 @@ use App\Enums\Solicitudes\CodigoTipoServicio;
 use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
+use App\Models\Solicitudes\Trabajos\DetalleVideo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
@@ -18,6 +20,7 @@ use App\Services\Solicitudes\Iniciativas\AlmacenamientoAdjuntos;
 use App\Services\Solicitudes\Iniciativas\CambiosSolicitud;
 use App\Services\Solicitudes\Iniciativas\RequisitosAdjuntos;
 use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -201,7 +204,7 @@ class GuardarIniciativa
 
             match ($tipo) {
                 CodigoTipoServicio::COBERTURA => $this->guardarCobertura($trabajo, $fila['cobertura'], "$campo.cobertura"),
-                CodigoTipoServicio::VIDEO => $this->guardar($trabajo->detalleVideo()->firstOrNew()->fill($fila['video'])),
+                CodigoTipoServicio::VIDEO => $this->guardarDetalleConDestinos($trabajo->detalleVideo()->firstOrNew(), $fila['video']),
                 CodigoTipoServicio::PRODUCTO_GRAFICO => $this->sincronizar($trabajo->detallesGraficos(), array_values(array_map(
                     fn (array $producto): array => $producto + [
                         'dimensiones_id' => null,
@@ -210,7 +213,7 @@ class GuardarIniciativa
                         'unidad_medida_personalizada' => null,
                     ],
                     $fila['graficos'],
-                )), "$campo.graficos"),
+                )), "$campo.graficos", $this->guardarDetalleConDestinos(...)),
             };
 
             $reemplazos += $this->guardarAdjuntos($trabajo, $usuario, $fila, "$campo.", $rutasNuevas, $reenvio);
@@ -258,14 +261,43 @@ class GuardarIniciativa
         $this->sincronizar($detalle->personasTestimonios(), $datos['personas_testimonios'] ?? [], "$campo.personas_testimonios");
     }
 
+    /** @param array<string, mixed> $datos */
+    private function guardarDetalleConDestinos(DetalleVideo|DetalleProductoGrafico $detalle, array $datos): void
+    {
+        $plataformas = null;
+        if (isset($datos['requiere_publicacion'])) {
+            $plataformas = [];
+            if ((bool) $datos['requiere_publicacion']) {
+                $plataformas = array_map('intval', $datos['plataformas_publicacion_ids'] ?? [$datos['plataforma_publicacion_id']]);
+                sort($plataformas);
+            } else {
+                $datos['fecha_publicacion_programada'] = null;
+            }
+
+            $datos['plataforma_publicacion_id'] = $plataformas[0] ?? null;
+        }
+
+        if (isset($datos['requiere_impresion'])) {
+            $datos['cantidad_impresiones_solicitadas'] = (bool) $datos['requiere_impresion']
+                ? ($datos['cantidad_impresiones_solicitadas'] ?? $datos['cantidad_piezas'])
+                : null;
+        }
+
+        $this->guardar($detalle->fill(Arr::except($datos, 'plataformas_publicacion_ids')));
+        if ($plataformas !== null) {
+            $detalle->plataformasPublicacion()->sync($plataformas);
+        }
+    }
+
     /**
      * @template T of Model
      * @template P of Model
      *
      * @param  HasMany<T, P>  $relacion
      * @param  list<array<string, mixed>>  $filas
+     * @param  (Closure(T, array<string, mixed>): void)|null  $guardarDetalle
      */
-    private function sincronizar(HasMany $relacion, array $filas, string $campo): void
+    private function sincronizar(HasMany $relacion, array $filas, string $campo, ?Closure $guardarDetalle = null): void
     {
         $actuales = $relacion->get()->keyBy(fn (Model $fila): int => (int) $fila->getKey());
         $conservados = [];
@@ -277,7 +309,12 @@ class GuardarIniciativa
                 throw ValidationException::withMessages(["$campo.$indice.id" => 'El detalle no pertenece a este trabajo o está repetido.']);
             }
 
-            $this->guardar($fila->fill(Arr::except($datos, 'id')));
+            $datos = Arr::except($datos, 'id');
+            if ($guardarDetalle === null) {
+                $this->guardar($fila->fill($datos));
+            } else {
+                $guardarDetalle($fila, $datos);
+            }
             $conservados[] = $fila->getKey();
         }
 

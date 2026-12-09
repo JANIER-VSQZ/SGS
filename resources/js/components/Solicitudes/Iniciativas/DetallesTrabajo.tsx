@@ -1,16 +1,13 @@
 import InputError from '@/components/input-error';
-import type {
-    Catalogos,
-    Errores,
-    Fila,
-    Valores,
-} from '@/types/Solicitudes/iniciativa';
-import { CampoEditable } from './Campos';
+import type { Campo, Errores, Valores } from '@/types/Solicitudes/campo';
+import type { Catalogos, Fila } from '@/types/Solicitudes/iniciativa';
+import { CampoEditable, Campos } from './Campos';
 import {
     camposProducto,
     camposVideo,
     videoPersonalizado,
 } from './campos-iniciativa';
+import { camposDestinos, valoresConImpresiones } from './campos-servicios';
 import DimensionesProducto from './DimensionesProducto';
 import FilasTrabajo from './FilasTrabajo';
 
@@ -99,6 +96,13 @@ export function DetalleVideo({
                     </div>
                 );
             })}
+            <DestinosSolicitados
+                campos={camposDestinos(catalogos, 'video', valores)}
+                valores={valores}
+                actualizar={actualizar}
+                errores={errores}
+                prefijo={campo + '.'}
+            />
         </div>
     );
 }
@@ -126,14 +130,68 @@ export function DetalleProductoGrafico({
             errores={errores}
             campo={campo}
             detalle={(valores, actualizar, prefijo) => (
-                <DimensionesProducto
-                    catalogos={catalogos}
-                    valores={valores}
-                    actualizar={actualizar}
-                    errores={errores}
-                    prefijo={prefijo}
-                />
+                <>
+                    <DimensionesProducto
+                        catalogos={catalogos}
+                        valores={valores}
+                        actualizar={actualizar}
+                        errores={errores}
+                        prefijo={prefijo}
+                    />
+                    <DestinosSolicitados
+                        campos={camposDestinos(
+                            catalogos,
+                            'producto_grafico',
+                            valores,
+                        )}
+                        valores={valores}
+                        actualizar={actualizar}
+                        errores={errores}
+                        prefijo={prefijo}
+                    />
+                </>
             )}
         />
+    );
+}
+
+function DestinosSolicitados({
+    campos,
+    valores,
+    actualizar,
+    errores,
+    prefijo,
+}: {
+    campos: Campo[];
+    valores: Valores;
+    actualizar: (valores: Valores) => void;
+    errores: Errores;
+    prefijo: string;
+}) {
+    return (
+        <fieldset className="min-w-0 rounded-md border p-3 sm:col-span-2">
+            <legend className="px-1 text-sm font-medium">
+                Destinos solicitados
+            </legend>
+            <Campos
+                campos={campos}
+                valores={
+                    valores.requiere_impresion === true
+                        ? valoresConImpresiones(valores)
+                        : valores
+                }
+                actualizar={(nombre, valor) =>
+                    actualizar({
+                        ...valores,
+                        [nombre]: valor,
+                        ...(nombre === 'requiere_impresion' && valor === false
+                            ? { cantidad_impresiones_solicitadas: null }
+                            : {}),
+                    })
+                }
+                errores={errores}
+                prefijo={prefijo}
+            />
+        </fieldset>
     );
 }

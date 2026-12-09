@@ -16,6 +16,7 @@ use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
 use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
+use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
@@ -24,6 +25,8 @@ use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\ComentarioIniciativa;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Models\Solicitudes\Trabajos\DetalleProductoGrafico;
+use App\Models\Solicitudes\Trabajos\DetalleVideo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
@@ -148,7 +151,7 @@ class DatosIniciativa
             'proyecto', 'creador.empleado', 'solicitud.solicitante.empleado', 'planificacion',
             'trabajos.tipoServicio', 'trabajos.detalleCobertura.tiposCobertura',
             'trabajos.detalleCobertura.momentosClave', 'trabajos.detalleCobertura.vocerias',
-            'trabajos.detalleCobertura.personasTestimonios', 'trabajos.detalleVideo', 'trabajos.detallesGraficos',
+            'trabajos.detalleCobertura.personasTestimonios', 'trabajos.detalleVideo.plataformasPublicacion', 'trabajos.detallesGraficos.plataformasPublicacion',
             'asociacionesArchivos.archivo', 'asociacionesArchivos.usoArchivo',
             'trabajos.asociacionesArchivos.archivo', 'trabajos.asociacionesArchivos.usoArchivo',
         ]);
@@ -175,6 +178,7 @@ class DatosIniciativa
             'proyectos' => $this->opciones(Proyecto::class, $soloActivos),
             'efemerides' => $this->opciones(Efemeride::class, $soloActivos),
             'prioridades' => $this->opciones(Prioridad::class, $soloActivos),
+            'plataformas' => $this->opciones(Plataforma::class, $soloActivos),
             'modalidades' => ModalidadCobertura::query()->when($soloActivos, fn ($query) => $query->activos())
                 ->orderBy('nombre')->get(['id', 'nombre', 'activo'])
                 ->map(fn (ModalidadCobertura $modalidad): array => [
@@ -251,7 +255,8 @@ class DatosIniciativa
     {
         $trabajo->loadMissing([
             'tipoServicio', 'detalleCobertura.tiposCobertura', 'detalleCobertura.momentosClave',
-            'detalleCobertura.vocerias', 'detalleCobertura.personasTestimonios', 'detalleVideo', 'detallesGraficos',
+            'detalleCobertura.vocerias', 'detalleCobertura.personasTestimonios',
+            'detalleVideo.plataformasPublicacion', 'detallesGraficos.plataformasPublicacion',
             'asociacionesArchivos.archivo', 'asociacionesArchivos.usoArchivo',
         ]);
 
@@ -267,11 +272,20 @@ class DatosIniciativa
                 'vocerias' => $cobertura->vocerias->map(fn (Model $registro): array => $this->campos($registro)),
                 'personas_testimonios' => $cobertura->personasTestimonios->map(fn (Model $registro): array => $this->campos($registro)),
             ],
-            'video' => $this->campos($trabajo->detalleVideo),
-            'graficos' => $trabajo->detallesGraficos->map(fn (Model $registro): array => $this->campos($registro)),
+            'video' => $trabajo->detalleVideo === null ? null : $this->detalleConPlataformas($trabajo->detalleVideo),
+            'graficos' => $trabajo->detallesGraficos->map(fn (DetalleProductoGrafico $registro): array => $this->detalleConPlataformas($registro)),
             'adjuntos' => $this->adjuntos($trabajo->asociacionesArchivos, $usuario),
             'motivo_cancelacion' => $trabajo->motivo_cancelacion,
             'motivo_rechazo' => $trabajo->motivo_rechazo,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function detalleConPlataformas(DetalleVideo|DetalleProductoGrafico $detalle): array
+    {
+        return [
+            ...($this->campos($detalle) ?? []),
+            'plataformas_publicacion_ids' => $detalle->plataformasPublicacion->modelKeys(),
         ];
     }
 

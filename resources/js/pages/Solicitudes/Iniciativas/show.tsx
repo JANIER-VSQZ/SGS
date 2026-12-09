@@ -1,17 +1,17 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { Pencil, XCircle } from 'lucide-react';
 import { useState } from 'react';
+import HistorialEventos from '@/components/Solicitudes/HistorialEventos';
 import CancelarIniciativaDialog from '@/components/Solicitudes/Iniciativas/CancelarIniciativaDialog';
-import EventosIniciativa from '@/components/Solicitudes/Iniciativas/EventosIniciativa';
+import CorregirSolicitudAviso from '@/components/Solicitudes/Iniciativas/CorregirSolicitudAviso';
 import { formularioInicial } from '@/components/Solicitudes/Iniciativas/formulario-iniciativa';
+import HistorialRevisiones from '@/components/Solicitudes/Iniciativas/HistorialRevisiones';
 import ResumenIniciativa from '@/components/Solicitudes/Iniciativas/ResumenIniciativa';
+import RevisionSolicitudDetalle from '@/components/Solicitudes/Iniciativas/RevisionSolicitudDetalle';
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { edit, index, show } from '@/routes/iniciativas';
 import { index as planificaciones } from '@/routes/planificaciones';
-import RevisionSolicitudDetalle from '@/components/Solicitudes/Iniciativas/RevisionSolicitudDetalle';
-import CorregirSolicitudAviso from '@/components/Solicitudes/Iniciativas/CorregirSolicitudAviso';
-import HistorialRevisiones from '@/components/Solicitudes/Iniciativas/HistorialRevisiones';
 import {
     index as aprobaciones,
     show as mostrarAprobacion,
@@ -117,11 +117,11 @@ export default function Show({
             {(iniciativa.comentarios.length > 0 ||
                 iniciativa.historial.length > 0) && (
                 <div className="grid items-start gap-2 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
-                    <EventosIniciativa
+                    <HistorialEventos
                         titulo="Observaciones registradas"
                         eventos={iniciativa.comentarios}
                     />
-                    <EventosIniciativa
+                    <HistorialEventos
                         titulo="Historial"
                         eventos={iniciativa.historial}
                     />

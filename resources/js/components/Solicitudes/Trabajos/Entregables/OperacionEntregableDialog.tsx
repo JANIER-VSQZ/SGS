@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { CampoEditable } from '@/components/Solicitudes/Iniciativas/Campos';
+import CampoEditable from '@/components/Solicitudes/CampoEditable';
 import { destroy, entrega, impresion } from '@/routes/trabajos/entregables';
+import type { Errores } from '@/types/Solicitudes/campo';
 import type { EntregableTrabajo } from '@/types/Solicitudes/entregable';
-import type { Errores } from '@/types/Solicitudes/iniciativa';
 import type { TrabajoGestion } from '@/types/Solicitudes/trabajo';
 import FormularioTrabajoDialog from '../FormularioTrabajoDialog';
 import type { CierreDialogoTrabajo } from '../FormularioTrabajoDialog';

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { EstadosTrabajo } from '@/components/Solicitudes/Iniciativas/EstadosTrabajo';
+import { EstadosTrabajo } from '@/components/Solicitudes/EstadosTrabajo';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 import { index, show } from '@/routes/solicitudes';

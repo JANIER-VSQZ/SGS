@@ -1,9 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { fechaVisible } from '@/lib/formato';
 import { corregir } from '@/routes/solicitudes';
 import type { IniciativaDetalle } from '@/types/Solicitudes/iniciativa';
-import { fechaVisible } from './campos-iniciativa';
 
 export default function CorregirSolicitudAviso({
     iniciativa,

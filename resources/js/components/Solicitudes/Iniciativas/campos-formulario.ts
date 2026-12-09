@@ -1,29 +1,10 @@
 import type {
+    Campo,
     Errores,
     Opcion,
     Valor,
     Valores,
-} from '@/types/Solicitudes/iniciativa';
-
-export type Campo = {
-    nombre: string;
-    etiqueta: string;
-    tipo?:
-        | 'texto'
-        | 'parrafo'
-        | 'datetime-local'
-        | 'number'
-        | 'url'
-        | 'boolean'
-        | 'select';
-    placeholder?: string;
-    requerido?: boolean;
-    max?: number;
-    min?: number;
-    paso?: number;
-    limiteNumerico?: number;
-    opciones?: Opcion[];
-};
+} from '@/types/Solicitudes/campo';
 
 export const texto = (
     nombre: string,
@@ -93,6 +74,16 @@ export function extraerCampos(
     return Object.fromEntries(
         campos.map((campo) => {
             const valor: unknown = origen && Reflect.get(origen, campo.nombre);
+            if (campo.tipo === 'seleccion-multiple') {
+                return [
+                    campo.nombre,
+                    Array.isArray(valor)
+                        ? valor.filter(
+                              (id): id is number => typeof id === 'number',
+                          )
+                        : [],
+                ];
+            }
             if (
                 typeof valor === 'string' ||
                 typeof valor === 'number' ||
@@ -128,6 +119,7 @@ export function validarCampos(
         const ruta = prefijo + campo.nombre;
         if (
             valor == null ||
+            (Array.isArray(valor) && valor.length === 0) ||
             (typeof valor === 'string' && valor.trim() === '')
         ) {
             if (campo.requerido) {
@@ -163,18 +155,4 @@ export function validarCampos(
         }
     }
     return errores;
-}
-
-export function fechaVisible(valor: Valor | undefined): string {
-    if (typeof valor !== 'string' || !valor) {
-        return '—';
-    }
-    const fecha = new Date(valor);
-
-    return Number.isNaN(fecha.getTime())
-        ? valor
-        : new Intl.DateTimeFormat('es-HN', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(fecha);
 }

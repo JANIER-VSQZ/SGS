@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import { claseControl } from '@/components/Solicitudes/CampoEditable';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -14,7 +15,6 @@ import {
 import { Label } from '@/components/ui/label';
 import { resolver } from '@/routes/solicitudes/aprobaciones';
 import type { BorradorObservacion } from '@/types/Solicitudes/revision';
-import { claseControl } from './Campos';
 
 type Decision = 'aceptada' | 'rechazada' | 'requiere_cambios';
 type DatosDecision = {

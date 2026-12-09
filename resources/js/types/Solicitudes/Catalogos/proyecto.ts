@@ -1,3 +1,5 @@
+import type { PaginaConEnlaces, RangoPagina } from '@/types/paginacion';
+import type { FiltrosCatalogo, PermisosCatalogo } from './catalogo';
 import type { Patrocinador } from './patrocinador';
 
 export interface Proyecto {
@@ -17,25 +19,8 @@ export interface ProyectoFormData {
     fecha_finalizacion: string;
 }
 
-export interface FiltrosProyecto {
-    buscar?: string | null;
-    estado?: 'activo' | 'inactivo' | null;
-}
+export type FiltrosProyecto = FiltrosCatalogo;
+export type PermisosProyecto = PermisosCatalogo;
 
-export interface PermisosProyecto {
-    crear: boolean;
-    editar: boolean;
-    cambiarEstado: boolean;
-}
-
-export interface ProyectosPaginados {
-    data: Proyecto[];
-    current_page: number;
-    last_page: number;
-    per_page: number;
-    total: number;
-    from: number | null;
-    to: number | null;
-    prev_page_url: string | null;
-    next_page_url: string | null;
-}
+export type ProyectosPaginados = PaginaConEnlaces<Proyecto> &
+    RangoPagina & { per_page: number };

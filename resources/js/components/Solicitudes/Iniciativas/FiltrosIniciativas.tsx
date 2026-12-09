@@ -3,18 +3,19 @@ import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
+import {
+    aprobaciones,
+    ejecuciones,
+    origenes,
+} from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index } from '@/routes/iniciativas';
 import { index as planificaciones } from '@/routes/planificaciones';
-import type {
-    Filtros,
-    ListadoProps,
-    Opcion,
-} from '@/types/Solicitudes/iniciativa';
+import type { Opcion } from '@/types/Solicitudes/campo';
+import type { Filtros, ListadoProps } from '@/types/Solicitudes/iniciativa';
 import { CampoEditable } from './Campos';
-import { aprobaciones, ejecuciones, origenes } from './campos-iniciativa';
 
 export default function FiltrosIniciativas({
     filtros,

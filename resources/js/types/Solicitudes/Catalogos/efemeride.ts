@@ -1,4 +1,5 @@
-import type { CatalogoPaginado, FiltrosCatalogo } from './catalogo';
+import type { PaginaConEnlaces } from '@/types/paginacion';
+import type { FiltrosCatalogo } from './catalogo';
 import type { Proyecto } from './proyecto';
 
 export type ProyectoParaEfemeride = Pick<Proyecto, 'id' | 'nombre' | 'activo'>;
@@ -17,7 +18,7 @@ export interface Efemeride {
     activo: boolean;
 }
 
-export type EfemeridesPaginadas = CatalogoPaginado<Efemeride>;
+export type EfemeridesPaginadas = PaginaConEnlaces<Efemeride>;
 
 export interface FiltrosEfemeride extends FiltrosCatalogo {
     recurrencia?: 'anual' | 'unica' | null;

@@ -4,6 +4,7 @@ namespace App\Models\Solicitudes\Trabajos;
 
 use App\Enums\Solicitudes\UnidadMedida;
 use App\Models\Solicitudes\Catalogos\DimensionProducto;
+use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\Solicitudes\Catalogos\TipoProducto;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use Database\Factories\Solicitudes\Trabajos\DetalleProductoGraficoFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -23,6 +25,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'descripcion',
     'indicaciones_diseno',
     'tipo_producto_id',
+    'requiere_publicacion',
+    'plataforma_publicacion_id',
+    'fecha_publicacion_programada',
+    'requiere_impresion',
+    'cantidad_impresiones_solicitadas',
 ])]
 class DetalleProductoGrafico extends Model
 {
@@ -39,6 +46,11 @@ class DetalleProductoGrafico extends Model
             'ancho_personalizado' => 'decimal:2',
             'alto_personalizado' => 'decimal:2',
             'unidad_medida_personalizada' => UnidadMedida::class,
+            'requiere_publicacion' => 'boolean',
+            'plataforma_publicacion_id' => 'integer',
+            'fecha_publicacion_programada' => 'datetime',
+            'requiere_impresion' => 'boolean',
+            'cantidad_impresiones_solicitadas' => 'integer',
         ];
     }
 
@@ -58,6 +70,13 @@ class DetalleProductoGrafico extends Model
     public function dimension(): BelongsTo
     {
         return $this->belongsTo(DimensionProducto::class, 'dimensiones_id');
+    }
+
+    /** @return BelongsToMany<Plataforma, $this> */
+    public function plataformasPublicacion(): BelongsToMany
+    {
+        return $this->belongsToMany(Plataforma::class, 'detalle_grafico_plataforma', 'detalle_producto_grafico_id', 'plataforma_id')
+            ->orderBy('plataformas.id');
     }
 
     /** @return HasMany<EntregableTrabajo, $this> */

@@ -9,7 +9,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
-import type { TrabajoFormulario, Valor } from '@/types/Solicitudes/iniciativa';
+import type { Valor } from '@/types/Solicitudes/campo';
+import type { TrabajoFormulario } from '@/types/Solicitudes/iniciativa';
 import { Campos } from './Campos';
 import {
     camposCoberturaVisibles,

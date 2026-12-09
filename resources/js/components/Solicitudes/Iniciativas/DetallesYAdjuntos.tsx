@@ -1,14 +1,14 @@
+import type { Errores } from '@/types/Solicitudes/campo';
 import type {
     Catalogos,
-    Errores,
     Formulario,
     TrabajoFormulario,
 } from '@/types/Solicitudes/iniciativa';
 import ArchivosAdjuntos from './ArchivosAdjuntos';
 import AvisoObservaciones from './AvisoObservaciones';
-import { useObservacionesTrabajo } from './observaciones-contexto';
 import DetalleCobertura from './DetalleCobertura';
 import { DetalleProductoGrafico, DetalleVideo } from './DetallesTrabajo';
+import { useObservacionesTrabajo } from './observaciones-contexto';
 import { requisitosGenerales, requisitosTrabajo } from './requisitos-adjuntos';
 
 type Props = {

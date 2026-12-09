@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { CampoEditable } from '@/components/Solicitudes/Iniciativas/Campos';
+import CampoEditable from '@/components/Solicitudes/CampoEditable';
 import { update } from '@/routes/trabajos/programacion';
 import type { Catalogos } from '@/types/Solicitudes/iniciativa';
 import type { TrabajoGestion } from '@/types/Solicitudes/trabajo';

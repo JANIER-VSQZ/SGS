@@ -2,15 +2,6 @@ import { descargar } from '@/routes/iniciativas';
 import { descargar as descargarTrabajo } from '@/routes/trabajos';
 import type { AdjuntoExistente } from '@/types/Solicitudes/iniciativa';
 
-export function tamano(bytes: number): string {
-    const formato = new Intl.NumberFormat('es-HN', {
-        maximumFractionDigits: 1,
-    });
-    return bytes >= 1024 * 1024
-        ? formato.format(bytes / (1024 * 1024)) + ' MB'
-        : formato.format(bytes / 1024) + ' KB';
-}
-
 export function EnlaceAdjunto({
     adjunto,
     iniciativa,

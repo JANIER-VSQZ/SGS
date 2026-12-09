@@ -20,16 +20,30 @@ import type {
 interface Props extends PropsDialogoCatalogo {
     registro: RegistroCatalogo;
     estado: RutasCatalogo['estado'];
+    variante?: 'catalogo' | 'proyecto';
 }
 
 export default function ConfirmarCambioEstado({
     registro,
     estado,
+    variante = 'catalogo',
     onClose,
     onCloseAutoFocus,
 }: Props) {
     const form = useForm({ activo: !registro.activo });
     const accion = registro.activo ? 'Desactivar' : 'Activar';
+    const nombre = etiquetaRegistro(registro);
+    const esProyecto = variante === 'proyecto';
+    const titulo = accion + ' ' + (esProyecto ? 'proyecto' : nombre);
+    const descripcion = esProyecto
+        ? registro.activo
+            ? 'El proyecto dejará de estar disponible para nuevas solicitudes y conservará sus registros históricos.'
+            : 'El proyecto estará disponible nuevamente para nuevas solicitudes.'
+        : registro.activo
+          ? 'El registro dejará de estar disponible para nuevas operaciones. Las relaciones históricas se conservarán.'
+          : 'El registro volverá a estar disponible para nuevas operaciones.';
+    const textoBoton = esProyecto ? titulo : accion;
+    const textoProcesando = esProyecto ? 'Procesando…' : 'Guardando…';
 
     return (
         <Dialog
@@ -40,23 +54,33 @@ export default function ConfirmarCambioEstado({
         >
             <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
                 <DialogHeader>
-                    <DialogTitle>
-                        {accion} {etiquetaRegistro(registro)}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {registro.activo
-                            ? 'El registro dejará de estar disponible para nuevas operaciones. Las relaciones históricas se conservarán.'
-                            : 'El registro volverá a estar disponible para nuevas operaciones.'}
-                    </DialogDescription>
+                    <DialogTitle>{titulo}</DialogTitle>
+                    <DialogDescription>{descripcion}</DialogDescription>
                 </DialogHeader>
-                <InputError role="alert" message={form.errors.activo} />
+                {esProyecto ? (
+                    <>
+                        <p className="rounded-md bg-muted p-3 text-sm font-medium wrap-anywhere">
+                            {nombre}
+                        </p>
+                        <div aria-live="polite">
+                            <InputError message={form.errors.activo} />
+                        </div>
+                    </>
+                ) : (
+                    <InputError role="alert" message={form.errors.activo} />
+                )}
                 <DialogFooter>
                     <DialogClose asChild>
-                        <Button variant="outline" disabled={form.processing}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={form.processing}
+                        >
                             Cancelar
                         </Button>
                     </DialogClose>
                     <Button
+                        type="button"
                         variant={registro.activo ? 'destructive' : 'default'}
                         disabled={form.processing}
                         onClick={() =>
@@ -66,7 +90,7 @@ export default function ConfirmarCambioEstado({
                             })
                         }
                     >
-                        {form.processing ? 'Guardando…' : accion}
+                        {form.processing ? textoProcesando : textoBoton}
                     </Button>
                 </DialogFooter>
             </DialogContent>

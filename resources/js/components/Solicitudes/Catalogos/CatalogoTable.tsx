@@ -1,9 +1,9 @@
-import CatalogoPagination from '@/components/Solicitudes/Catalogos/CatalogoPagination';
-import { Badge } from '@/components/ui/badge';
+import EstadoActivo from '@/components/estado-activo';
+import { PaginacionResultados } from '@/components/paginacion';
 import { Button } from '@/components/ui/button';
+import type { PaginaConEnlaces } from '@/types/paginacion';
 import { etiquetaRegistro } from '@/types/Solicitudes/Catalogos/catalogo';
 import type {
-    CatalogoPaginado,
     ColumnaCatalogo,
     PermisosCatalogo,
     RegistroCatalogo,
@@ -11,7 +11,7 @@ import type {
 
 interface Props<T> {
     titulo: string;
-    registros: CatalogoPaginado<T>;
+    registros: PaginaConEnlaces<T>;
     columnas: ColumnaCatalogo<T>[];
     permisos: PermisosCatalogo;
     onAccion: (
@@ -94,17 +94,7 @@ export default function CatalogoTable<T extends RegistroCatalogo>({
                                     </td>
                                 ))}
                                 <td className="px-4 py-3">
-                                    <Badge
-                                        variant={
-                                            registro.activo
-                                                ? 'secondary'
-                                                : 'outline'
-                                        }
-                                    >
-                                        {registro.activo
-                                            ? 'Activo'
-                                            : 'Inactivo'}
-                                    </Badge>
+                                    <EstadoActivo activo={registro.activo} />
                                 </td>
                                 {muestraAcciones && (
                                     <td className="px-4 py-3">
@@ -149,7 +139,10 @@ export default function CatalogoTable<T extends RegistroCatalogo>({
                     </tbody>
                 </table>
             </div>
-            <CatalogoPagination {...registros} />
+            <PaginacionResultados
+                {...registros}
+                etiqueta="Paginación del catálogo"
+            />
         </>
     );
 }

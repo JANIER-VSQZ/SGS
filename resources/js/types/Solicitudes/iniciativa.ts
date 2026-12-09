@@ -1,14 +1,10 @@
-import type { CatalogoPaginado } from '@/types/Solicitudes/Catalogos/catalogo';
-
+import type { PaginaConEnlaces } from '@/types/paginacion';
+import type { LimitesAdjuntos, AdjuntoNuevo } from './adjunto';
+import type { Opcion, Valores } from './campo';
 import type { Revision } from './revision';
 
 export type Origen = 'solicitud' | 'planificacion';
 export type ServicioCodigo = 'cobertura' | 'video' | 'producto_grafico';
-export type Valor = string | number | boolean | null;
-export type Valores = Record<string, Valor>;
-export type Errores = Partial<Record<string, string>>;
-
-export type Opcion = { id: number | string; nombre: string; activo?: boolean };
 export type Servicio = Opcion & {
     id: number;
     codigo: ServicioCodigo;
@@ -24,16 +20,11 @@ export type RequisitoAdjunto = Opcion & {
     formatos_permitidos: string[] | null;
     permite_enlace_externo: boolean;
 };
-export type LimitesAdjuntos = {
-    max_archivo_kb: number;
-    max_total_kb: number;
-    max_archivos: number;
-    extensiones: string[];
-};
 export type Catalogos = {
     proyectos: Opcion[];
     efemerides: Opcion[];
     prioridades: Opcion[];
+    plataformas: Opcion[];
     modalidades: (Opcion & {
         permite_sede: boolean;
         permite_reunion_virtual: boolean;
@@ -62,13 +53,6 @@ export type AdjuntoExistente = {
     tamano_bytes: number | null;
     url_externa: string | null;
     descargable: boolean;
-};
-export type AdjuntoNuevo = {
-    reemplaza_id?: number;
-    clave: string;
-    uso_archivo_id: number;
-    archivo: File | null;
-    url_externa: string;
 };
 export type Adjuntos = {
     existentes: AdjuntoExistente[];
@@ -209,7 +193,7 @@ export type Filtros = Partial<
 >;
 export type ListadoProps = {
     soloPlanificaciones: boolean;
-    iniciativas: CatalogoPaginado<IniciativaFila>;
+    iniciativas: PaginaConEnlaces<IniciativaFila>;
     filtros: Filtros;
     proyectos: Opcion[];
     servicios: Opcion[];

@@ -1,11 +1,12 @@
 import { Head, Link, useForm } from '@inertiajs/react';
+import { EnlacesPaginacion } from '@/components/paginacion';
+import { EstadosTrabajo } from '@/components/Solicitudes/EstadosTrabajo';
+import FiltroEstadoAprobacion from '@/components/Solicitudes/FiltroEstadoAprobacion';
 import AvanceEjecucion from '@/components/Solicitudes/Iniciativas/AvanceEjecucion';
-import FiltroEstadoAprobacion from '@/components/Solicitudes/Iniciativas/FiltroEstadoAprobacion';
-import { fechaVisible } from '@/components/Solicitudes/Iniciativas/campos-iniciativa';
-import { EstadosTrabajo } from '@/components/Solicitudes/Iniciativas/EstadosTrabajo';
 import { Button } from '@/components/ui/button';
+import { fechaVisible } from '@/lib/formato';
 import { create, index, show } from '@/routes/solicitudes';
-import type { CatalogoPaginado } from '@/types/Solicitudes/Catalogos/catalogo';
+import type { PaginaConEnlaces } from '@/types/paginacion';
 import type { IniciativaFila } from '@/types/Solicitudes/iniciativa';
 
 type SolicitudFila = Pick<
@@ -22,7 +23,7 @@ export default function Index({
     puedeCrear,
     estado,
 }: {
-    solicitudes: CatalogoPaginado<SolicitudFila>;
+    solicitudes: PaginaConEnlaces<SolicitudFila>;
     puedeCrear: boolean;
     estado: string;
 }) {
@@ -130,20 +131,7 @@ export default function Index({
                     aria-label="Paginación de solicitudes"
                     className="flex flex-wrap gap-3"
                 >
-                    {solicitudes.prev_page_url && (
-                        <Button variant="outline" asChild>
-                            <Link href={solicitudes.prev_page_url}>
-                                Anterior
-                            </Link>
-                        </Button>
-                    )}
-                    {solicitudes.next_page_url && (
-                        <Button variant="outline" asChild>
-                            <Link href={solicitudes.next_page_url}>
-                                Siguiente
-                            </Link>
-                        </Button>
-                    )}
+                    <EnlacesPaginacion {...solicitudes} />
                 </nav>
             )}
         </main>

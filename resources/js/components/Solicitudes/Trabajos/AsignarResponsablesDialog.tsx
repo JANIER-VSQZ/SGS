@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import InputError from '@/components/input-error';
-import { CampoEditable } from '@/components/Solicitudes/Iniciativas/Campos';
+import CampoEditable from '@/components/Solicitudes/CampoEditable';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

@@ -1,3 +1,4 @@
+import type { Valores } from '@/types/Solicitudes/campo';
 import type {
     Catalogos,
     TrabajoFormulario,
@@ -8,7 +9,7 @@ import {
     camposGraficos,
     camposVideo,
 } from './campos-iniciativa';
-import { gruposCobertura } from './campos-servicios';
+import { camposDestinos, gruposCobertura } from './campos-servicios';
 
 export default function DetalleTrabajoLectura({
     catalogos,
@@ -21,10 +22,23 @@ export default function DetalleTrabajoLectura({
     trabajo: TrabajoFormulario;
     compacto?: boolean;
 }) {
+    function destinosVisibles(
+        servicio: 'video' | 'producto_grafico',
+        valores: Valores,
+    ) {
+        return camposDestinos(catalogos, servicio, valores).filter(
+            (campo) =>
+                campo.tipo !== 'boolean' || valores[campo.nombre] === true,
+        );
+    }
+
     if (codigo === 'video') {
         return (
             <CamposLectura
-                campos={camposVideo(catalogos)}
+                campos={[
+                    ...camposVideo(catalogos),
+                    ...destinosVisibles(codigo, trabajo.video),
+                ]}
                 valores={trabajo.video}
                 compacto={compacto}
             />
@@ -44,7 +58,10 @@ export default function DetalleTrabajoLectura({
                     Producto gráfico {indice + 1}
                 </h4>
                 <CamposLectura
-                    campos={camposGraficos(catalogos)}
+                    campos={[
+                        ...camposGraficos(catalogos),
+                        ...destinosVisibles(codigo, fila.valores),
+                    ]}
                     valores={fila.valores}
                     compacto={compacto}
                 />

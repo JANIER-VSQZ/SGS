@@ -1,4 +1,4 @@
-import { normalizarBusqueda } from './busqueda.js';
+import { normalizarBusqueda } from '../lib/busqueda.js';
 
 export function iniciarCombobox(contenedor) {
     const select = contenedor.querySelector('select');
