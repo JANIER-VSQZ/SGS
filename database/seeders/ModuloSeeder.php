@@ -128,6 +128,14 @@ class ModuloSeeder extends Seeder
                 'permiso' => 'solicitudes.ver_todas',
                 'orden' => 6,
             ],
+            [
+                'nombre' => 'Calendario de actividades',
+                'ruta' => 'calendario.index',
+                'grupo' => 'Solicitudes',
+                'icono' => 'CalendarDays',
+                'permiso' => 'calendario.ver',
+                'orden' => 7,
+            ],
 
         ];
 

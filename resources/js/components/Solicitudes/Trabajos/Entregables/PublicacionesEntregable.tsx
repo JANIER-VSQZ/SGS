@@ -1,16 +1,12 @@
 import { ExternalLink, Plus } from 'lucide-react';
+import { estadosPublicacion } from '@/components/Solicitudes/opciones-trabajo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { fechaVisible } from '@/lib/formato';
 import type { EntregableTrabajo } from '@/types/Solicitudes/entregable';
+import { anclaEntregable } from './anclas';
 import type { OperacionPublicacion } from './PublicacionDialog';
 
-const estados = {
-    pendiente: 'Pendiente',
-    programada: 'Programada',
-    publicada: 'Publicada',
-    cancelada: 'Cancelada',
-};
 const acciones = [
     { permiso: 'editar', etiqueta: 'Editar' },
     { permiso: 'confirmar', etiqueta: 'Confirmar publicación' },
@@ -67,7 +63,8 @@ export default function PublicacionesEntregable({
                     {publicaciones.map((publicacion) => (
                         <li
                             key={publicacion.id}
-                            className="grid gap-2 rounded-md border bg-muted/25 p-3"
+                            id={anclaEntregable('publicacion', publicacion.id)}
+                            className="grid scroll-mt-20 gap-2 rounded-md border bg-muted/25 p-3 target:ring-2 target:ring-ring"
                         >
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-medium wrap-anywhere">
@@ -81,7 +78,7 @@ export default function PublicacionesEntregable({
                                     }
                                 >
                                     {publicacion.estado
-                                        ? estados[publicacion.estado]
+                                        ? estadosPublicacion[publicacion.estado]
                                         : 'Sin estado'}
                                 </Badge>
                             </div>

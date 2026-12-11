@@ -12,6 +12,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
 
 class EntregableTrabajoPolicy
 {
@@ -29,16 +30,27 @@ class EntregableTrabajoPolicy
             && $this->trabajos->viewAny($usuario);
     }
 
+    public function visiblesPara(User $usuario): Builder
+    {
+        $consulta = EntregableTrabajo::query();
+
+        if(! $this->viewAny($usuario)) {
+            return $consulta->whereKey([]);
+        }
+
+        return $consulta->whereIn(
+            'trabajo_id',
+            $this->trabajos->visiblesPara($usuario)
+                ->select('trabajos_comunicacionales.id'),
+        );
+    }
+
     public function view(User $usuario, EntregableTrabajo $entregables): Response
     {
-        $trabajo = $entregables->trabajo;
-
-        return $this->viewAny($usuario)
-            && ! $entregables->trashed()
-            && $trabajo !== null
-            && $this->trabajos->view($usuario, $trabajo)->allowed()
-            ? Response::allow()
-            : Response::denyAsNotFound();
+        $visible = ! $entregables->trashed()
+            && $this->visiblesPara($usuario)->whereKey($entregables->getKey())->exists();
+        
+        return $visible ? Response::allow(): Response::denyAsNotFound();
     }
 
     public function create(User $usuario, TrabajoComunicacional $trabajo): bool

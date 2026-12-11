@@ -27,6 +27,7 @@ class EfemerideController extends Controller
         $filtros = $request->validate([
             ...ListadoCatalogo::FILTROS,
             'recurrencia' => ['nullable', 'in:anual,unica'],
+            'efemeride_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $query = Efemeride::query()
             ->select(['id', 'nombre', 'descripcion', 'fecha', 'dia', 'mes', 'dias_anticipacion', 'proyecto_id', 'es_recurrente', 'activo'])
@@ -35,6 +36,10 @@ class EfemerideController extends Controller
 
         if (isset($filtros['recurrencia'])) {
             $query->where('es_recurrente', $filtros['recurrencia'] === 'anual');
+        }
+
+        if (isset($filtros['efemeride_id'])) {
+            $query->whereKey((int) $filtros['efemeride_id']);
         }
 
         $efemerides = $listado->paginar($query, $filtros, ['nombre', 'descripcion']);

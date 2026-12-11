@@ -11,6 +11,7 @@ use App\Http\Controllers\Solicitudes\IniciativaController;
 use App\Http\Controllers\Solicitudes\PublicacionController;
 use App\Http\Controllers\Solicitudes\SolicitudController;
 use App\Http\Controllers\Solicitudes\TrabajoController;
+use App\Http\Controllers\Solicitudes\CalendarioController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use Illuminate\Auth\Middleware\Authorize;
@@ -90,6 +91,15 @@ Route::prefix('solicitudes/aprobaciones')
         Route::get('/', 'index')->name('index');
         Route::get('{iniciativa:codigo}', 'show')->name('show');
         Route::patch('{iniciativa:codigo}', 'resolver')->name('resolver');
+    });
+
+Route::prefix('calendario')
+    ->name('calendario.')
+    ->middleware(Authorize::using('calendario.ver'))
+    ->controller(CalendarioController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('eventos', 'eventos')->name('eventos');
     });
 
 Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(

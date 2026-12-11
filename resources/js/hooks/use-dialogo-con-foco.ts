@@ -5,10 +5,10 @@ export function useDialogoConFoco<T>({
 }: { omitirDisparadorDeshabilitado?: boolean } = {}) {
     const [dialogo, setDialogo] = useState<T | null>(null);
     const encabezado = useRef<HTMLHeadingElement>(null);
-    const disparador = useRef<HTMLButtonElement>(null);
+    const disparador = useRef<HTMLElement>(null);
 
-    function abrir(siguiente: T, boton: HTMLButtonElement | null) {
-        disparador.current = boton;
+    function abrir(siguiente: T, elemento: HTMLElement | null) {
+        disparador.current = elemento;
         setDialogo(siguiente);
     }
 
@@ -18,11 +18,11 @@ export function useDialogoConFoco<T>({
 
     function devolverFoco(evento: Event) {
         evento.preventDefault();
-        const boton = disparador.current;
+        const elemento = disparador.current;
         const destino =
-            boton?.isConnected &&
-            (!omitirDisparadorDeshabilitado || !boton.disabled)
-                ? boton
+            elemento?.isConnected &&
+            (!omitirDisparadorDeshabilitado || !elemento.matches(':disabled'))
+                ? elemento
                 : encabezado.current;
         destino?.focus();
     }

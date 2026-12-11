@@ -29,7 +29,7 @@ export default function Index({
 }) {
     const filtro = useForm({ estado_aprobacion: estado });
     return (
-        <main className="grid gap-6 p-4 sm:p-6">
+        <main className="@container grid min-w-0 gap-6 p-4 sm:p-6">
             <Head title="Mis solicitudes" />
 
             <header className="flex flex-wrap items-center justify-between gap-3">
@@ -76,18 +76,18 @@ export default function Index({
                 </p>
             )}
 
-            <ul className="grid gap-4">
+            <ul className="grid grid-cols-1 items-start gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
                 {solicitudes.data.map((solicitud) => (
                     <li
                         key={solicitud.codigo}
-                        className="grid gap-4 rounded-xl border bg-card p-4"
+                        className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 wrap-anywhere"
                     >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 className="font-semibold">
                                     {solicitud.nombre_actividad}
                                 </h2>
-                                <p className="text-sm wrap-anywhere text-muted-foreground">
+                                <p className="text-sm text-muted-foreground">
                                     {fechaVisible(solicitud.fecha_envio)}
                                 </p>
                                 {solicitud.proyecto && (

@@ -14,6 +14,7 @@ import type {
 } from '@/types/Solicitudes/entregable';
 import type { TrabajoGestion } from '@/types/Solicitudes/trabajo';
 import AdjuntosEntregable from './AdjuntosEntregable';
+import { anclaEntregable } from './anclas';
 import EntregableDialog from './EntregableDialog';
 import OperacionEntregableDialog from './OperacionEntregableDialog';
 import type { OperacionEntregable } from './OperacionEntregableDialog';
@@ -129,7 +130,10 @@ function FichaEntregable({
     ] as const;
 
     return (
-        <li className="grid min-w-0 gap-4 p-4">
+        <li
+            id={anclaEntregable('entregable', entregable.id)}
+            className="grid min-w-0 scroll-mt-20 gap-4 p-4 target:ring-2 target:ring-ring target:ring-inset"
+        >
             <div className="grid gap-2">
                 <h3 className="font-semibold wrap-anywhere">
                     {entregable.nombre}

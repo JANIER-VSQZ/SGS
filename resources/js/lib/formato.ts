@@ -1,4 +1,10 @@
-export function fechaVisible(valor: unknown): string {
+export function fechaVisible(
+    valor: unknown,
+    opciones: Intl.DateTimeFormatOptions = {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    },
+): string {
     if (typeof valor !== 'string' || !valor) {
         return '—';
     }
@@ -6,10 +12,7 @@ export function fechaVisible(valor: unknown): string {
 
     return Number.isNaN(fecha.getTime())
         ? valor
-        : new Intl.DateTimeFormat('es-HN', {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(fecha);
+        : new Intl.DateTimeFormat('es-HN', opciones).format(fecha);
 }
 
 export function tamanoArchivo(bytes: number): string {

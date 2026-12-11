@@ -1,0 +1,7 @@
+.calendario-actividades[data-color-scheme] {
+    --fc-classic-background: var(--card);
+    --fc-classic-border: var(--border);
+    --fc-classic-foreground: var(--card-foreground);
+    --fc-classic-muted-foreground: var(--muted-foreground);
+    --fc-classic-today: color-mix(in oklab, var(--primary) 10%, var(--card));
+}

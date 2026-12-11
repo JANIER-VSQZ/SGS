@@ -17,3 +17,10 @@ export const ejecuciones = [
     { id: 'terminado', nombre: 'Terminado' },
     { id: 'cancelado', nombre: 'Cancelado' },
 ];
+
+export const estadosPublicacion = {
+    pendiente: 'Pendiente',
+    programada: 'Programada',
+    publicada: 'Publicada',
+    cancelada: 'Cancelada',
+};
