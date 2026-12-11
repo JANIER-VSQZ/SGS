@@ -25,6 +25,14 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
 
 /**
+ * @phpstan-type FiltrosCalendario array{
+ *     inicio: string,
+ *     fin: string,
+ *     tipo?: string|null,
+ *     proyecto_id?: int|null,
+ *     responsable_id?: int|null,
+ *     estado?: string|null
+ * }
  * @phpstan-type Opcion array{id: int, nombre: string}
  * @phpstan-type Evento array{
  *     id: string,
@@ -57,14 +65,7 @@ class ConsultaCalendario
     ) {}
 
     /**
-     * @param  array{
-     *     inicio: string,
-     *     fin: string,
-     *     tipo?: string|null,
-     *     proyecto_id?: int|string|null,
-     *     responsable_id?: int|string|null,
-     *     estado?: string|null
-     * }  $filtros
+     * @param  FiltrosCalendario  $filtros
      * @return array{
      *     eventos: list<Evento>,
      *     opciones: array{proyectos: list<Opcion>, responsables: list<Opcion>}
@@ -100,8 +101,8 @@ class ConsultaCalendario
 
         $tipo = $filtros['tipo'] ?? null;
         $estado = $filtros['estado'] ?? null;
-        $proyectoId = isset($filtros['proyecto_id']) ? (int) $filtros['proyecto_id'] : null;
-        $responsableId = isset($filtros['responsable_id']) ? (int) $filtros['responsable_id'] : null;
+        $proyectoId = $filtros['proyecto_id'] ?? null;
+        $responsableId = $filtros['responsable_id'] ?? null;
 
         $proyectos = [];
         $responsables = [];
@@ -566,6 +567,7 @@ class ConsultaCalendario
         return $consulta->where($columna, '>=', $inicio)->where($columna, '<', $fin);
     }
 
+    /** @return list<string> */
     private function relacionesConTrabajo(string $rutaTrabajo, bool $verProyectos): array
     {
         return [
@@ -580,13 +582,12 @@ class ConsultaCalendario
     /** @return list<Opcion> */
     private function responsablesTrabajo(TrabajoComunicacional $trabajo): array
     {
-        return $trabajo->asignaciones
+        return array_values($trabajo->asignaciones
             ->map(fn (AsignacionTrabajo $asignacion): array => [
                 'id' => $asignacion->usuario->id,
                 'nombre' => $asignacion->usuario->name,
             ])
-            ->values()
-            ->all();
+            ->all());
     }
 
     /** @return list<Opcion> */

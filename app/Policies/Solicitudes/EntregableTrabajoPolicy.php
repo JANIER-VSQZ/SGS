@@ -30,11 +30,12 @@ class EntregableTrabajoPolicy
             && $this->trabajos->viewAny($usuario);
     }
 
+    /** @return Builder<EntregableTrabajo> */
     public function visiblesPara(User $usuario): Builder
     {
         $consulta = EntregableTrabajo::query();
 
-        if(! $this->viewAny($usuario)) {
+        if (! $this->viewAny($usuario)) {
             return $consulta->whereKey([]);
         }
 
@@ -49,8 +50,8 @@ class EntregableTrabajoPolicy
     {
         $visible = ! $entregables->trashed()
             && $this->visiblesPara($usuario)->whereKey($entregables->getKey())->exists();
-        
-        return $visible ? Response::allow(): Response::denyAsNotFound();
+
+        return $visible ? Response::allow() : Response::denyAsNotFound();
     }
 
     public function create(User $usuario, TrabajoComunicacional $trabajo): bool

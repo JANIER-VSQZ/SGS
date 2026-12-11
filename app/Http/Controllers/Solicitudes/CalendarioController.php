@@ -7,15 +7,14 @@ use App\Http\Requests\Solicitudes\Calendario\ListarEventosCalendarioRequest;
 use App\Models\User;
 use App\Services\Solicitudes\Calendario\ConsultaCalendario;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
-use Inertia\Response;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class CalendarioController extends Controller
 {
-    public function index():Response{
-        return Inertia::render("Solicitudes/Calendario/index");
+    public function index(): Response
+    {
+        return Inertia::render('Solicitudes/Calendario/index');
     }
 
     public function eventos(
@@ -26,7 +25,7 @@ class CalendarioController extends Controller
         abort_unless($usuario instanceof User, 403);
 
         return response()->json(
-            $consulta->eventos($usuario, $request->validated()),
+            $consulta->eventos($usuario, $request->filtros()),
             headers: ['cache-control' => 'private, no-store'],
         );
     }

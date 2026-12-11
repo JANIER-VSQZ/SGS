@@ -4,6 +4,7 @@ namespace App\Models\Solicitudes\Catalogos;
 
 use App\Models\Solicitudes\Concerns\FiltraPorActivo;
 use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Catalogos\EfemerideFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property CarbonInterface|null $fecha */
 #[Fillable(['nombre', 'descripcion', 'fecha', 'dia', 'mes', 'dias_anticipacion', 'proyecto_id', 'activo', 'es_recurrente'])]
 #[Hidden(['fecha_original'])]
 #[UseFactory(EfemerideFactory::class)]

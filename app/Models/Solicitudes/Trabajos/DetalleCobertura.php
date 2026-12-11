@@ -5,6 +5,7 @@ namespace App\Models\Solicitudes\Trabajos;
 use App\Models\Organigrama\Municipio;
 use App\Models\Solicitudes\Catalogos\ModalidadCobertura;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Trabajos\DetalleCoberturaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,6 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property CarbonInterface $fecha_inicio_evento
+ * @property CarbonInterface|null $fecha_fin_actividad
+ */
 #[Fillable([
     'fecha_inicio_evento',
     'fecha_fin_actividad',
