@@ -11,10 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index } from '@/routes/iniciativas';
-import { index as planificaciones } from '@/routes/planificaciones';
 import type { Opcion } from '@/types/Solicitudes/campo';
 import type { Filtros, ListadoProps } from '@/types/Solicitudes/iniciativa';
+import type { RouteDefinition, RouteQueryOptions } from '@/wayfinder';
 import { CampoEditable } from './Campos';
 
 export default function FiltrosIniciativas({
@@ -23,6 +22,8 @@ export default function FiltrosIniciativas({
     servicios,
     solicitantes,
     soloPlanificaciones,
+    soloSolicitudes,
+    rutaListado,
 }: Pick<
     ListadoProps,
     | 'filtros'
@@ -30,10 +31,18 @@ export default function FiltrosIniciativas({
     | 'servicios'
     | 'solicitantes'
     | 'soloPlanificaciones'
->) {
+> & {
+    soloSolicitudes: boolean;
+    rutaListado: (options?: RouteQueryOptions) => RouteDefinition<'get'>;
+}) {
     const [valores, setValores] = useState<Filtros>(filtros);
     const [procesando, setProcesando] = useState(false);
     const errores = usePage().props.errors;
+    const nombre = soloSolicitudes
+        ? 'solicitudes'
+        : soloPlanificaciones
+          ? 'campañas'
+          : 'iniciativas';
 
     const opciones: {
         nombre: keyof Filtros;
@@ -75,15 +84,12 @@ export default function FiltrosIniciativas({
                 Boolean(valor?.trim()),
             ),
         );
-        router.visit(
-            (soloPlanificaciones ? planificaciones : index)({ query }),
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setProcesando(true),
-                onFinish: () => setProcesando(false),
-            },
-        );
+        router.visit(rutaListado({ query }), {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => setProcesando(true),
+            onFinish: () => setProcesando(false),
+        });
     }
 
     function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -95,18 +101,10 @@ export default function FiltrosIniciativas({
         <form
             onSubmit={enviar}
             className="grid gap-4 border-b p-4"
-            aria-label={
-                soloPlanificaciones
-                    ? 'Filtros de campañas'
-                    : 'Filtros de iniciativas'
-            }
+            aria-label={`Filtros de ${nombre}`}
         >
             <div className="grid gap-2">
-                <Label htmlFor="buscar-iniciativas">
-                    {soloPlanificaciones
-                        ? 'Buscar campañas'
-                        : 'Buscar iniciativas'}
-                </Label>
+                <Label htmlFor="buscar-iniciativas">Buscar {nombre}</Label>
                 <div className="relative">
                     <Search
                         aria-hidden="true"
@@ -136,12 +134,16 @@ export default function FiltrosIniciativas({
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {opciones
-                    .filter(
-                        ({ nombre }) =>
-                            !soloPlanificaciones ||
-                            (nombre !== 'origen' &&
-                                nombre !== 'estado_aprobacion'),
-                    )
+                    .filter(({ nombre }) => {
+                        if (nombre === 'origen') {
+                            return !soloPlanificaciones && !soloSolicitudes;
+                        }
+
+                        return (
+                            nombre !== 'estado_aprobacion' ||
+                            !soloPlanificaciones
+                        );
+                    })
                     .map(({ nombre, etiqueta, opciones }) => (
                         <CampoEditable
                             key={nombre}

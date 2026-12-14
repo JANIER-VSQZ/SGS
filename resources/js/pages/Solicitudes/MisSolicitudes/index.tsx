@@ -5,7 +5,7 @@ import FiltroEstadoAprobacion from '@/components/Solicitudes/FiltroEstadoAprobac
 import AvanceEjecucion from '@/components/Solicitudes/Iniciativas/AvanceEjecucion';
 import { Button } from '@/components/ui/button';
 import { fechaVisible } from '@/lib/formato';
-import { create, index, show } from '@/routes/solicitudes';
+import { create, index, show, todas } from '@/routes/solicitudes';
 import type { PaginaConEnlaces } from '@/types/paginacion';
 import type { IniciativaFila } from '@/types/Solicitudes/iniciativa';
 
@@ -21,10 +21,12 @@ type SolicitudFila = Pick<
 export default function Index({
     solicitudes,
     puedeCrear,
+    puedeVerTodas,
     estado,
 }: {
     solicitudes: PaginaConEnlaces<SolicitudFila>;
     puedeCrear: boolean;
+    puedeVerTodas: boolean;
     estado: string;
 }) {
     const filtro = useForm({ estado_aprobacion: estado });
@@ -34,11 +36,18 @@ export default function Index({
 
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold">Mis solicitudes</h1>
-                {puedeCrear && (
-                    <Button asChild>
-                        <Link href={create()}>Nueva solicitud</Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap gap-2">
+                    {puedeVerTodas && (
+                        <Button asChild variant="outline">
+                            <Link href={todas()}>Todas las solicitudes</Link>
+                        </Button>
+                    )}
+                    {puedeCrear && (
+                        <Button asChild>
+                            <Link href={create()}>Nueva solicitud</Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <form
                 className="flex flex-wrap items-end gap-2"

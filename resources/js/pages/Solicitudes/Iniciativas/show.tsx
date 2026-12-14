@@ -12,10 +12,8 @@ import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { edit, index, show } from '@/routes/iniciativas';
 import { index as planificaciones } from '@/routes/planificaciones';
-import {
-    index as aprobaciones,
-    show as mostrarAprobacion,
-} from '@/routes/solicitudes/aprobaciones';
+import { todas } from '@/routes/solicitudes';
+import { show as mostrarAprobacion } from '@/routes/solicitudes/aprobaciones';
 import type {
     Catalogos,
     IniciativaDetalle,
@@ -25,9 +23,11 @@ export default function Show({
     iniciativa,
     catalogos,
     evaluacion,
+    trabajosAccesibles,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
+    trabajosAccesibles?: number[];
     evaluacion?: {
         version: number;
         cantidad: number;
@@ -38,7 +38,7 @@ export default function Show({
     const esPlanificacion = iniciativa.origen === 'planificacion';
     useFlashToast();
     const listado = evaluacion
-        ? { title: 'Aprobación de solicitudes', href: aprobaciones() }
+        ? { title: 'Todas las solicitudes', href: todas() }
         : esPlanificacion
           ? { title: 'Campañas', href: planificaciones() }
           : { title: 'Iniciativas comunicacionales', href: index() };
@@ -106,6 +106,7 @@ export default function Show({
                         }}
                         registro={iniciativa}
                         ejecucion={iniciativa.resumen_ejecucion}
+                        trabajosAccesibles={trabajosAccesibles}
                     />
                     <HistorialRevisiones
                         revisiones={iniciativa.revisiones}

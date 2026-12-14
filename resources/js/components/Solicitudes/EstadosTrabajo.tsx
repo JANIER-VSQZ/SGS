@@ -16,7 +16,9 @@ export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
 
 export function EstadoEjecucion({ estado }: { estado: string | null }) {
     return (
-        <Badge variant="outline" aria-label="Estado de ejecución">
+        <Badge variant= {
+                estado === 'cancelado' ? 'destructive' : 'outline'
+            } aria-label="Estado de ejecución">
             {ejecuciones.find((opcion) => opcion.id === estado)?.nombre ?? '—'}
         </Badge>
     );
@@ -25,7 +27,7 @@ export function EstadoEjecucion({ estado }: { estado: string | null }) {
 export function EstadoAprobacion({ estado }: { estado: string | null }) {
     return (
         <Badge
-            variant="secondary"
+            variant= 'secondary'
             aria-label="Estado de aprobación"
             className={
                 estado === 'requiere_cambios'

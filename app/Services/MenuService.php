@@ -24,9 +24,10 @@ class MenuService
 
         return array_values(Modulo::query()
             ->where('activo', true)
+            ->whereNotIn('ruta', ['solicitudes.todas', 'solicitudes.aprobaciones.index'])
             ->where(fn (Builder $query) => $query
                 ->whereIn('permission_id', $permisos->pluck('id')->unique())
-                ->orWhereIn('ruta', ['organigrama.index', 'iniciativas.index']))
+                ->orWhereIn('ruta', ['organigrama.index', 'iniciativas.index', 'solicitudes.index']))
             ->when($user->cannot('organigrama.administrar'), fn (Builder $query) => $query
                 ->where(fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama')->orWhere('ruta', 'organigrama.index')))
             ->when($user->cannot('usuarios.administrar'), fn (Builder $query) => $query
@@ -35,21 +36,23 @@ class MenuService
             ->get()
             ->filter(fn ($modulo): bool => Route::has($modulo->ruta)
                 && match ($modulo->ruta) {
-                    'iniciativas.index' => $user->can('viewany', IniciativaComunicacional::class),
-                    'solicitudes.todas' => $user->can('verTodas', IniciativaComunicacional::class),
+                    'iniciativas.index', 'solicitudes.index' => $user->can('viewAny', IniciativaComunicacional::class),
                     'planificaciones.index' => $user->can('verPlanificaciones', IniciativaComunicacional::class),
-                    'solicitudes.aprobaciones.index' => $user->can(
-                        'revisarSolicitudes',
-                        IniciativaComunicacional::class,
-                    ),
                     default => true,
                 })
-            ->map(fn ($modulo) => [
-                'nombre' => $modulo->nombre,
-                'grupo' => $modulo->grupo,
-                'icono' => $modulo->icono,
-                'url' => route($modulo->ruta),
-            ])
+            ->map(function (Modulo $modulo) use ($user): array {
+                $esSolicitudes = $modulo->ruta === 'solicitudes.index';
+                $ruta = $esSolicitudes && $user->can('verTodas', IniciativaComunicacional::class)
+                    ? 'solicitudes.todas'
+                    : $modulo->ruta;
+
+                return [
+                    'nombre' => $esSolicitudes ? 'Solicitudes' : $modulo->nombre,
+                    'grupo' => $modulo->grupo,
+                    'icono' => $modulo->icono,
+                    'url' => route($ruta),
+                ];
+            })
             ->all());
     }
 }

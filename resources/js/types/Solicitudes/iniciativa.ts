@@ -129,6 +129,15 @@ export type IniciativaFila = Encabezado & {
     fecha_ocurrencia?: string | null;
     efemeride?: string | null;
 };
+export type SolicitudListado = Encabezado & {
+    grupo_aprobacion:
+        | 'pendientes_revision'
+        | 'esperando_correcciones'
+        | 'resueltas'
+        | 'otras';
+    fecha_limite: string | null;
+    puede_revisar: boolean;
+};
 export type TrabajoDetalle = TrabajoResumen & {
     tipo_servicio_id: number;
     prioridad_id: number;
@@ -193,10 +202,18 @@ export type Filtros = Partial<
 >;
 export type ListadoProps = {
     soloPlanificaciones: boolean;
-    iniciativas: PaginaConEnlaces<IniciativaFila>;
     filtros: Filtros;
     proyectos: Opcion[];
     servicios: Opcion[];
     solicitantes: { id: number; name: string }[] | null;
     puedeCrear: boolean;
-};
+} & (
+    | {
+          navegacionSolicitudes?: undefined;
+          iniciativas: PaginaConEnlaces<IniciativaFila>;
+      }
+    | {
+          navegacionSolicitudes: { puedeVerPropias: boolean };
+          iniciativas: PaginaConEnlaces<SolicitudListado>;
+      }
+);

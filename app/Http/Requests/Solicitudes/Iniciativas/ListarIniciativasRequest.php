@@ -26,7 +26,9 @@ class ListarIniciativasRequest extends FormRequest
 
         return [
             'buscar' => ['nullable', 'string', 'max:255'],
-            'origen' => $soloPlanificaciones ? ['exclude'] : ['nullable', Rule::enum(OrigenIniciativa::class)],
+            'origen' => $this->routeIs('planificaciones.index', 'solicitudes.todas')
+                ? ['exclude']
+                : ['nullable', Rule::enum(OrigenIniciativa::class)],
             'proyecto_id' => ['nullable', 'integer', 'min:1'],
             'tipo_servicio_id' => ['nullable', 'integer', 'min:1'],
             'estado_aprobacion' => $soloPlanificaciones ? ['exclude'] : ['nullable', Rule::enum(CodigoEstadoAprobacion::class)],

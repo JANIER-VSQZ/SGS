@@ -16,6 +16,7 @@ type Props = {
     catalogos: Catalogos;
     persona: Persona;
     ejecucion?: ResumenEjecucion;
+    trabajosAccesibles?: number[];
     registro?: {
         id: number;
         creador: string;
@@ -32,6 +33,7 @@ export default function ResumenIniciativa({
     registro,
     observar,
     ejecucion,
+    trabajosAccesibles = [],
 }: Props) {
     return (
         <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -60,22 +62,31 @@ export default function ResumenIniciativa({
                             Sin trabajos registrados.
                         </p>
                     )}
-                    {formulario.trabajos.map((trabajo) => (
-                        <TrabajoIniciativaLectura
-                            key={trabajo.clave}
-                            trabajo={trabajo}
-                            servicio={catalogos.servicios.find(
-                                (servicio) => servicio.id === trabajo.servicio,
-                            )}
-                            detalle={registro?.trabajos.find(
-                                (detalle) => detalle.id === trabajo.id,
-                            )}
-                            catalogos={catalogos}
-                            iniciativa={registro?.id}
-                            observar={observar}
-                            compacto
-                        />
-                    ))}
+                    {formulario.trabajos.map((trabajo) => {
+                        const detalle = registro?.trabajos.find(
+                            (detalle) => detalle.id === trabajo.id,
+                        );
+
+                        return (
+                            <TrabajoIniciativaLectura
+                                key={trabajo.clave}
+                                trabajo={trabajo}
+                                servicio={catalogos.servicios.find(
+                                    (servicio) =>
+                                        servicio.id === trabajo.servicio,
+                                )}
+                                detalle={detalle}
+                                catalogos={catalogos}
+                                iniciativa={registro?.id}
+                                observar={observar}
+                                puedeAbrirTrabajo={
+                                    detalle !== undefined &&
+                                    trabajosAccesibles.includes(detalle.id)
+                                }
+                                compacto
+                            />
+                        );
+                    })}
                 </div>
             </section>
         </div>

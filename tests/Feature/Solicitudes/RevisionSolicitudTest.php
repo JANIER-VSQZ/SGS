@@ -365,3 +365,35 @@ test('una cuenta de Comunicaciones puede corregir su solicitud pero no decidirla
 
     expect($iniciativa->trabajos()->evaluablesParaAprobacion()->count())->toBe(2);
 });
+
+test('un administrador puede corregir y reenviar su propia solicitud devuelta', function (): void {
+    $solicitante = cuentaParaRevision();
+    [$iniciativa, $datos] = registrarSolicitudParaRevision($solicitante);
+    $solicitante->roles()->sync(Role::query()->where('nombre', Role::ADMINISTRADOR)->sole()->id);
+    $solicitante->refresh();
+    $urlCorregir = route('solicitudes.corregir', ['iniciativa' => $iniciativa->codigo]);
+    $urlDetalle = route('solicitudes.show', $iniciativa->codigo);
+
+    $this->actingAs($solicitante)->get($urlCorregir)->assertForbidden();
+
+    pedirCambiosEnRevision($iniciativa, cuentaParaRevision(Role::COMUNICACIONES), [
+        ['tipo' => 'campo', 'campo' => 'nombre_actividad', 'descripcion' => 'Actualiza el nombre de la feria.'],
+    ]);
+    $observacion = $iniciativa->solicitud->revisiones()->sole()->observaciones()->sole();
+    $datos['version'] = versionParaRevision($iniciativa);
+    $datos['nombre_actividad'] = 'Feria comunitaria corregida';
+    $datos['respuestas'] = [$observacion->id => ['atendida' => true]];
+
+    $this->actingAs(cuentaParaRevision(Role::ADMINISTRADOR))->get($urlCorregir)->assertForbidden();
+    $this->postJson(urlReenviarRevision($iniciativa), $datos)->assertForbidden();
+
+    $this->actingAs($solicitante)->get($urlDetalle)
+        ->assertInertia(fn (Assert $page) => $page->where('iniciativa.puede_corregir', true));
+    $this->get($urlCorregir)
+        ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/MisSolicitudes/corregir'));
+    $this->postJson(urlReenviarRevision($iniciativa), $datos)->assertRedirect($urlDetalle);
+
+    expect($iniciativa->refresh()->nombre_actividad)->toBe('Feria comunitaria corregida')
+        ->and($iniciativa->trabajos()->evaluablesParaAprobacion()->count())->toBe(2);
+    $this->get($urlCorregir)->assertForbidden();
+});

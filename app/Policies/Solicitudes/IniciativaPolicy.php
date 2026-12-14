@@ -148,7 +148,10 @@ class IniciativaPolicy
 
     public function enviarCorreccion(User $usuario, IniciativaComunicacional $iniciativa): bool
     {
-        return $this->create($usuario) && $this->permiso($usuario, 'solicitudes.ver_propias') && $this->esPropia($usuario, $iniciativa);
+        return $this->viewAny($usuario)
+            && $this->permiso($usuario, 'solicitudes.crear')
+            && $this->permiso($usuario, 'solicitudes.ver_propias')
+            && $this->esPropia($usuario, $iniciativa);
     }
 
     public function trabajosEnEtapa(IniciativaComunicacional $iniciativa, Aprobacion ...$estados): bool

@@ -97,20 +97,12 @@ class ModuloSeeder extends Seeder
                 'orden' => 32,
             ],
             [
-                'nombre' => 'Mis solicitudes',
+                'nombre' => 'Solicitudes',
                 'ruta' => 'solicitudes.index',
                 'grupo' => 'Solicitudes',
                 'icono' => 'ScrollText',
                 'permiso' => 'solicitudes.ver_propias',
                 'orden' => 3,
-            ],
-            [
-                'nombre' => 'Todas las solicitudes',
-                'ruta' => 'solicitudes.todas',
-                'grupo' => 'Solicitudes',
-                'icono' => 'ScrollText',
-                'permiso' => 'solicitudes.ver_todas',
-                'orden' => 4,
             ],
             [
                 'nombre' => 'Planificaciones',
@@ -119,14 +111,6 @@ class ModuloSeeder extends Seeder
                 'icono' => 'CalendarDays',
                 'permiso' => 'solicitudes.ver_todas',
                 'orden' => 5,
-            ],
-            [
-                'nombre' => 'Aprobación de solicitudes',
-                'ruta' => 'solicitudes.aprobaciones.index',
-                'grupo' => 'Solicitudes',
-                'icono' => 'ScrollText',
-                'permiso' => 'solicitudes.ver_todas',
-                'orden' => 6,
             ],
             [
                 'nombre' => 'Calendario de actividades',

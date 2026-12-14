@@ -1,5 +1,7 @@
-import { ChevronRight, MessageSquarePlus } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ArrowRight, ChevronRight, MessageSquarePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { show as mostrarTrabajo } from '@/routes/trabajos';
 import type {
     Catalogos,
     Servicio,
@@ -21,6 +23,7 @@ export default function TrabajoIniciativaLectura({
     iniciativa,
     descargaTrabajo,
     observar,
+    puedeAbrirTrabajo,
     compacto,
 }: {
     trabajo: TrabajoFormulario;
@@ -30,6 +33,7 @@ export default function TrabajoIniciativaLectura({
     iniciativa?: number;
     descargaTrabajo?: string;
     observar?: (destino: DestinoRevision) => void;
+    puedeAbrirTrabajo?: boolean;
     compacto: boolean;
 }) {
     const observador =
@@ -39,6 +43,21 @@ export default function TrabajoIniciativaLectura({
             : undefined;
     const cuerpo = (
         <>
+            {puedeAbrirTrabajo && detalle && (
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="justify-self-start"
+                    asChild
+                >
+                    <Link
+                        href={mostrarTrabajo({ trabajo: detalle.codigo })}
+                        aria-label={`Abrir trabajo ${detalle.titulo}`}
+                    >
+                        Abrir trabajo <ArrowRight aria-hidden="true" />
+                    </Link>
+                </Button>
+            )}
             {observador && detalle && (
                 <Button
                     type="button"

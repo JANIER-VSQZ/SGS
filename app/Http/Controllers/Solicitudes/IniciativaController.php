@@ -12,6 +12,7 @@ use App\Http\Requests\Solicitudes\Iniciativas\GuardarIniciativaRequest;
 use App\Http\Requests\Solicitudes\Iniciativas\ListarIniciativasRequest;
 use App\Models\Solicitudes\Archivos\TrabajoArchivo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
+use App\Policies\Solicitudes\TrabajoPolicy;
 use App\Services\Solicitudes\Iniciativas\AlmacenamientoAdjuntos;
 use App\Services\Solicitudes\Iniciativas\ConsultaIniciativas;
 use App\Services\Solicitudes\Iniciativas\DatosIniciativa;
@@ -68,13 +69,21 @@ class IniciativaController extends Controller
         return to_route('iniciativas.show', $iniciativa);
     }
 
-    public function show(Request $request, IniciativaComunicacional $iniciativa, DatosIniciativa $datos): Response
-    {
+    public function show(
+        Request $request,
+        IniciativaComunicacional $iniciativa,
+        DatosIniciativa $datos,
+        TrabajoPolicy $trabajos,
+    ): Response {
         Gate::authorize('view', $iniciativa);
+        $usuario = $request->user();
 
         return Inertia::render('Solicitudes/Iniciativas/show', [
-            'iniciativa' => $datos->detalle($iniciativa, $request->user()),
+            'iniciativa' => $datos->detalle($iniciativa, $usuario),
             'catalogos' => $datos->catalogos(false),
+            'trabajosAccesibles' => $trabajos->visiblesPara($usuario)
+                ->where('iniciativa_id', $iniciativa->id)
+                ->pluck('id')->all(),
         ]);
     }
 

@@ -5,10 +5,8 @@ import { origenes } from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
 import { fechaVisible } from '@/lib/formato';
 import { edit, show } from '@/routes/iniciativas';
-import type {
-    IniciativaFila,
-    ListadoProps,
-} from '@/types/Solicitudes/iniciativa';
+import type { PaginaConEnlaces } from '@/types/paginacion';
+import type { IniciativaFila } from '@/types/Solicitudes/iniciativa';
 import { EstadosTrabajo } from '../EstadosTrabajo';
 import AvanceEjecucion from './AvanceEjecucion';
 
@@ -18,7 +16,7 @@ export default function TablaIniciativas({
     soloPlanificaciones,
     onCancelar,
 }: {
-    iniciativas: ListadoProps['iniciativas'];
+    iniciativas: PaginaConEnlaces<IniciativaFila>;
     filtrado: boolean;
     soloPlanificaciones: boolean;
     onCancelar: (iniciativa: IniciativaFila) => void;

@@ -3,6 +3,7 @@
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
 use App\Enums\Solicitudes\OrigenIniciativa;
+use App\Models\Modulo;
 use App\Models\Organigrama\Municipio;
 use App\Models\Permission;
 use App\Models\Role;
@@ -507,6 +508,7 @@ test('el permiso de iniciativas propias limita la visibilidad aunque el rol pued
     $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
         ->has('iniciativas.data', 0)->where('solicitantes', null));
     $this->get(route('iniciativas.show', $ajena))->assertForbidden();
+    $this->get(route('solicitudes.todas'))->assertForbidden();
 });
 
 test('los roles de lectura y los usuarios desactivados respetan los límites del módulo', function () {
@@ -867,6 +869,10 @@ test('registra una solicitud a nombre de la cuenta autenticada y muestra sus est
 test('el listado personal y la ficha excluyen solicitudes de otra cuenta', function () {
     $usuario = usuarioIniciativas();
     $otro = usuarioIniciativas();
+    $propia = IniciativaComunicacional::factory()
+        ->for($usuario, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($usuario, 'solicitante'))
+        ->create();
     $ajena = IniciativaComunicacional::factory()
         ->for($otro, 'creador')
         ->conSolicitud(Solicitud::factory()->for($otro, 'solicitante'))
@@ -875,10 +881,109 @@ test('el listado personal y la ficha excluyen solicitudes de otra cuenta', funct
     $this->actingAs($usuario)->get(route('solicitudes.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('Solicitudes/MisSolicitudes/index')
-            ->where('solicitudes.total', 0));
+            ->has('solicitudes.data', 1)
+            ->where('solicitudes.data.0.codigo', $propia->codigo)
+            ->where('puedeVerTodas', false)
+            ->where('modulos', fn ($modulos) => collect($modulos)->where('grupo', 'Solicitudes')->pluck('url')->all() === [route('solicitudes.index')]));
 
     $this->get(route('solicitudes.show', ['codigo' => $ajena->codigo]))
         ->assertNotFound();
+    $this->get(route('solicitudes.todas'))->assertForbidden();
+});
+
+test('comunicaciones entra al listado general desde una sola opción del menú', function () {
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
+    $propia = IniciativaComunicacional::factory()
+        ->for($usuario, 'creador')
+        ->conSolicitud(Solicitud::factory()->for($usuario, 'solicitante'))
+        ->create();
+    $ajena = IniciativaComunicacional::factory()->conSolicitud()->create();
+    IniciativaComunicacional::factory()->conPlanificacion()->create();
+
+    $modulo = Modulo::query()->where('ruta', 'solicitudes.index')->sole();
+    $modulo->update(['nombre' => 'Mis solicitudes']);
+    foreach (['solicitudes.todas', 'solicitudes.aprobaciones.index'] as $ruta) {
+        $modulo->replicate()->fill(['ruta' => $ruta])->save();
+    }
+
+    $this->actingAs($usuario)->get(route('solicitudes.todas', ['origen' => 'planificacion']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Solicitudes/Iniciativas/index')
+            ->has('iniciativas.data', 2)
+            ->where('navegacionSolicitudes.puedeVerPropias', true)
+            ->where('iniciativas.data.0.puede_revisar', true)
+            ->where('modulos', fn ($modulos) => collect($modulos)->where('grupo', 'Solicitudes')->pluck('url', 'nombre')->all() === [
+                'Solicitudes' => route('solicitudes.todas'),
+                'Calendario de actividades' => route('calendario.index'),
+            ]));
+
+    $this->get(route('solicitudes.todas', ['buscar' => $ajena->codigo]))
+        ->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 1)->where('iniciativas.data.0.id', $ajena->id));
+
+    $this->get(route('solicitudes.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/MisSolicitudes/index')
+        ->has('solicitudes.data', 1)
+        ->where('solicitudes.data.0.codigo', $propia->codigo)
+        ->where('puedeVerTodas', true));
+});
+
+test('el rol de solo lectura conserva el listado general con acceso al detalle y sin acciones de gestión', function () {
+    $solicitud = IniciativaComunicacional::factory()->conSolicitud()->create();
+    TrabajoComunicacional::factory()->for($solicitud, 'iniciativa')->pendiente()->create();
+
+    $this->actingAs(usuarioIniciativas('solo_lectura'))->get(route('solicitudes.todas'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('solicitudes.todas')))
+            ->where('navegacionSolicitudes.puedeVerPropias', false)
+            ->where('iniciativas.data.0.puede_revisar', false)
+            ->where('iniciativas.data.0.puede_editar', false)
+            ->where('iniciativas.data.0.puede_cancelar', false)
+            ->where('puedeCrear', false));
+    $this->get(route('iniciativas.show', $solicitud))->assertOk();
+});
+
+test('ordena las tarjetas de solicitudes por revisión, correcciones y fecha de decisión antes de paginar', function () {
+    $this->travelTo(now()->setDate(2027, 3, 19));
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
+    $solicitante = usuarioIniciativas();
+    $proyecto = Proyecto::factory()->create();
+    $solicitudes = IniciativaComunicacional::factory()
+        ->conSolicitud(Solicitud::factory()->for($solicitante, 'solicitante'))
+        ->state(['nombre_actividad' => 'Jornada comunitaria']);
+    $pendiente = $solicitudes->for($proyecto)->create(['created_at' => '2027-03-01 08:00:00']);
+    $correcciones = $solicitudes->create(['created_at' => '2027-03-02 08:00:00']);
+    $aprobada = $solicitudes->create(['created_at' => '2027-03-04 08:00:00']);
+    $rechazada = $solicitudes->create(['created_at' => '2027-03-03 08:00:00']);
+    $solicitudes->count(12)->create(['created_at' => '2027-03-05 08:00:00']);
+
+    TrabajoComunicacional::factory()->for($pendiente, 'iniciativa')->enRevision()->create([
+        'fecha_entrega_solicitada' => '2027-03-27 09:00:00',
+    ]);
+    TrabajoComunicacional::factory()->for($pendiente, 'iniciativa')->aceptado()->create([
+        'fecha_entrega_solicitada' => '2027-03-28 09:00:00',
+        'fecha_entrega_acordada' => '2027-03-25 09:00:00',
+    ]);
+    TrabajoComunicacional::factory()->for($correcciones, 'iniciativa')->requiereCambios()->create();
+    TrabajoComunicacional::factory()->for($aprobada, 'iniciativa')->aceptado()->create(['fecha_evaluacion' => '2027-03-15 09:00:00']);
+    TrabajoComunicacional::factory()->for($rechazada, 'iniciativa')->rechazado()->create(['fecha_evaluacion' => '2027-03-16 09:00:00']);
+    IniciativaComunicacional::factory()->conSolicitud()->create(['nombre_actividad' => 'Feria de salud']);
+
+    $this->actingAs($usuario)->get(route('solicitudes.todas', ['buscar' => 'Jornada']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('iniciativas.data', 15)
+            ->where('iniciativas.total', 16)
+            ->where('iniciativas.next_page_url', route('solicitudes.todas', ['buscar' => 'Jornada', 'page' => 2]))
+            ->where('iniciativas.data.0.codigo', $pendiente->codigo)
+            ->where('iniciativas.data.0.grupo_aprobacion', 'pendientes_revision')
+            ->where('iniciativas.data.0.proyecto', $proyecto->nombre)
+            ->where('iniciativas.data.0.persona', $solicitante->name)
+            ->where('iniciativas.data.0.fecha_limite', '2027-03-25T09:00')
+            ->where('iniciativas.data.1.codigo', $correcciones->codigo)
+            ->where('iniciativas.data.1.grupo_aprobacion', 'esperando_correcciones')
+            ->where('iniciativas.data.2.codigo', $rechazada->codigo)
+            ->where('iniciativas.data.2.grupo_aprobacion', 'resueltas')
+            ->where('iniciativas.data.3.codigo', $aprobada->codigo)
+            ->where('iniciativas.data.4.grupo_aprobacion', 'otras'));
 });
 
 test('comunicaciones resuelve únicamente los trabajos evaluables de la solicitud', function (CodigoEstadoAprobacion $decision, ?string $motivo) {
@@ -942,7 +1047,7 @@ test('la bandeja admite la longitud del buscador y excluye iniciativas sin solic
         ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Aprobaciones/index')
             ->has('solicitudes.data', 1)->where('solicitudes.data.0.id', $solicitud->id)
             ->where('solicitudes.data.0.trabajos_evaluables', 1)
-            ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('solicitudes.aprobaciones.index'))));
+            ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', route('solicitudes.aprobaciones.index'))));
 
     foreach ([$planificacion, $sinSolicitud] as $iniciativa) {
         $parametros = ['iniciativa' => $iniciativa->codigo];

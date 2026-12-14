@@ -8,12 +8,14 @@ use App\Actions\Solicitudes\Iniciativas\GuardarIniciativa;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Solicitudes\GuardarSolicitudRequest;
+use App\Http\Requests\Solicitudes\Iniciativas\ListarIniciativasRequest;
 use App\Http\Requests\Solicitudes\ReenviarSolicitudRequest;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\Entregables\ConsultaEntregables;
+use App\Services\Solicitudes\Iniciativas\ConsultaIniciativas;
 use App\Services\Solicitudes\Iniciativas\DatosIniciativa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -54,7 +56,22 @@ class SolicitudController extends Controller
         return Inertia::render('Solicitudes/MisSolicitudes/index', [
             'solicitudes' => $solicitudes,
             'puedeCrear' => Gate::allows('create', IniciativaComunicacional::class),
+            'puedeVerTodas' => Gate::allows('verTodas', IniciativaComunicacional::class),
             'estado' => $estado,
+        ]);
+    }
+
+    public function todas(ListarIniciativasRequest $request, ConsultaIniciativas $consulta): Response
+    {
+        $listado = $consulta->listado($request->user(), $request->validated(), soloSolicitudes: true);
+        $puedeVerPropias = Gate::allows('solicitudes.ver_propias');
+
+        return Inertia::render('Solicitudes/Iniciativas/index', [
+            ...$listado,
+            'puedeCrear' => $listado['puedeCrear'] && $puedeVerPropias,
+            'navegacionSolicitudes' => [
+                'puedeVerPropias' => $puedeVerPropias,
+            ],
         ]);
     }
 

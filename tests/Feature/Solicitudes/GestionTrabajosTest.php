@@ -145,6 +145,28 @@ test('el administrador recibe el detalle de solo lectura sin candidatos ni datos
     $this->get(route('trabajos.mis'))->assertForbidden();
 });
 
+test('el detalle de una iniciativa ofrece acceso a sus trabajos operativos visibles', function (): void {
+    $usuario = usuarioParaGestionTrabajos();
+    $permisoGlobal = Permission::query()->where('nombre', 'trabajos.ver_todos')->sole();
+    $usuario->roles()->sole()->permissions()->detach($permisoGlobal->id);
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
+    $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa');
+    $asignado = $fabrica->aceptado()->create();
+    $fabrica->aceptado()->create();
+    $pendiente = $fabrica->pendiente()->create();
+    AsignacionTrabajo::factory()->for($usuario, 'usuario')->for($asignado, 'trabajo')->create();
+    AsignacionTrabajo::factory()->for($usuario, 'usuario')->for($pendiente, 'trabajo')->create();
+
+    $this->actingAs($usuario)->get(route('iniciativas.show', $iniciativa))
+        ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Iniciativas/show')
+            ->has('iniciativa.trabajos', 3)
+            ->where('trabajosAccesibles', [$asignado->id]));
+
+    $this->get(route('trabajos.show', ['trabajo' => $asignado->codigo]))
+        ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Trabajos/show')
+            ->where('trabajo.codigo', $asignado->codigo));
+});
+
 test('desde el detalle se puede asignar un equipo e iniciar el trabajo con la versión actualizada', function (): void {
     $gestor = usuarioParaGestionTrabajos();
     $responsable = usuarioParaGestionTrabajos();

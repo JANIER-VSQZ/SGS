@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { fechaVisible } from '@/lib/formato';
+import { todas } from '@/routes/solicitudes';
 import { index, show } from '@/routes/solicitudes/aprobaciones';
 import type { PaginaConEnlaces } from '@/types/paginacion';
 
@@ -46,7 +47,14 @@ export default function Index({
     return (
         <main className="flex min-w-0 flex-col gap-5 p-4 sm:p-6">
             <Head title={titulo} />
-            <h1 className="text-2xl font-semibold tracking-tight">{titulo}</h1>
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold tracking-tight">
+                    {titulo}
+                </h1>
+                <Button asChild variant="outline">
+                    <Link href={todas()}>Todas las solicitudes</Link>
+                </Button>
+            </header>
 
             <section
                 className="min-w-0 rounded-xl border bg-card"

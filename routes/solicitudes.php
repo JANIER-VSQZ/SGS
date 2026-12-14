@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
@@ -15,7 +14,6 @@ use App\Http\Controllers\Solicitudes\TrabajoController;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use Illuminate\Auth\Middleware\Authorize;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('iniciativas')
@@ -102,10 +100,7 @@ Route::prefix('calendario')
         Route::get('eventos', 'eventos')->name('eventos');
     });
 
-Route::get('solicitudes/todas', fn (): RedirectResponse => to_route(
-    'iniciativas.index',
-    ['origen' => OrigenIniciativa::SOLICITUD->value],
-))
+Route::get('solicitudes/todas', [SolicitudController::class, 'todas'])
     ->middleware(Authorize::using('verTodas', IniciativaComunicacional::class))
     ->name('solicitudes.todas');
 
