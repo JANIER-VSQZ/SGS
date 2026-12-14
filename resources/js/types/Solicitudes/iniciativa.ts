@@ -189,7 +189,6 @@ export type IniciativaEditable = Omit<
 export type Filtros = Partial<
     Record<
         | 'buscar'
-        | 'origen'
         | 'proyecto_id'
         | 'tipo_servicio_id'
         | 'estado_aprobacion'

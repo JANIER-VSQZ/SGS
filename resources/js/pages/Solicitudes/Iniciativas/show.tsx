@@ -10,10 +10,9 @@ import ResumenIniciativa from '@/components/Solicitudes/Iniciativas/ResumenInici
 import RevisionSolicitudDetalle from '@/components/Solicitudes/Iniciativas/RevisionSolicitudDetalle';
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { edit, index, show } from '@/routes/iniciativas';
-import { index as planificaciones } from '@/routes/planificaciones';
-import { todas } from '@/routes/solicitudes';
+import { edit, show } from '@/routes/iniciativas';
 import { show as mostrarAprobacion } from '@/routes/solicitudes/aprobaciones';
+import type { BreadcrumbItem } from '@/types';
 import type {
     Catalogos,
     IniciativaDetalle,
@@ -22,11 +21,13 @@ import type {
 export default function Show({
     iniciativa,
     catalogos,
+    listado,
     evaluacion,
     trabajosAccesibles,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
+    listado: BreadcrumbItem;
     trabajosAccesibles?: number[];
     evaluacion?: {
         version: number;
@@ -37,11 +38,6 @@ export default function Show({
     const [confirmar, setConfirmar] = useState(false);
     const esPlanificacion = iniciativa.origen === 'planificacion';
     useFlashToast();
-    const listado = evaluacion
-        ? { title: 'Todas las solicitudes', href: todas() }
-        : esPlanificacion
-          ? { title: 'Campañas', href: planificaciones() }
-          : { title: 'Iniciativas comunicacionales', href: index() };
     setLayoutProps({
         breadcrumbs: [
             listado,
@@ -93,6 +89,7 @@ export default function Show({
                     iniciativa={iniciativa}
                     catalogos={catalogos}
                     evaluacion={evaluacion}
+                    trabajosAccesibles={trabajosAccesibles}
                 />
             ) : (
                 <>

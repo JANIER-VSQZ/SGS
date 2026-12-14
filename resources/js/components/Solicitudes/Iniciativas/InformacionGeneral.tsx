@@ -13,14 +13,12 @@ export default function InformacionGeneral({
     datos,
     actualizar,
     errores,
-    seleccionOrigen,
     persona,
 }: {
     catalogos: Catalogos;
     datos: Formulario;
     actualizar: (data: Formulario) => void;
     errores: Errores;
-    seleccionOrigen: boolean;
     persona: Persona;
 }) {
     const generales = camposGenerales(catalogos);
@@ -33,41 +31,16 @@ export default function InformacionGeneral({
     return (
         <div className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
-                {seleccionOrigen ? (
-                    <CampoEditable
-                        campo={{
-                            nombre: 'origen',
-                            etiqueta: 'Origen',
-                            tipo: 'select',
-                            opciones: origenes,
-                            requerido: true,
-                            placeholder:
-                                'Selecciona el origen de la iniciativa',
-                        }}
-                        valor={datos.origen}
-                        onChange={(valor) =>
-                            actualizar({
-                                ...datos,
-                                origen:
-                                    valor === 'planificacion'
-                                        ? valor
-                                        : 'solicitud',
-                            })
+                <div className="grid content-start gap-1 text-sm">
+                    <p className="text-muted-foreground">Origen</p>
+                    <p className="font-medium">
+                        {
+                            origenes.find(
+                                (origen) => origen.id === datos.origen,
+                            )?.nombre
                         }
-                        error={errores.origen}
-                    />
-                ) : (
-                    <div className="grid content-start gap-1 text-sm">
-                        <p className="text-muted-foreground">Origen</p>
-                        <p className="font-medium">
-                            {
-                                origenes.find(
-                                    (origen) => origen.id === datos.origen,
-                                )?.nombre
-                            }
-                        </p>
-                    </div>
-                )}
+                    </p>
+                </div>
                 <div className="grid content-start gap-1 text-sm">
                     <p className="text-muted-foreground">
                         {datos.origen === 'solicitud'

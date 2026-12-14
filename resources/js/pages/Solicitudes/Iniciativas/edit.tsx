@@ -1,7 +1,7 @@
 import { setLayoutProps } from '@inertiajs/react';
 import IniciativaForm from '@/components/Solicitudes/Iniciativas/IniciativaForm';
-import { edit, index, show } from '@/routes/iniciativas';
-import { index as planificaciones } from '@/routes/planificaciones';
+import { edit, show } from '@/routes/iniciativas';
+import type { BreadcrumbItem } from '@/types';
 import type {
     Catalogos,
     IniciativaEditable,
@@ -10,15 +10,15 @@ import type {
 export default function Edit({
     catalogos,
     iniciativa,
+    listado,
 }: {
     catalogos: Catalogos;
     iniciativa: IniciativaEditable;
+    listado: BreadcrumbItem;
 }) {
     setLayoutProps({
         breadcrumbs: [
-            iniciativa.origen === 'planificacion'
-                ? { title: 'Campañas', href: planificaciones() }
-                : { title: 'Iniciativas comunicacionales', href: index() },
+            listado,
             {
                 title: iniciativa.nombre_actividad,
                 href: show({ codigo: iniciativa.codigo }),

@@ -21,8 +21,6 @@ Route::prefix('iniciativas')
     ->middleware(Authorize::using('viewAny', IniciativaComunicacional::class))
     ->controller(IniciativaController::class)
     ->group(function (): void {
-        Route::get('/', 'index')->name('index');
-        Route::get('crear', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('{iniciativa:codigo}', 'show')->name('show');
         Route::get('{iniciativa}/editar', 'edit')->name('edit');

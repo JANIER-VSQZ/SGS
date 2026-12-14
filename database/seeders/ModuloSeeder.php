@@ -29,15 +29,6 @@ class ModuloSeeder extends Seeder
                 'orden' => 1,
             ],
             [
-                'nombre' => 'Iniciativas comunicacionales',
-                'ruta' => 'iniciativas.index',
-                'grupo' => 'General',
-                'icono' => 'ScrollText',
-                'permiso' => 'iniciativas.ver',
-                'orden' => 2,
-            ],
-
-            [
                 'nombre' => 'Administración de organigrama',
                 'ruta' => 'organigrama.dashboard',
                 'grupo' => 'Organigrama',

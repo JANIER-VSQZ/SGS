@@ -16,6 +16,12 @@ use Illuminate\Database\Eloquent\Builder;
 
 class EntregableTrabajoPolicy
 {
+    private const array ESTADOS_OPERATIVOS = [
+        Ejecucion::EN_CURSO,
+        Ejecucion::EN_PAUSA,
+        Ejecucion::TERMINADO,
+    ];
+
     /**
      * Create a new policy instance.
      */
@@ -44,6 +50,28 @@ class EntregableTrabajoPolicy
             $this->trabajos->visiblesPara($usuario)
                 ->select('trabajos_comunicacionales.id'),
         );
+    }
+
+    public function puedeOperarEntregables(User $usuario): bool
+    {
+        return $usuario->hasPermission('entregables.ver')
+            && $usuario->hasRole(Role::COMUNICACIONES)
+            && ! $usuario->hasRole(Role::ADMINISTRADOR);
+    }
+
+    /** @return Builder<EntregableTrabajo> */
+    public function operablesPara(User $usuario): Builder
+    {
+        $consulta = $this->visiblesPara($usuario);
+
+        if (! $this->puedeOperarEntregables($usuario)) {
+            return $consulta->whereKey([]);
+        }
+
+        return $consulta->whereHas('trabajo', static fn (Builder $trabajo): Builder => $trabajo
+            ->whereIn('estado_ejecucion', self::ESTADOS_OPERATIVOS)
+            ->asignadosA($usuario->id));
+
     }
 
     public function view(User $usuario, EntregableTrabajo $entregables): Response
@@ -175,14 +203,8 @@ class EntregableTrabajoPolicy
 
     private function tieneAlcanceOperativo(User $usuario, TrabajoComunicacional $trabajo): bool
     {
-        return $usuario->hasPermission('entregables.ver')
-            && $usuario->hasRole(Role::COMUNICACIONES)
-            && ! $usuario->hasRole(Role::ADMINISTRADOR)
-            && in_array($trabajo->estado_ejecucion, [
-                Ejecucion::EN_CURSO,
-                Ejecucion::EN_PAUSA,
-                Ejecucion::TERMINADO,
-            ], true)
+        return $this->puedeOperarEntregables($usuario)
+            && in_array($trabajo->estado_ejecucion, self::ESTADOS_OPERATIVOS, true)
             && $this->trabajos->view($usuario, $trabajo)->allowed()
             && $trabajo->asignaciones()->activas()->deUsuario($usuario->id)->exists();
     }

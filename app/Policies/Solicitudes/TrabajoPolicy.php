@@ -105,13 +105,18 @@ class TrabajoPolicy
             && in_array($trabajo->estado_ejecucion, Ejecucion::CODIGOS_PENDIENTES, true);
     }
 
+    public function tienePermisoOperativo(User $usuario, string $permiso): bool
+    {
+        return $usuario->hasPermission($permiso) && ! $usuario->hasRole(Role::ADMINISTRADOR);
+
+    }
+
     private function puedeGestionarTrabajo(
         User $usuario,
         TrabajoComunicacional $trabajo,
         string $permiso,
     ): bool {
-        return $usuario->hasPermission($permiso)
-            && ! $usuario->hasRole(Role::ADMINISTRADOR)
+        return $this->tienePermisoOperativo($usuario, $permiso)
             && $this->view($usuario, $trabajo)->allowed();
     }
 }

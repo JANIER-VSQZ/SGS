@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Solicitudes;
 
 use App\Actions\Solicitudes\Iniciativas\GuardarIniciativa;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
+use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Solicitudes\GuardarSolicitudRequest;
 use App\Http\Requests\Solicitudes\Iniciativas\ListarIniciativasRequest;
@@ -63,7 +64,7 @@ class SolicitudController extends Controller
 
     public function todas(ListarIniciativasRequest $request, ConsultaIniciativas $consulta): Response
     {
-        $listado = $consulta->listado($request->user(), $request->validated(), soloSolicitudes: true);
+        $listado = $consulta->listado($request->user(), $request->validated(), OrigenIniciativa::SOLICITUD);
         $puedeVerPropias = Gate::allows('solicitudes.ver_propias');
 
         return Inertia::render('Solicitudes/Iniciativas/index', [

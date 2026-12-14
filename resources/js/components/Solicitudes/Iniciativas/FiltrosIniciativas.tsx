@@ -6,7 +6,6 @@ import InputError from '@/components/input-error';
 import {
     aprobaciones,
     ejecuciones,
-    origenes,
 } from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +21,6 @@ export default function FiltrosIniciativas({
     servicios,
     solicitantes,
     soloPlanificaciones,
-    soloSolicitudes,
     rutaListado,
 }: Pick<
     ListadoProps,
@@ -32,24 +30,18 @@ export default function FiltrosIniciativas({
     | 'solicitantes'
     | 'soloPlanificaciones'
 > & {
-    soloSolicitudes: boolean;
     rutaListado: (options?: RouteQueryOptions) => RouteDefinition<'get'>;
 }) {
     const [valores, setValores] = useState<Filtros>(filtros);
     const [procesando, setProcesando] = useState(false);
     const errores = usePage().props.errors;
-    const nombre = soloSolicitudes
-        ? 'solicitudes'
-        : soloPlanificaciones
-          ? 'campañas'
-          : 'iniciativas';
+    const nombre = soloPlanificaciones ? 'campañas' : 'solicitudes';
 
     const opciones: {
         nombre: keyof Filtros;
         etiqueta: string;
         opciones: Opcion[];
     }[] = [
-        { nombre: 'origen', etiqueta: 'Origen', opciones: origenes },
         { nombre: 'proyecto_id', etiqueta: 'Proyecto', opciones: proyectos },
         {
             nombre: 'tipo_servicio_id',
@@ -134,16 +126,11 @@ export default function FiltrosIniciativas({
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {opciones
-                    .filter(({ nombre }) => {
-                        if (nombre === 'origen') {
-                            return !soloPlanificaciones && !soloSolicitudes;
-                        }
-
-                        return (
-                            nombre !== 'estado_aprobacion' ||
-                            !soloPlanificaciones
-                        );
-                    })
+                    .filter(
+                        ({ nombre }) =>
+                            !soloPlanificaciones ||
+                            nombre !== 'estado_aprobacion',
+                    )
                     .map(({ nombre, etiqueta, opciones }) => (
                         <CampoEditable
                             key={nombre}

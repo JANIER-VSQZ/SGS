@@ -12,6 +12,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Policies\Solicitudes\IniciativaPolicy;
+use App\Policies\Solicitudes\TrabajoPolicy;
 use App\Services\Solicitudes\Iniciativas\DatosIniciativa;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -81,14 +82,20 @@ class AprobacionSolicitudController extends Controller
         IniciativaComunicacional $iniciativa,
         DatosIniciativa $datos,
         IniciativaPolicy $policy,
+        TrabajoPolicy $trabajos,
     ): Response {
         Gate::authorize('revisarSolicitud', $iniciativa);
 
+        $usuario = $request->user();
         $version = (int) $iniciativa->historial()->max('id');
 
         return Inertia::render('Solicitudes/Iniciativas/show', [
-            'iniciativa' => $datos->detalle($iniciativa, $request->user()),
+            'iniciativa' => $datos->detalle($iniciativa, $usuario),
             'catalogos' => $datos->catalogos(false),
+            'listado' => ['title' => 'Todas las solicitudes', 'href' => route('solicitudes.todas')],
+            'trabajosAccesibles' => $trabajos->visiblesPara($usuario)
+                ->where('iniciativa_id', $iniciativa->id)
+                ->pluck('id')->all(),
             'evaluacion' => [
                 'version' => $version,
                 'cantidad' => Gate::allows('decidirSolicitud', $iniciativa) ? $iniciativa->trabajos()->evaluablesParaAprobacion()->count() : 0,

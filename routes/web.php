@@ -9,7 +9,6 @@ Route::get('/', fn (Request $request): RedirectResponse => to_route($request->us
     ->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     require __DIR__.'/solicitudes.php';
     require __DIR__.'/organigrama.php';

@@ -147,12 +147,14 @@ test('comunicaciones registra planificaciones con la fecha de ocurrencia y sin e
     $datos = ['origen' => 'planificacion', 'planificacion' => ['fecha_ocurrencia' => '2027-03-18T09:00']] + datosIniciativa();
 
     $this->actingAs($usuario)->get(route('planificaciones.create'))->assertInertia(fn (Assert $page) => $page
-        ->component('Solicitudes/Iniciativas/create')->where('soloPlanificaciones', true));
+        ->component('Solicitudes/Iniciativas/create')->has('catalogos')->has('envio'));
     $respuesta = $this->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
 
     $iniciativa = IniciativaComunicacional::query()->sole();
     $trabajo = $iniciativa->trabajos()->sole();
     $respuesta->assertRedirect(route('iniciativas.show', $iniciativa));
+    $this->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
+        ->where('listado.href', route('planificaciones.index')));
     expect($iniciativa->origen)->toBe(OrigenIniciativa::PLANIFICACION)
         ->and($iniciativa->solicitud)->toBeNull()
         ->and($iniciativa->planificacion->fecha_ocurrencia->format('Y-m-d H:i'))->toBe('2027-03-18 09:00')
@@ -368,8 +370,7 @@ test('los usuarios sin el rol de comunicaciones no pueden acceder a las planific
 
     $this->actingAs($usuario)->get(route('planificaciones.index'))->assertForbidden();
     $this->get(route('planificaciones.create'))->assertForbidden();
-    $this->get(route('iniciativas.index', ['origen' => 'planificacion']))->assertInertia(fn (Assert $page) => $page
-        ->has('iniciativas.data', 0)
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', route('planificaciones.index'))));
     $this->get(route('iniciativas.show', $planificacion))->assertForbidden();
     $this->get(route('iniciativas.edit', $planificacion))->assertForbidden();
@@ -483,12 +484,13 @@ test('los solicitantes ven únicamente sus solicitudes y no pueden planificar ni
         ->conSolicitud(Solicitud::factory()->for($usuario, 'solicitante'))->create();
     $archivo = Archivo::factory()->create();
 
-    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('Solicitudes/Iniciativas/index')->has('iniciativas.data', 1)
-        ->where('iniciativas.data.0.id', $propia->id)->where('solicitantes', null)
-        ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('iniciativas.index'))));
-    $this->get(route('iniciativas.show', $propia))->assertInertia(fn (Assert $page) => $page->where('iniciativa.id', $propia->id));
-    $this->get(route('iniciativas.create'))->assertInertia(fn (Assert $page) => $page->where('puedePlanificar', false));
+    $this->actingAs($usuario)->get(route('solicitudes.index', ['solicitante_id' => $otro->id]))->assertInertia(fn (Assert $page) => $page
+        ->component('Solicitudes/MisSolicitudes/index')->has('solicitudes.data', 1)
+        ->where('solicitudes.data.0.codigo', $propia->codigo)
+        ->where('modulos', fn ($modulos) => collect($modulos)->contains('url', route('solicitudes.index'))));
+    $this->get(route('iniciativas.show', $propia))->assertInertia(fn (Assert $page) => $page
+        ->where('iniciativa.id', $propia->id)->where('listado.href', route('solicitudes.index')));
+    $this->get(route('solicitudes.create'))->assertInertia(fn (Assert $page) => $page->component('Solicitudes/MisSolicitudes/create'));
     $this->get(route('iniciativas.show', $ajena))->assertForbidden();
     $this->get(route('iniciativas.edit', $ajena))->assertForbidden();
     $this->putJson(route('iniciativas.update', $ajena), [])->assertForbidden();
@@ -496,7 +498,6 @@ test('los solicitantes ven únicamente sus solicitudes y no pueden planificar ni
     $this->get(route('iniciativas.descargar', [$ajena, $archivo]))->assertForbidden();
     $this->get(route('iniciativas.descargar', [$propia, $archivo]))->assertNotFound();
     $this->postJson(route('iniciativas.store'), ['origen' => 'planificacion'] + datosIniciativa())->assertForbidden();
-    $this->getJson(route('iniciativas.index', ['solicitante_id' => $otro->id]))->assertUnprocessable();
 });
 
 test('el permiso de iniciativas propias limita la visibilidad aunque el rol pueda ver todas las solicitudes', function () {
@@ -505,8 +506,8 @@ test('el permiso de iniciativas propias limita la visibilidad aunque el rol pued
     $usuario->roles()->sole()->permissions()->attach($permiso);
     $ajena = IniciativaComunicacional::factory()->conSolicitud()->create();
 
-    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('iniciativas.data', 0)->where('solicitantes', null));
+    $this->actingAs($usuario)->get(route('solicitudes.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('solicitudes.data', 0));
     $this->get(route('iniciativas.show', $ajena))->assertForbidden();
     $this->get(route('solicitudes.todas'))->assertForbidden();
 });
@@ -518,15 +519,16 @@ test('los roles de lectura y los usuarios desactivados respetan los límites del
     $datos = datosIniciativa();
 
     $this->actingAs($lector)->get(route('iniciativas.show', $iniciativa))->assertInertia(fn (Assert $page) => $page
-        ->where('iniciativa.puede_editar', false)->where('iniciativa.puede_cancelar', false));
-    $this->get(route('iniciativas.create'))->assertForbidden();
+        ->where('iniciativa.puede_editar', false)->where('iniciativa.puede_cancelar', false)
+        ->where('listado.href', route('solicitudes.todas')));
+    $this->get(route('solicitudes.create'))->assertForbidden();
     $this->postJson(route('iniciativas.store'), $datos)->assertForbidden();
     $this->putJson(route('iniciativas.update', $iniciativa), [])->assertForbidden();
     $this->patchJson(route('iniciativas.cancelar', $iniciativa), ['motivo' => 'Motivo ficticio'])->assertForbidden();
 
     $desactivado = usuarioIniciativas('administrador');
     $desactivado->forceFill(['is_active' => false])->save();
-    $this->actingAs($desactivado)->getJson(route('iniciativas.index'))->assertForbidden();
+    $this->actingAs($desactivado)->getJson(route('solicitudes.todas'))->assertForbidden();
     $this->actingAs($desactivado)->postJson(route('iniciativas.store'), $datos)->assertForbidden();
 });
 
@@ -537,16 +539,16 @@ test('busca, filtra por estados del mismo trabajo y pagina desde el servidor', f
     TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->deVideo()->enCurso()->create();
     IniciativaComunicacional::factory()->count(16)->conSolicitud()->create();
 
-    $this->actingAs($usuario)->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($usuario)->get(route('solicitudes.todas'))->assertInertia(fn (Assert $page) => $page
         ->has('iniciativas.data', 15)->where('iniciativas.total', 17));
-    $this->get(route('iniciativas.index', [
+    $this->get(route('solicitudes.todas', [
         'buscar' => 'Feria de prueba',
         'tipo_servicio_id' => TipoServicio::query()->where('codigo', 'video')->sole()->id,
         'estado_aprobacion' => 'aceptada',
         'estado_ejecucion' => 'en_curso',
         'solicitante_id' => $iniciativa->solicitud->solicitante_id,
     ]))->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 1)->where('iniciativas.data.0.id', $iniciativa->id));
-    $this->get(route('iniciativas.index', [
+    $this->get(route('solicitudes.todas', [
         'buscar' => $iniciativa->codigo, 'estado_aprobacion' => 'pendiente', 'estado_ejecucion' => 'en_curso',
     ]))->assertInertia(fn (Assert $page) => $page->has('iniciativas.data', 0));
 });
@@ -572,7 +574,8 @@ test('edita conservando identificadores, origen y adjuntos salvo retiro explíci
     $edicion['creado_por'] = usuarioIniciativas()->id;
 
     $this->get(route('iniciativas.edit', $iniciativa))->assertInertia(fn (Assert $page) => $page
-        ->component('Solicitudes/Iniciativas/edit')->has('iniciativa.adjuntos', 2)->where('iniciativa.version', $edicion['version']));
+        ->component('Solicitudes/Iniciativas/edit')->where('listado.href', route('solicitudes.index'))
+        ->has('iniciativa.adjuntos', 2)->where('iniciativa.version', $edicion['version']));
     $this->post(route('iniciativas.update', $iniciativa), ['_method' => 'PUT', 'datos' => json_encode($edicion, JSON_THROW_ON_ERROR)])
         ->assertSessionHasNoErrors()->assertRedirect(route('iniciativas.show', $iniciativa));
 
@@ -891,6 +894,17 @@ test('el listado personal y la ficha excluyen solicitudes de otra cuenta', funct
     $this->get(route('solicitudes.todas'))->assertForbidden();
 });
 
+test('las vistas genéricas de iniciativas se retiran aunque exista su módulo anterior', function () {
+    $usuario = usuarioIniciativas(Role::COMUNICACIONES);
+    $modulo = Modulo::query()->where('ruta', 'solicitudes.index')->sole();
+    $modulo->replicate()->fill(['ruta' => 'iniciativas.index'])->save();
+
+    $this->actingAs($usuario)->get('/iniciativas')->assertMethodNotAllowed();
+    $this->get('/iniciativas/crear')->assertNotFound();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', url('/iniciativas'))));
+});
+
 test('comunicaciones entra al listado general desde una sola opción del menú', function () {
     $usuario = usuarioIniciativas(Role::COMUNICACIONES);
     $propia = IniciativaComunicacional::factory()
@@ -1002,7 +1016,9 @@ test('comunicaciones resuelve únicamente los trabajos evaluables de la solicitu
     $datos = ['decision' => $decision->value, 'motivo' => $motivo, 'version' => $version];
 
     $this->actingAs($revisor)->get($urlDetalle)->assertInertia(fn (Assert $page) => $page
-        ->where('evaluacion.cantidad', 2)->where('evaluacion.version', $version));
+        ->where('evaluacion.cantidad', 2)->where('evaluacion.version', $version)
+        ->where('listado.href', route('solicitudes.todas'))
+        ->where('trabajosAccesibles', []));
     $this->patch($urlResolver, $datos)->assertSessionHasNoErrors()->assertRedirect($urlDetalle);
 
     foreach ([$pendiente, $enRevision] as $trabajo) {
@@ -1016,7 +1032,12 @@ test('comunicaciones resuelve únicamente los trabajos evaluables de la solicitu
 
     expect($retirado->refresh()->estado_aprobacion)->toBe(CodigoEstadoAprobacion::RETIRADA);
     $disponibles = $iniciativa->trabajos()->disponiblesParaEjecucion()->orderBy('id')->pluck('id')->all();
-    expect($disponibles)->toBe($decision === CodigoEstadoAprobacion::ACEPTADA ? [$pendiente->id, $enRevision->id] : []);
+    $esperados = $decision === CodigoEstadoAprobacion::ACEPTADA ? [$pendiente->id, $enRevision->id] : [];
+    expect($disponibles)->toBe($esperados);
+
+    $this->get($urlDetalle)->assertInertia(fn (Assert $page) => $page
+        ->where('evaluacion.cantidad', 0)
+        ->where('trabajosAccesibles', fn ($ids) => collect($ids)->sort()->values()->all() === $esperados));
 
     $this->patchJson($urlResolver, $datos)->assertUnprocessable()->assertJsonValidationErrors('version');
     expect($iniciativa->historial()->count())->toBe(2);
@@ -1080,7 +1101,7 @@ test('solo comunicaciones tiene acceso a la bandeja y a las decisiones de solici
     $this->patchJson(route('solicitudes.aprobaciones.resolver', $parametros), [
         'decision' => 'aceptada', 'version' => 0,
     ])->assertForbidden();
-    $this->get(route('iniciativas.index'))->assertInertia(fn (Assert $page) => $page
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
         ->where('modulos', fn ($modulos) => collect($modulos)->doesntContain('url', route('solicitudes.aprobaciones.index'))));
 })->with([Role::ADMINISTRADOR, Role::SOLICITANTE, 'solo_lectura']);
 

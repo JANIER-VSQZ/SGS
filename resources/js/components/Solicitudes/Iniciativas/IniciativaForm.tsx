@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { fechaVisible } from '@/lib/formato';
-import { index, show, store, update } from '@/routes/iniciativas';
+import { show, update } from '@/routes/iniciativas';
 import { reenviar, show as mostrarSolicitud } from '@/routes/solicitudes';
 import type { Errores } from '@/types/Solicitudes/campo';
 import type {
@@ -27,6 +27,7 @@ import type {
     RespuestasRevision,
     Revision,
 } from '@/types/Solicitudes/revision';
+import type { RouteDefinition } from '@/wayfinder';
 import AvisoObservaciones from './AvisoObservaciones';
 import { formularioInicial, prepararEnvio } from './formulario-iniciativa';
 import {
@@ -47,23 +48,23 @@ const aviso = 'Hay cambios sin guardar. ¿Quieres descartarlos?';
 type Props = {
     catalogos: Catalogos;
     persona: Persona;
-    origenInicial?: Origen;
-    navegacionRegistro?: {
-        titulo: string;
-        destino?: string;
-        listado: ReturnType<typeof index>;
-    };
 } & (
     | {
           envio: string;
-          puedePlanificar: boolean;
+          origenInicial?: Origen;
+          navegacionRegistro: {
+              titulo: string;
+              destino: string;
+              listado: RouteDefinition<'get'>;
+          };
           iniciativa?: never;
           correccion?: never;
       }
     | {
           iniciativa: IniciativaEditable;
           envio?: never;
-          puedePlanificar?: never;
+          origenInicial?: never;
+          navegacionRegistro?: never;
           correccion?: Revision;
       }
 );
@@ -72,7 +73,6 @@ export default function IniciativaForm({
     catalogos,
     persona,
     envio,
-    puedePlanificar,
     iniciativa,
     origenInicial,
     navegacionRegistro,
@@ -98,13 +98,13 @@ export default function IniciativaForm({
           ? iniciativa.origen === 'planificacion'
               ? 'Editar campaña'
               : 'Editar iniciativa'
-          : (navegacionRegistro?.titulo ?? 'Registrar iniciativa');
+          : navegacionRegistro.titulo;
 
     const destino = iniciativa
         ? correccion
             ? reenviar.url(iniciativa.codigo)
             : update.url(iniciativa.id)
-        : (navegacionRegistro?.destino ?? store.url());
+        : navegacionRegistro.destino;
     const hayCambios = form.isDirty || Object.keys(respuestas).length > 0;
 
     useFlashToast();
@@ -194,7 +194,7 @@ export default function IniciativaForm({
                 ? correccion
                     ? mostrarSolicitud(iniciativa.codigo)
                     : show({ codigo: iniciativa.codigo })
-                : (navegacionRegistro?.listado ?? index()),
+                : navegacionRegistro.listado,
         );
     }
 
@@ -352,7 +352,6 @@ export default function IniciativaForm({
                         cambiar={cambiar}
                         clave={clave}
                         errores={errores}
-                        puedePlanificar={Boolean(puedePlanificar)}
                         persona={persona}
                         iniciativa={iniciativa?.id}
                         procesando={form.processing}

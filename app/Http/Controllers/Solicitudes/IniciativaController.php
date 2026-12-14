@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Solicitudes;
 
 use App\Actions\Solicitudes\Iniciativas\CancelarIniciativa;
 use App\Actions\Solicitudes\Iniciativas\GuardarIniciativa;
+use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Solicitudes\Iniciativas\CancelarIniciativaRequest;
 use App\Http\Requests\Solicitudes\Iniciativas\GuardarIniciativaRequest;
@@ -26,36 +27,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IniciativaController extends Controller
 {
-    public function index(ListarIniciativasRequest $request, ConsultaIniciativas $consulta): Response
-    {
-        return Inertia::render('Solicitudes/Iniciativas/index', $consulta->listado($request->user(), $request->validated()));
-    }
-
     public function planificaciones(ListarIniciativasRequest $request, ConsultaIniciativas $consulta): Response
     {
-        return Inertia::render('Solicitudes/Iniciativas/index', $consulta->listado($request->user(), $request->validated(), soloPlanificaciones: true));
-    }
-
-    public function create(Request $request, DatosIniciativa $datos): Response
-    {
-        Gate::authorize('create', IniciativaComunicacional::class);
-
-        return $this->formulario($request, $datos);
+        return Inertia::render('Solicitudes/Iniciativas/index', $consulta->listado($request->user(), $request->validated(), OrigenIniciativa::PLANIFICACION));
     }
 
     public function crearPlanificacion(Request $request, DatosIniciativa $datos): Response
-    {
-        return $this->formulario($request, $datos, soloPlanificaciones: true);
-    }
-
-    private function formulario(Request $request, DatosIniciativa $datos, bool $soloPlanificaciones = false): Response
     {
         $usuario = $request->user();
 
         return Inertia::render('Solicitudes/Iniciativas/create', [
             'catalogos' => $datos->catalogos(true),
-            'puedePlanificar' => Gate::allows('planificar', IniciativaComunicacional::class),
-            'soloPlanificaciones' => $soloPlanificaciones,
             'envio' => (string) Str::uuid(),
             'persona' => ['nombre' => $usuario->name, 'empleado' => $usuario->empleado?->nombre_completo],
         ]);
@@ -81,6 +63,7 @@ class IniciativaController extends Controller
         return Inertia::render('Solicitudes/Iniciativas/show', [
             'iniciativa' => $datos->detalle($iniciativa, $usuario),
             'catalogos' => $datos->catalogos(false),
+            'listado' => $this->enlaceListado($iniciativa),
             'trabajosAccesibles' => $trabajos->visiblesPara($usuario)
                 ->where('iniciativa_id', $iniciativa->id)
                 ->pluck('id')->all(),
@@ -95,7 +78,18 @@ class IniciativaController extends Controller
         return Inertia::render('Solicitudes/Iniciativas/edit', [
             'iniciativa' => $datos->detalle($iniciativa, $request->user(), (int) $iniciativa->getAttribute('historial_max_id')),
             'catalogos' => $datos->catalogos(false),
+            'listado' => $this->enlaceListado($iniciativa),
         ]);
+    }
+
+    /** @return array{title: string, href: string} */
+    private function enlaceListado(IniciativaComunicacional $iniciativa): array
+    {
+        return match (true) {
+            $iniciativa->esPlanificacion() => ['title' => 'Campañas', 'href' => route('planificaciones.index')],
+            Gate::allows('verTodas', IniciativaComunicacional::class) => ['title' => 'Todas las solicitudes', 'href' => route('solicitudes.todas')],
+            default => ['title' => 'Mis solicitudes', 'href' => route('solicitudes.index')],
+        };
     }
 
     public function update(GuardarIniciativaRequest $request, IniciativaComunicacional $iniciativa, GuardarIniciativa $guardar): RedirectResponse

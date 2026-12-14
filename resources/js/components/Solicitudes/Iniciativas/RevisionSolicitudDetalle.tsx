@@ -33,10 +33,12 @@ export default function RevisionSolicitudDetalle({
     catalogos,
     formulario,
     evaluacion,
+    trabajosAccesibles,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
     formulario: Formulario;
+    trabajosAccesibles?: number[];
     evaluacion: {
         version: number;
         cantidad: number;
@@ -95,6 +97,7 @@ export default function RevisionSolicitudDetalle({
                 }}
                 registro={iniciativa}
                 observar={puedeObservar ? agregar : undefined}
+                trabajosAccesibles={trabajosAccesibles}
             />
             <HistorialRevisiones
                 revisiones={iniciativa.revisiones}

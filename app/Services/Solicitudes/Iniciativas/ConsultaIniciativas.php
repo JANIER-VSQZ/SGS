@@ -6,6 +6,7 @@ namespace App\Services\Solicitudes\Iniciativas;
 
 use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
+use App\Enums\Solicitudes\OrigenIniciativa;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
@@ -26,20 +27,16 @@ class ConsultaIniciativas
      * @param  array<string, mixed>  $filtros
      * @return array<string, mixed>
      */
-    public function listado(User $usuario, array $filtros, bool $soloPlanificaciones = false, bool $soloSolicitudes = false): array
+    public function listado(User $usuario, array $filtros, OrigenIniciativa $origen): array
     {
-        $todas = $this->policy->verTodas($usuario);
-        $puedeVerPlanificaciones = $this->policy->verPlanificaciones($usuario);
-        $visibles = IniciativaComunicacional::query()
-            ->when($soloPlanificaciones, fn (Builder $query) => $query->planificaciones())
-            ->when($soloSolicitudes || ! $puedeVerPlanificaciones, fn (Builder $query) => $query->solicitudes())
-            ->when(! $todas, fn (Builder $query) => $query->whereRelation('solicitud', 'solicitante_id', $usuario->id));
+        $soloPlanificaciones = $origen === OrigenIniciativa::PLANIFICACION;
+        $visibles = IniciativaComunicacional::query()->where('origen', $origen);
         $query = (clone $visibles)
             ->with([
                 'proyecto:id,nombre',
                 'creador:id,name',
                 'solicitud.solicitante:id,name',
-                $soloSolicitudes ? 'trabajos' : 'trabajos.tipoServicio:id,nombre,codigo',
+                $soloPlanificaciones ? 'trabajos.tipoServicio:id,nombre,codigo' : 'trabajos',
             ])
             ->when($soloPlanificaciones, fn (Builder $query) => $query->with('planificacion.efemeride:id,nombre'));
         $trabajos = array_filter(Arr::only($filtros, ['tipo_servicio_id', 'estado_aprobacion', 'estado_ejecucion']));
@@ -56,10 +53,10 @@ class ConsultaIniciativas
                 }
             });
         }
-        foreach (array_filter(Arr::only($filtros, ['origen', 'proyecto_id'])) as $campo => $valor) {
-            $query->where($campo, $valor);
+        if (($proyecto = $filtros['proyecto_id'] ?? null) !== null) {
+            $query->where('proyecto_id', $proyecto);
         }
-        if (($solicitante = $filtros['solicitante_id'] ?? null) !== null && $todas) {
+        if (($solicitante = $filtros['solicitante_id'] ?? null) !== null && ! $soloPlanificaciones) {
             $query->whereRelation('solicitud', 'solicitante_id', $solicitante);
         }
         if (($desde = $filtros['desde'] ?? null) !== null) {
@@ -75,25 +72,23 @@ class ConsultaIniciativas
                 : $query->where('created_at', '<', $fin);
         }
 
-        if ($soloSolicitudes) {
+        if (! $soloPlanificaciones) {
             $this->ordenarSolicitudes($query);
         }
 
         return [
             'iniciativas' => $query->latest()->orderByDesc('id')->paginate(15)->withQueryString()
-                ->through(fn (IniciativaComunicacional $iniciativa): array => $soloSolicitudes ? $this->tarjetaSolicitud($iniciativa, $usuario) : [
+                ->through(fn (IniciativaComunicacional $iniciativa): array => $soloPlanificaciones ? [
                     ...$this->datos->encabezado($iniciativa, $usuario),
-                    ...($soloPlanificaciones ? [
-                        'fecha_ocurrencia' => $iniciativa->planificacion?->fecha_ocurrencia?->format('Y-m-d\TH:i'),
-                        'efemeride' => $iniciativa->planificacion?->efemeride?->nombre,
-                    ] : []),
+                    'fecha_ocurrencia' => $iniciativa->planificacion?->fecha_ocurrencia?->format('Y-m-d\TH:i'),
+                    'efemeride' => $iniciativa->planificacion?->efemeride?->nombre,
                     'trabajos' => $iniciativa->trabajos->map(fn (TrabajoComunicacional $trabajo): array => $this->datos->trabajoBasico($trabajo)),
                     'resumen_ejecucion' => $this->datos->resumenEjecucion($iniciativa->trabajos),
-                ]),
+                ] : $this->tarjetaSolicitud($iniciativa, $usuario)),
             'filtros' => $filtros,
             'proyectos' => Proyecto::query()->whereIn('id', (clone $visibles)->select('proyecto_id'))->orderBy('nombre')->get(['id', 'nombre']),
             'servicios' => TipoServicio::query()->orderBy('nombre')->get(['id', 'nombre']),
-            'solicitantes' => $todas && ! $soloPlanificaciones ? User::query()
+            'solicitantes' => ! $soloPlanificaciones ? User::query()
                 ->whereIn('id', Solicitud::query()->whereIn('iniciativa_id', (clone $visibles)->select('id'))->select('solicitante_id'))
                 ->orderBy('name')->get(['id', 'name']) : null,
             'puedeCrear' => $soloPlanificaciones ? $this->policy->planificar($usuario) : $this->policy->create($usuario),

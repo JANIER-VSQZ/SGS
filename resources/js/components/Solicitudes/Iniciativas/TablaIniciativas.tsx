@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Eye, Pencil, XCircle } from 'lucide-react';
 import { PaginacionResultados } from '@/components/paginacion';
-import { origenes } from '@/components/Solicitudes/opciones-trabajo';
 import { Button } from '@/components/ui/button';
 import { fechaVisible } from '@/lib/formato';
 import { edit, show } from '@/routes/iniciativas';
@@ -13,23 +12,18 @@ import AvanceEjecucion from './AvanceEjecucion';
 export default function TablaIniciativas({
     iniciativas,
     filtrado,
-    soloPlanificaciones,
     onCancelar,
 }: {
     iniciativas: PaginaConEnlaces<IniciativaFila>;
     filtrado: boolean;
-    soloPlanificaciones: boolean;
     onCancelar: (iniciativa: IniciativaFila) => void;
 }) {
-    const nombre = soloPlanificaciones ? 'campañas' : 'iniciativas';
-    const tipo = soloPlanificaciones ? 'campaña' : 'iniciativa';
-
     if (iniciativas.data.length === 0 && iniciativas.total === 0) {
         return (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
                 {filtrado
-                    ? `No hay ${nombre} que coincidan con los filtros.`
-                    : `Aún no hay ${nombre} registradas.`}
+                    ? 'No hay campañas que coincidan con los filtros.'
+                    : 'Aún no hay campañas registradas.'}
             </p>
         );
     }
@@ -39,24 +33,18 @@ export default function TablaIniciativas({
             <div className="overflow-x-auto">
                 <table className="w-full min-w-220 text-left text-sm">
                     <caption className="sr-only">
-                        {soloPlanificaciones
-                            ? 'Campañas de Comunicaciones'
-                            : 'Iniciativas comunicacionales'}
+                        Campañas de Comunicaciones
                     </caption>
                     <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
                         <tr>
                             {[
                                 'Actividad',
-                                soloPlanificaciones ? 'Efeméride' : 'Origen',
+                                'Efeméride',
                                 'Proyecto',
-                                soloPlanificaciones
-                                    ? 'Registrado por'
-                                    : 'Solicitante o creador',
+                                'Registrado por',
                                 'Servicios y estados por trabajo',
                                 'Avance de ejecución',
-                                soloPlanificaciones
-                                    ? 'Fecha de la campaña'
-                                    : 'Registro',
+                                'Fecha de la campaña',
                                 'Acciones',
                             ].map((columna) => (
                                 <th
@@ -89,13 +77,7 @@ export default function TablaIniciativas({
                                     </Link>
                                 </th>
                                 <td className="px-4 py-3">
-                                    {soloPlanificaciones
-                                        ? (iniciativa.efemeride ?? '—')
-                                        : origenes.find(
-                                              (origen) =>
-                                                  origen.id ===
-                                                  iniciativa.origen,
-                                          )?.nombre}
+                                    {iniciativa.efemeride ?? '—'}
                                 </td>
                                 <td className="px-4 py-3">
                                     {iniciativa.proyecto ?? '—'}
@@ -133,11 +115,7 @@ export default function TablaIniciativas({
                                     />
                                 </td>
                                 <td className="px-4 py-3">
-                                    {fechaVisible(
-                                        soloPlanificaciones
-                                            ? iniciativa.fecha_ocurrencia
-                                            : iniciativa.fecha_registro,
-                                    )}
+                                    {fechaVisible(iniciativa.fecha_ocurrencia)}
                                 </td>
                                 <td className="px-4 py-3">
                                     <div className="flex gap-0.5">
@@ -145,8 +123,8 @@ export default function TablaIniciativas({
                                             asChild
                                             variant="ghost"
                                             size="icon"
-                                            aria-label={`Ver ${tipo}`}
-                                            title={`Ver ${tipo}`}
+                                            aria-label="Ver campaña"
+                                            title="Ver campaña"
                                         >
                                             <Link
                                                 href={show({
@@ -161,8 +139,8 @@ export default function TablaIniciativas({
                                                 asChild
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={`Editar ${tipo}`}
-                                                title={`Editar ${tipo}`}
+                                                aria-label="Editar campaña"
+                                                title="Editar campaña"
                                             >
                                                 <Link
                                                     href={edit(iniciativa.id)}
@@ -176,8 +154,8 @@ export default function TablaIniciativas({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                aria-label={`Cancelar ${tipo}`}
-                                                title={`Cancelar ${tipo}`}
+                                                aria-label="Cancelar campaña"
+                                                title="Cancelar campaña"
                                                 onClick={() =>
                                                     onCancelar(iniciativa)
                                                 }

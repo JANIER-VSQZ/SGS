@@ -27,7 +27,7 @@ class MenuService
             ->whereNotIn('ruta', ['solicitudes.todas', 'solicitudes.aprobaciones.index'])
             ->where(fn (Builder $query) => $query
                 ->whereIn('permission_id', $permisos->pluck('id')->unique())
-                ->orWhereIn('ruta', ['organigrama.index', 'iniciativas.index', 'solicitudes.index']))
+                ->orWhereIn('ruta', ['organigrama.index', 'solicitudes.index']))
             ->when($user->cannot('organigrama.administrar'), fn (Builder $query) => $query
                 ->where(fn (Builder $query) => $query->where('grupo', '!=', 'Organigrama')->orWhere('ruta', 'organigrama.index')))
             ->when($user->cannot('usuarios.administrar'), fn (Builder $query) => $query
@@ -36,7 +36,7 @@ class MenuService
             ->get()
             ->filter(fn ($modulo): bool => Route::has($modulo->ruta)
                 && match ($modulo->ruta) {
-                    'iniciativas.index', 'solicitudes.index' => $user->can('viewAny', IniciativaComunicacional::class),
+                    'solicitudes.index' => $user->can('viewAny', IniciativaComunicacional::class),
                     'planificaciones.index' => $user->can('verPlanificaciones', IniciativaComunicacional::class),
                     default => true,
                 })

@@ -220,9 +220,9 @@ class TrabajoComunicacional extends Model
     }
 
     /** @param Builder<static> $query */
-    public function scopeVencidos(Builder $query): void
+    public function scopeVencidos(Builder $query, ?CarbonInterface $referencia = null): void
     {
-        $ahora = now()->startOfSecond();
+        $ahora = ($referencia ?? now())->copy()->startOfSecond();
         $acordada = $query->qualifyColumn('fecha_entrega_acordada');
         $solicitada = $query->qualifyColumn('fecha_entrega_solicitada');
 
@@ -261,11 +261,13 @@ class TrabajoComunicacional extends Model
         return $this->fecha_entrega_acordada ?? $this->fecha_entrega_solicitada;
     }
 
-    public function estaVencido(): bool
+    public function estaVencido(?CarbonInterface $referencia = null): bool
     {
+        $ahora = ($referencia ?? now())->copy()->startOfSecond();
+
         return $this->estaAceptado()
             && in_array($this->estado_ejecucion, CodigoEstadoEjecucion::CODIGOS_PENDIENTES, true)
-            && $this->fechaLimite()->lt(now()->startOfSecond());
+            && $this->fechaLimite()->lt($ahora);
     }
 
     public function marcarCancelado(User $actor, CarbonInterface $fecha, string $motivo): void

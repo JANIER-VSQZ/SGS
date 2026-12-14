@@ -75,7 +75,6 @@ export function ContenidoPasoIniciativa({
     cambiar,
     clave,
     errores,
-    puedePlanificar,
     persona,
     iniciativa,
     procesando,
@@ -89,7 +88,6 @@ export function ContenidoPasoIniciativa({
     cambiar: (datos: Formulario) => void;
     clave: () => string;
     errores: Errores;
-    puedePlanificar: boolean;
     persona: Persona;
     iniciativa?: number;
     procesando: boolean;
@@ -115,7 +113,6 @@ export function ContenidoPasoIniciativa({
                         datos={datos}
                         actualizar={cambiar}
                         errores={errores}
-                        seleccionOrigen={puedePlanificar}
                         persona={persona}
                     />
                 )}

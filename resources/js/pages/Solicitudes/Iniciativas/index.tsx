@@ -7,7 +7,6 @@ import TablaIniciativas from '@/components/Solicitudes/Iniciativas/TablaIniciati
 import TarjetasSolicitudes from '@/components/Solicitudes/Iniciativas/TarjetasSolicitudes';
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { create, index } from '@/routes/iniciativas';
 import {
     create as crearPlanificacion,
     index as planificaciones,
@@ -31,22 +30,9 @@ export default function Index(props: ListadoProps) {
     } = props;
     const [cancelacion, setCancelacion] = useState<Encabezado | null>(null);
     useFlashToast();
-    const soloSolicitudes = Boolean(navegacionSolicitudes);
-    const listado = soloSolicitudes
-        ? todas
-        : soloPlanificaciones
-          ? planificaciones
-          : index;
-    const alta = soloSolicitudes
-        ? crearSolicitud
-        : soloPlanificaciones
-          ? crearPlanificacion
-          : create;
-    const titulo = soloSolicitudes
-        ? 'Todas las solicitudes'
-        : soloPlanificaciones
-          ? 'Campañas'
-          : 'Iniciativas comunicacionales';
+    const listado = soloPlanificaciones ? planificaciones : todas;
+    const alta = soloPlanificaciones ? crearPlanificacion : crearSolicitud;
+    const titulo = soloPlanificaciones ? 'Campañas' : 'Todas las solicitudes';
     const filtrado = Object.values(filtros).some(Boolean);
     setLayoutProps({
         breadcrumbs: [
@@ -65,11 +51,10 @@ export default function Index(props: ListadoProps) {
                     <h1 className="text-2xl font-semibold tracking-tight">
                         {titulo}
                     </h1>
-                    {!soloSolicitudes && (
+                    {soloPlanificaciones && (
                         <p className="text-sm text-muted-foreground">
-                            {soloPlanificaciones
-                                ? 'Organiza las actividades y los servicios del equipo de Comunicaciones.'
-                                : 'Consulta y gestiona las iniciativas comunicacionales.'}
+                            Organiza las actividades y los servicios del equipo
+                            de Comunicaciones.
                         </p>
                     )}
                 </div>
@@ -83,11 +68,9 @@ export default function Index(props: ListadoProps) {
                         <Button asChild>
                             <Link href={alta()}>
                                 <Plus />{' '}
-                                {soloSolicitudes
-                                    ? 'Nueva solicitud'
-                                    : soloPlanificaciones
-                                      ? 'Nueva campaña'
-                                      : 'Registrar iniciativa'}
+                                {soloPlanificaciones
+                                    ? 'Nueva campaña'
+                                    : 'Nueva solicitud'}
                             </Link>
                         </Button>
                     )}
@@ -104,7 +87,6 @@ export default function Index(props: ListadoProps) {
                     servicios={servicios}
                     solicitantes={solicitantes}
                     soloPlanificaciones={soloPlanificaciones}
-                    soloSolicitudes={soloSolicitudes}
                     rutaListado={listado}
                 />
                 {props.navegacionSolicitudes ? (
@@ -116,7 +98,6 @@ export default function Index(props: ListadoProps) {
                 ) : (
                     <TablaIniciativas
                         iniciativas={props.iniciativas}
-                        soloPlanificaciones={soloPlanificaciones}
                         filtrado={filtrado}
                         onCancelar={setCancelacion}
                     />

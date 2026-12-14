@@ -10,7 +10,6 @@ export default function Create(props: {
     return (
         <IniciativaForm
             {...props}
-            puedePlanificar={false}
             navegacionRegistro={{
                 titulo: 'Nueva Solicitud',
                 destino: store.url(),
