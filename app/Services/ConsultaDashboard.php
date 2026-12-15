@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use AgendaDashboard;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
 use App\Enums\Solicitudes\TipoEventoCalendario;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
-use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
+use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Policies\Solicitudes\TrabajoPolicy;
 use App\Services\Solicitudes\Trabajos\ConsultaAtencionTrabajos;
+use App\Services\Solicitudes\Calendario\ConsultaCalendario;
 use Carbon\CarbonInterface;
 use DatosDashboard;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,16 +80,19 @@ use Illuminate\Support\Facades\Gate;
  *     elementos: list<FilaAtencion>,
  *     enlaces: list<EnlaceListado>
  * }
+ * 
+ * @phpstan-type AgendaDashboard array{
+ *     periodo: Periodo,
+ *     eventos: list<EventoAgenda>,
+ *     url_calendario: string|null
+ * }
+ * 
  * @phpstan-type DatosDashboard array{
  *     fechaActual: string,
  *     zonaHoraria: string,
  *     accesosRapidos: list<AccesoRapido>,
  *     requiereAtencion: AtencionDashboard|null,
- *     proximasActividades: array{
- *         periodo: Periodo,
- *         eventos: list<EventoAgenda>,
- *         url_calendario: string|null
- *     }|null,
+ *     proximasActividades: AgendaDashboard|null,
  *     misTrabajos: list<TrabajoDashboard>|null,
  *     misSolicitudes: list<SolicitudDashboard>|null,
  *     estadoTrabajos: EstadoTrabajosDashboard|null,
@@ -96,9 +101,11 @@ use Illuminate\Support\Facades\Gate;
  */
 class ConsultaDashboard
 {
-    private const int LIMITE_ATENCION = 8;
+    private const int LIMITE_ATENCION = 5;
 
     private const int LIMITE_LISTADO = 5;
+
+    private const int LIMITE_AGENDA = 8;
 
     private const array PRIORIDAD_ATENCION = [
         'solicitud_requiere_cambios' => 1,
@@ -116,6 +123,8 @@ class ConsultaDashboard
         private readonly IniciativaPolicy $iniciativas,
         private readonly TrabajoPolicy $trabajos,
         private readonly ConsultaAtencionTrabajos $atencionTrabajos,
+        private readonly ConsultaCalendario $calendario,
+        private readonly ConsultaActividadDashboard $actividad,
     ) {
     }
 
@@ -125,6 +134,7 @@ class ConsultaDashboard
         $zona = config()->string('app.timezone');
         $ahora = Date::now($zona)->toImmutable()->startOfSecond();
         $gate = Gate::forUser($usuario);
+        $vercalendario = $gate->allows('calendario.ver');
         $verPropias = $gate->allows('solicitudes.ver_propias')
             && $gate->allows('viewAny', IniciativaComunicacional::class);
         $puedeCorregir = $verPropias && $gate->allows('solicitudes.crear');
@@ -175,7 +185,7 @@ class ConsultaDashboard
                 'nueva_planificacion' => $gate->allows('planificar', IniciativaComunicacional::class),
                 'mis_solicitudes' => $verPropias,
                 'mis_trabajos' => $verMisTrabajos,
-                'calendario' => $gate->allows('calendario.ver'),
+                'calendario' => $vercalendario,
                 'revisar_solicitudes' => $puedeRevisar,
                 'administrar_usuarios' => $gate->allows('usuarios.administrar'),
                 'administrar_roles' => $gate->allows('roles.gestionar'),
@@ -183,11 +193,94 @@ class ConsultaDashboard
             'requiereAtencion' => $puedeCorregir || $puedeRevisar || $alertasTrabajo !== null
                 ? ['elementos' => array_slice($elementos, 0, self::LIMITE_ATENCION), 'enlaces' => $enlaces]
                 : null,
-            'proximasActividades' => null,
+            'proximasActividades' => $this->proximasActividades(
+                $usuario,
+                $ahora,
+                $vercalendario,
+                $verPropias,
+            ),
             'misTrabajos' => $verMisTrabajos ? $this->misTrabajos($usuario, $ahora) : null,
             'misSolicitudes' => $verPropias ? $this->misSolicitudes($usuario, $corregibles) : null,
-            'estadoTrabajos' => null,
-            'actividadReciente' => null,
+            'estadoTrabajos' => $gate->allows('viewAny', TrabajoComunicacional::class)
+                ? $this->estadoTrabajos($usuario, $ahora)
+                : null,
+            'actividadReciente' => $this->actividad->consultar($usuario),
+        ];
+    }
+
+    /** @return EstadoTrabajosDashboard */
+    private function estadoTrabajos(User $usuario, CarbonInterface $ahora): array
+    {
+        $hoy = $ahora->copy()->startOfDay();
+        $inicio = $hoy->copy()->subDays(29);
+        $fin = $hoy->copy()->addDay();
+
+        $conteos = $this->trabajos->visiblesPara($usuario)
+            ->where('trabajos_comunicacionales.created_at', '>=', $inicio)
+            ->where('trabajos_comunicacionales.created_at', '<', $fin)
+            ->toBase()
+            ->select('trabajos_comunicacionales.estado_ejecucion')
+            ->selectRaw('COUNT(*) AS cantidad')
+            ->groupBy('trabajos_comunicacionales.estado_ejecucion')
+            ->pluck('cantidad', 'estado_ejecucion');
+
+        $distribucion = [];
+
+        foreach (CodigoEstadoEjecucion::cases() as $estado) {
+            $distribucion[$estado->value] = max(0, (int) $conteos->get($estado->value, 0));
+        }
+
+        return [
+            'periodo' => [
+                'inicio' => $inicio->toDateString(),
+                'fin_exclusivo' => $fin->toDateString(),
+            ],
+            'total' => array_sum($distribucion),
+            'distribucion' => $distribucion,
+        ];
+    }
+
+    /** @return AgendaDashboard|null */
+    private function proximasActividades(
+        User $usuario,
+        CarbonInterface $ahora,
+        bool $verCalendario,
+        bool $verPropias,
+    ): ?array {
+        if (!$verCalendario && !$verPropias) {
+            return null;
+        }
+
+        $inicio = $ahora->copy()->startOfDay();
+        $fin = $inicio->copy()->addDays(7);
+        $periodo = [
+            'inicio' => $inicio->toDateString(),
+            'fin_exclusivo' => $fin->toDateString(),
+        ];
+
+        $eventos = $verCalendario
+            ? $this->calendario->eventos($usuario, [
+                'inicio' => $periodo['inicio'],
+                'fin' => $periodo['fin_exclusivo'],
+            ])['eventos']
+            : $this->calendario->eventosDeSolicitudesPropias($usuario, $inicio, $fin);
+        
+        $eventos = array_slice($eventos, 0, self::LIMITE_AGENDA);
+
+        return [
+            'periodo' => $periodo,
+            'eventos' => array_map(static fn(array $evento): array => [
+                'id' => $evento['id'],
+                'tipo' => $evento['tipo'],
+                'titulo' => $evento['titulo'],
+                'inicio' => $evento['inicio'],
+                'fin' => $evento['fin'],
+                'dia_completo' => $evento['dia_completo'],
+                'estado' => $evento['estado'],
+                'vencido' => $evento['vencido'],
+                'url_origen' => $evento['url_origen'],
+            ], $eventos),
+            'url_calendario' => $verCalendario ? route('calendario.index', absolute: false) : null,
         ];
     }
 
@@ -220,6 +313,7 @@ class ConsultaDashboard
                 'solicitud:id,iniciativa_id,solicitante_id,fecha_envio',
                 'trabajos:id,iniciativa_id,estado_aprobacion,estado_ejecucion',
             ])
+            ->orderByDesc($this->fechaEnvio())
             ->orderByDesc('id');
 
         return $consulta;
