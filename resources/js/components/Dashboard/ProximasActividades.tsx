@@ -60,7 +60,7 @@ export default function proximasActividades({
                 </p>
             ) : (
                 <ul
-                    className='divide-y'
+                    className='grid grid-cols-1 gap-3 sm:grid-cols-3'
                 >
                     {agenda.eventos.map((evento) => {
                         const estado = estadosCalendario.find(
@@ -71,7 +71,7 @@ export default function proximasActividades({
                                 ? etiquetaPlazo
                                 : tiposCalendario[evento.tipo].nombre;
                         return (
-                            <li key={evento.id} className='grid gap-2 py-3'>
+                            <li key={evento.id} className='grid gap-2 py-3 border-1 p-2 rounded'>
                                 <h3 className='text-sm font-medum wrap-anywhere'>
                                     <Link
                                         href={evento.url_origen}

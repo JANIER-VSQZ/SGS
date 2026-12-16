@@ -101,11 +101,11 @@ use Illuminate\Support\Facades\Gate;
  */
 class ConsultaDashboard
 {
-    private const int LIMITE_ATENCION = 5;
+    private const int LIMITE_ATENCION = 6;
 
-    private const int LIMITE_LISTADO = 5;
+    private const int LIMITE_LISTADO = 6;
 
-    private const int LIMITE_AGENDA = 8;
+    private const int LIMITE_AGENDA = 6;
 
     private const array PRIORIDAD_ATENCION = [
         'solicitud_requiere_cambios' => 1,

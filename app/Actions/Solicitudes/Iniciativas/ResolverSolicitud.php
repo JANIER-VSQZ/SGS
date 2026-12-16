@@ -7,6 +7,7 @@ namespace App\Actions\Solicitudes\Iniciativas;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\SolicitudAceptada;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Services\Solicitudes\HistorialService;
 use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
@@ -98,6 +99,20 @@ class ResolverSolicitud
                     valoresNuevos: ['version_revisada' => $version, 'revision_id' => $revision->id, 'observaciones' => array_map('intval', $confirmadas)],
                 );
             }
+
+            $solicitante = $iniciativa->solicitud?->solicitante;
+            $urlSolicitud = route('solicitudes.show', ['codigo'=>$iniciativa->codigo]);
+
+            if ($decision === Aprobacion::ACEPTADA) {
+                $solicitante->notify(
+                    new SolicitudAceptada(
+                        nombreActividad: $iniciativa->nombre_actividad,
+                        url: $urlSolicitud,
+                    )
+                );
+            }
+
+            
         });
     }
 }

@@ -66,17 +66,6 @@ export default function Dashboard({
                                     zonaHoraria={zonaHoraria}
                                 />
                             )}
-
-                            {misTrabajos !== null && (
-                                <MisTrabajos trabajos={misTrabajos} zonaHoraria={zonaHoraria} />
-                            )}
-
-                            {misSolicitudes !== null && (
-                                <MisSolicitudes
-                                    solicitudes={misSolicitudes}
-                                    zonaHoraria={zonaHoraria}
-                                />
-                            )}
                         </div>
                     )}
 
@@ -85,11 +74,8 @@ export default function Dashboard({
                             {estadoTrabajos !== null && (
                                 <EstadoTrabajos estadisticas={estadoTrabajos} />
                             )}
-                            {actividadReciente !== null && (
-                                <ActividadReciente
-                                    eventos={actividadReciente}
-                                    zonaHoraria={zonaHoraria}
-                                />
+                            {misTrabajos !== null && (
+                                <MisTrabajos trabajos={misTrabajos} zonaHoraria={zonaHoraria} />
                             )}
                         </aside>
                     )}

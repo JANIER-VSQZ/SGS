@@ -90,13 +90,13 @@ export default function RequiereAtencion({
             </h2>
 
             {hayPendientes ? (
-                <ul className="divide-y">
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {elementos.map((fila) => {
                         const { icono: Icono, etiquetaFecha } =
                             presentacion[fila.motivos[0]];
 
                         return (
-                            <li key={fila.id} className="flex gap-3 py-3">
+                            <li key={fila.id} className="flex gap-3 py-3 border-1 p-2 rounded">
                                 <Icono
                                     aria-hidden="true"
                                     className="mt-0.5 size-4 shrink-0 text-muted-foreground"
