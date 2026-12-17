@@ -7,11 +7,14 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\TrabajoAsignado;
+use App\Notifications\Solicitudes\TrabajoDesasignado;
 use Database\Seeders\AccessControlSeeder;
 use Database\Seeders\Solicitudes\PrioridadSeeder;
 use Database\Seeders\Solicitudes\TipoServicioSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
     $this->seed([AccessControlSeeder::class, PrioridadSeeder::class, TipoServicioSeeder::class]);
@@ -75,10 +78,13 @@ test('al cambiar el principal conserva los períodos anteriores y las asignacion
     $colaboradorAnterior = $base->for($nuevo, 'usuario')->colaborador()->create();
     $conservado = $base->for($colaborador, 'usuario')->colaborador()->create();
     $motivo = 'Se ajustaron las responsabilidades del equipo.';
+    Notification::fake();
 
     $this->actingAs($gestor)->put(urlAsignacionesTrabajo($trabajo), [
         'motivo' => $motivo,
     ] + datosAsignacionesTrabajo($trabajo, $nuevo, $anterior, $colaborador))->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertNothingSent();
 
     $principalActual = $trabajo->asignaciones()->activas()->principales()->sole();
     expect($principalActual->usuario_id)->toBe($nuevo->id);
@@ -237,3 +243,24 @@ test('el índice impide guardar responsables o principales activos duplicados po
         'es_responsable_principal' => $segundoPrincipal,
     ]))->toThrow(UniqueConstraintViolationException::class);
 })->with(['usuario duplicado' => false, 'segundo principal' => true]);
+
+test('avisa al nuevo responsable y al retirado una sola vez', function (): void {
+    $gestor = cuentaParaAsignaciones();
+    $retirado = cuentaParaAsignaciones();
+    $nuevo = cuentaParaAsignaciones();
+    $conservado = cuentaParaAsignaciones();
+    $trabajo = trabajoParaAsignaciones();
+    $base = AsignacionTrabajo::factory()->for($trabajo, 'trabajo');
+    $base->for($retirado, 'usuario')->principal()->create();
+    $base->for($conservado, 'usuario')->create();
+
+    Notification::fake();
+
+    $this->actingAs($gestor)->put(urlAsignacionesTrabajo($trabajo), [
+        'motivo' => 'Se reorganizó el equipo.',
+    ] + datosAsignacionesTrabajo($trabajo, $nuevo, $conservado))->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertSentTo($nuevo, TrabajoAsignado::class);
+    Notification::assertSentTo($retirado, TrabajoDesasignado::class, fn (TrabajoDesasignado $aviso): bool => $aviso->toMail($retirado)->actionUrl === null);
+    Notification::assertCount(2);
+});

@@ -9,20 +9,29 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
 class CancelarIniciativa
 {
-    public function __construct(private IniciativaPolicy $policy, private HistorialService $historial) {}
+    public function __construct(
+        private IniciativaPolicy $policy,
+        private HistorialService $historial,
+        private AvisosTrabajo $avisos,
+    ) {}
 
     public function execute(IniciativaComunicacional $iniciativa, User $usuario, string $motivo): void
     {
         DB::transaction(function () use ($iniciativa, $usuario, $motivo): void {
             $usuario = User::query()->lockForUpdate()->findOrFail($usuario->id);
             $iniciativa = IniciativaComunicacional::query()->lockForUpdate()->findOrFail($iniciativa->id);
-            $iniciativa->setRelation('trabajos', $iniciativa->trabajos()->lockForUpdate()->get());
+            $iniciativa->setRelation('trabajos', $iniciativa->trabajos()
+                ->with(['asignaciones' => fn (HasMany $asignaciones) => $asignaciones->activas()])
+                ->lockForUpdate()
+                ->get());
             Gate::forUser($usuario)->authorize('cancelar', $iniciativa);
             $fecha = now();
 
@@ -49,6 +58,8 @@ class CancelarIniciativa
                     'estado_ejecucion' => $trabajo->estado_ejecucion->value,
                     'motivo' => $motivo,
                 ]);
+
+                $this->avisos->notificarCierre($trabajo, $iniciativa);
             }
 
             $this->historial->registrarIniciativa($iniciativa, $usuario, 'iniciativa_cancelada', 'Se cancelaron los trabajos elegibles de la iniciativa.');

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Solicitudes\Trabajos;
 
 use App\Models\Solicitudes\Catalogos\Prioridad;
@@ -7,6 +9,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +22,10 @@ class GuardarProgramacionTrabajo
     /**
      * Create a new class instance.
      */
-    public function __construct(private readonly HistorialService $historial) {}
+    public function __construct(
+        private readonly HistorialService $historial,
+        private readonly AvisosTrabajo $avisos,
+    ) {}
 
     public function execute(
         TrabajoComunicacional $trabajo,
@@ -76,6 +82,7 @@ class GuardarProgramacionTrabajo
             ];
 
             $antes = Arr::only($trabajo->getAttributes(), $campos);
+            $fechaAnterior = $trabajo->fechaLimite()->toDateTimeString();
 
             $trabajo->prioridadOperativa()->associate($prioridad);
             $trabajo->fecha_inicio_programada = $inicioProgramado === null ? null : Date::parse($inicioProgramado);
@@ -100,6 +107,8 @@ class GuardarProgramacionTrabajo
                 valoresAnteriores: Arr::only($antes, array_keys($cambios)),
                 valoresNuevos: $cambios
             );
+
+            $this->avisos->notificarReprogramacion($trabajo, $iniciativa, $fechaAnterior);
         });
     }
 }

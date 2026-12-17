@@ -9,7 +9,10 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\TrabajoAsignado;
+use App\Notifications\Solicitudes\TrabajoDesasignado;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +20,10 @@ use RuntimeException;
 
 class GuardarAsignacionesTrabajo
 {
-    public function __construct(private readonly HistorialService $historial) {}
+    public function __construct(
+        private readonly HistorialService $historial,
+        private readonly AvisosTrabajo $avisos,
+    ) {}
 
     /** @param list<int> $responsablesIds */
     public function execute(
@@ -148,6 +154,17 @@ class GuardarAsignacionesTrabajo
                     'responsable_principal_id' => $principalId,
                     'asignaciones_abiertas_ids' => $asignacionesAbiertas,
                 ],
+            );
+            $anteriores = $activas->map(fn (AsignacionTrabajo $asignacion): int => $asignacion->usuario_id)->all();
+
+            $this->avisos->enviar(
+                array_values(array_diff($responsablesIds, $anteriores)),
+                new TrabajoAsignado($trabajo, $iniciativa),
+            );
+
+            $this->avisos->enviar(
+                array_values(array_diff($anteriores, $responsablesIds)),
+                new TrabajoDesasignado($trabajo, $iniciativa),
             );
         }, 3);
     }

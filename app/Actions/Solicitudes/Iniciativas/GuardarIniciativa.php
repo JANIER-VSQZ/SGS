@@ -7,19 +7,24 @@ namespace App\Actions\Solicitudes\Iniciativas;
 use App\Actions\Solicitudes\Trabajos\GuardarTrabajosIniciativa;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\OrigenIniciativa;
+use App\Models\Role;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\NuevaSolicitud;
+use App\Notifications\Solicitudes\SolicitudCorregida;
 use App\Services\Solicitudes\HistorialService;
 use App\Services\Solicitudes\Iniciativas\AlmacenamientoAdjuntos;
 use App\Services\Solicitudes\Iniciativas\CambiosSolicitud;
 use App\Services\Solicitudes\Iniciativas\RequisitosAdjuntos;
 use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -74,6 +79,10 @@ class GuardarIniciativa
                 $this->trabajos->execute($iniciativa, $usuario, $datos['trabajos'], $rutasNuevas);
                 $this->archivos->adjuntar($iniciativa, $usuario, $datos['archivos'] ?? [], $rutasNuevas);
                 $this->historial->registrarIniciativa($iniciativa, $usuario, 'iniciativa_registrada', 'Se registró la iniciativa.');
+
+                if ($iniciativa->esSolicitud()) {
+                    $this->avisarRevisionDespuesDeConfirmar($iniciativa);
+                }
 
                 return $iniciativa;
             });
@@ -138,6 +147,7 @@ class GuardarIniciativa
                     + $this->adjuntos->execute($iniciativa, $usuario, $datos, '', $rutasNuevas, $reenvio);
                 if ($revision !== null) {
                     $this->cambios->registrarReenvio($iniciativa, $usuario, $revision, $version, $antes, $reemplazos);
+                    $this->avisarRevisionDespuesDeConfirmar($iniciativa, corregida: true);
                 } else {
                     $this->historial->registrarIniciativa($iniciativa, $usuario, 'iniciativa_actualizada', 'Se actualizó la iniciativa.');
                 }
@@ -156,6 +166,39 @@ class GuardarIniciativa
     private function camposGenerales(array $datos): array
     {
         return Arr::only($datos, RevisionesSolicitud::CAMPOS_GENERALES);
+    }
+
+    private function avisarRevisionDespuesDeConfirmar(IniciativaComunicacional $iniciativa, bool $corregida = false): void
+    {
+        DB::afterCommit(function () use ($iniciativa, $corregida): void {
+            $this->notificarRevision($iniciativa, $corregida);
+        });
+    }
+
+    private function notificarRevision(IniciativaComunicacional $iniciativa, bool $corregida): void
+    {
+        try {
+            $iniciativa->loadMissing('solicitud');
+
+            $revisores = User::query()
+                ->where('is_active', true)
+                ->whereHas('roles', fn (Builder $roles): Builder => $roles
+                    ->where('roles.nombre', Role::COMUNICACIONES))
+                ->with('roles.permissions')
+                ->get()
+                ->filter(fn (User $revisor): bool => Gate::forUser($revisor)
+                    ->allows('revisarSolicitud', $iniciativa));
+
+            $aviso = $corregida ? SolicitudCorregida::class : NuevaSolicitud::class;
+
+            Notification::send($revisores, new $aviso(
+                iniciativaId: $iniciativa->id,
+                nombreActividad: $iniciativa->nombre_actividad,
+                url: route('solicitudes.aprobaciones.show', ['iniciativa' => $iniciativa->codigo]),
+            ));
+        } catch (Throwable $error) {
+            report($error);
+        }
     }
 
     private function guardar(IniciativaComunicacional|PlanificacionComunicacional|Solicitud $modelo): void

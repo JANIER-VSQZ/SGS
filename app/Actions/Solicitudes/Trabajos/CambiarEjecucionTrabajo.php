@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Actions\Solicitudes\Trabajos;
 
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
@@ -7,6 +9,7 @@ use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,7 +21,10 @@ class CambiarEjecucionTrabajo
     /**
      * Create a new class instance.
      */
-    public function __construct(private readonly HistorialService $historial) {}
+    public function __construct(
+        private readonly HistorialService $historial,
+        private readonly AvisosTrabajo $avisos,
+    ) {}
 
     public function execute(
         TrabajoComunicacional $trabajo,
@@ -113,6 +119,8 @@ class CambiarEjecucionTrabajo
                 valoresAnteriores: Arr::only($antes, array_keys($cambios)),
                 valoresNuevos: $cambios,
             );
+
+            $this->avisos->notificarCierre($trabajo, $iniciativa);
         });
     }
 }

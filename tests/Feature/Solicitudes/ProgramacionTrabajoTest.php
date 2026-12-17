@@ -6,12 +6,15 @@ use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
+use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\TrabajoReprogramado;
 use Database\Seeders\AccessControlSeeder;
 use Database\Seeders\Solicitudes\PrioridadSeeder;
 use Database\Seeders\Solicitudes\TipoServicioSeeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function (): void {
@@ -271,4 +274,37 @@ test('mis solicitudes muestra las indicaciones originales y oculta las indicacio
         ->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('iniciativa.trabajos.0.indicaciones_adicionales', 'Indicaciones originales del solicitante.')
         ->missing('iniciativa.trabajos.0.indicaciones_internas'));
+});
+
+test('avisa solo cuando cambia la fecha límite efectiva', function (): void {
+    $gestor = cuentaParaProgramacion();
+    $responsable = cuentaParaProgramacion();
+    $trabajo = trabajoParaProgramacion([
+        'fecha_entrega_solicitada' => '2027-03-20 14:00:00',
+        'fecha_entrega_acordada' => null,
+    ]);
+    AsignacionTrabajo::factory()->for($trabajo, 'trabajo')->for($responsable, 'usuario')->create();
+
+    Notification::fake();
+
+    $this->actingAs($gestor)->put(urlProgramacionTrabajo($trabajo), [
+        'fecha_entrega_acordada' => '2027-03-20T14:00',
+    ] + datosProgramacionTrabajo($trabajo))->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertNothingSent();
+
+    $this->put(urlProgramacionTrabajo($trabajo), [
+        'fecha_entrega_acordada' => '2027-03-20T16:00',
+    ] + datosProgramacionTrabajo($trabajo))->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertSentTo(
+        $responsable,
+        TrabajoReprogramado::class,
+        fn (TrabajoReprogramado $aviso): bool => in_array(
+            'Nueva fecha límite: 20/03/2027 16:00 (hora de Honduras)',
+            $aviso->toMail($responsable)->introLines,
+            true,
+        ),
+    );
+    Notification::assertCount(1);
 });

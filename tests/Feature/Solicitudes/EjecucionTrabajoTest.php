@@ -12,12 +12,15 @@ use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\TrabajoCancelado;
+use App\Notifications\Solicitudes\TrabajoFinalizado;
 use Database\Factories\Solicitudes\Trabajos\TrabajoComunicacionalFactory;
 use Database\Seeders\AccessControlSeeder;
 use Database\Seeders\Solicitudes\PrioridadSeeder;
 use Database\Seeders\Solicitudes\TipoServicioSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -300,4 +303,65 @@ test('rechaza una observación vacía sin crear un comentario', function (): voi
     ])->assertUnprocessable()->assertJsonValidationErrors('comentario');
 
     expect($trabajo->comentarios()->exists())->toBeFalse();
+});
+
+test('avisa del trabajo finalizado al solicitante y al responsable con enlaces autorizados', function (): void {
+    $solicitante = cuentaParaEjecucion(Role::SOLICITANTE);
+    $responsable = cuentaParaEjecucion();
+    $iniciativa = IniciativaComunicacional::factory()
+        ->conSolicitud(Solicitud::factory()->for($solicitante, 'solicitante'))->create();
+    $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa');
+    $trabajo = $fabrica->enCurso()->create();
+    $fabrica->aceptado()->create();
+    asignarParaEjecucion($trabajo, $responsable);
+
+    Notification::fake();
+
+    $this->actingAs($responsable)
+        ->patch(route('trabajos.ejecucion.update', ['trabajo' => $trabajo->codigo]), datosEjecucionTrabajo($trabajo, Ejecucion::TERMINADO))
+        ->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertSentTo(
+        $solicitante,
+        TrabajoFinalizado::class,
+        fn (TrabajoFinalizado $aviso): bool => $aviso->toMail($solicitante)->actionUrl === route(
+            'solicitudes.show',
+            ['codigo' => $iniciativa->codigo],
+        ),
+    );
+    Notification::assertSentTo(
+        $responsable,
+        TrabajoFinalizado::class,
+        fn (TrabajoFinalizado $aviso): bool => $aviso->toMail($responsable)->actionUrl === route(
+            'trabajos.show',
+            ['trabajo' => $trabajo->codigo],
+        ),
+    );
+    Notification::assertCount(2);
+});
+
+test('la cancelación colectiva de una planificación avisa al equipo y no al creador', function (): void {
+    $gestor = cuentaParaEjecucion();
+    $creador = cuentaParaEjecucion();
+    $responsable = cuentaParaEjecucion();
+    $iniciativa = IniciativaComunicacional::factory()->conPlanificacion()->for($creador, 'creador')->create();
+    $trabajo = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->aceptado()->create();
+    asignarParaEjecucion($trabajo, $responsable);
+
+    Notification::fake();
+
+    $this->actingAs($gestor)->patch(route('iniciativas.cancelar', $iniciativa), [
+        'motivo' => 'Se suspendió la actividad.',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    Notification::assertSentTo(
+        $responsable,
+        TrabajoCancelado::class,
+        fn (TrabajoCancelado $aviso): bool => in_array(
+            'Motivo: Se suspendió la actividad.',
+            $aviso->toMail($responsable)->introLines,
+            true,
+        ),
+    );
+    Notification::assertCount(1);
 });

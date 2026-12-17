@@ -14,11 +14,13 @@ use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use App\Notifications\Solicitudes\SolicitudCorregida;
 use Database\Seeders\AccessControlSeeder;
 use Database\Seeders\ModuloSeeder;
 use Database\Seeders\Solicitudes\SolicitudesSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -155,6 +157,8 @@ test('conserva rondas, referencias y respuestas al corregir una solicitud con va
         ['uso_archivo_id' => usoArchivoRevision()],
     ];
 
+    Notification::fake();
+
     $this->post(urlReenviarRevision($iniciativa), [
         'datos' => json_encode($datos, JSON_THROW_ON_ERROR),
         'archivos' => [
@@ -162,6 +166,17 @@ test('conserva rondas, referencias y respuestas al corregir una solicitud con va
             ['archivo' => archivoParaRevision('agenda.pdf')],
         ],
     ])->assertSessionHasNoErrors()->assertRedirect(route('solicitudes.show', $iniciativa->codigo));
+
+    Notification::assertSentTo(
+        $revisor,
+        SolicitudCorregida::class,
+        fn (SolicitudCorregida $aviso, array $canales): bool => $canales === ['mail']
+            && $aviso->toMail($revisor)->actionUrl === route(
+                'solicitudes.aprobaciones.show',
+                ['iniciativa' => $iniciativa->codigo],
+            ),
+    );
+    Notification::assertSentTimes(SolicitudCorregida::class, 1);
 
     $primera->refresh();
     $this->assertDatabaseCount(IniciativaComunicacional::class, 1);

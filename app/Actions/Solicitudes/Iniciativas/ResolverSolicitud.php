@@ -8,6 +8,8 @@ use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use App\Notifications\Solicitudes\SolicitudAceptada;
+use App\Notifications\Solicitudes\SolicitudRechazada;
+use App\Notifications\Solicitudes\SolicitudRequiereCambios;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Services\Solicitudes\HistorialService;
 use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Throwable;
 
 class ResolverSolicitud
 {
@@ -47,7 +50,8 @@ class ResolverSolicitud
                 throw ValidationException::withMessages(['version' => 'La solicitud cambió o ya no tiene trabajos por evaluar.']);
             }
 
-            $motivo = $decision === Aprobacion::RECHAZADA ? trim($motivo ?? '') : null;
+            $motivoRechazo = trim($motivo ?? '');
+            $motivo = $decision === Aprobacion::RECHAZADA ? $motivoRechazo : null;
             abort_unless(in_array($decision, [Aprobacion::ACEPTADA, Aprobacion::RECHAZADA, Aprobacion::REQUIERE_CAMBIOS], true), 422);
             if ($motivo === '') {
                 throw ValidationException::withMessages(['motivo' => 'Escribe el motivo del rechazo.']);
@@ -101,18 +105,38 @@ class ResolverSolicitud
             }
 
             $solicitante = $iniciativa->solicitud?->solicitante;
-            $urlSolicitud = route('solicitudes.show', ['codigo'=>$iniciativa->codigo]);
 
-            if ($decision === Aprobacion::ACEPTADA) {
-                $solicitante->notify(
-                    new SolicitudAceptada(
-                        nombreActividad: $iniciativa->nombre_actividad,
-                        url: $urlSolicitud,
-                    )
-                );
+            if ($solicitante === null || ! $solicitante->is_active) {
+                return;
             }
+            $url = route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
 
-            
+            $notificacion = match ($decision) {
+                Aprobacion::ACEPTADA => new SolicitudAceptada(
+                    nombreActividad: $iniciativa->nombre_actividad,
+                    url: $url,
+                ),
+                Aprobacion::RECHAZADA => new SolicitudRechazada(
+                    nombreActividad: $iniciativa->nombre_actividad,
+                    motivo: $motivoRechazo,
+                    url: $url,
+                ),
+                Aprobacion::REQUIERE_CAMBIOS => new SolicitudRequiereCambios(
+                    iniciativaId: $iniciativa->id,
+                    revisionId: $revision->id,
+                    nombreActividad: $iniciativa->nombre_actividad,
+                    observaciones: array_column($observaciones, 'descripcion'),
+                    url: route('solicitudes.corregir', ['iniciativa' => $iniciativa->codigo]),
+                ),
+            };
+
+            DB::afterCommit(static function () use ($solicitante, $notificacion): void {
+                try {
+                    $solicitante->notify($notificacion);
+                } catch (Throwable $error) {
+                    report($error);
+                }
+            });
         });
     }
 }

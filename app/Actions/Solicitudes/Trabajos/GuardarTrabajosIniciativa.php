@@ -11,6 +11,7 @@ use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -23,6 +24,7 @@ class GuardarTrabajosIniciativa
         private readonly GuardarDetallesTrabajo $detalles,
         private readonly GuardarAdjuntosIniciativa $adjuntos,
         private readonly HistorialService $historial,
+        private readonly AvisosTrabajo $avisos,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ class GuardarTrabajosIniciativa
                 throw ValidationException::withMessages(["$campo.tipo_servicio_id" => 'Selecciona un servicio disponible.']);
             }
 
+            $fechaAnterior = $id === 0 ? null : $trabajo->fechaLimite()->toDateTimeString();
             $trabajo->fill(Arr::only($fila, ['tipo_servicio_id', 'prioridad_id', 'titulo', 'fecha_entrega_solicitada', 'indicaciones_adicionales']));
             if ($id === 0) {
                 $trabajo->codigo = 'TRA-'.Str::uuid();
@@ -72,6 +75,10 @@ class GuardarTrabajosIniciativa
             $this->detalles->execute($trabajo, $tipo, $fila, $campo);
 
             $reemplazos += $this->adjuntos->execute($trabajo, $usuario, $fila, "$campo.", $rutasNuevas, $reenvio);
+
+            if ($fechaAnterior !== null) {
+                $this->avisos->notificarReprogramacion($trabajo, $iniciativa, $fechaAnterior);
+            }
         }
 
         $retirados = $existentes->except($conservados);
