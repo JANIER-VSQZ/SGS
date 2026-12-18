@@ -30,9 +30,11 @@ use App\Models\Solicitudes\Trabajos\DetalleVideo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
+use App\Policies\Solicitudes\TrabajoPolicy;
 use BackedEnum;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -42,7 +44,27 @@ class DatosIniciativa
         private IniciativaPolicy $policy,
         private RequisitosAdjuntos $requisitos,
         private RevisionesSolicitud $revisiones,
+        private TrabajoPolicy $trabajos,
     ) {}
+
+    /** @return array{trabajosAccesibles: list<int>, seguimientoTrabajos: list<array{id: int, responsable: ?string, fecha_limite: string}>} */
+    public function seguimientoTrabajos(IniciativaComunicacional $iniciativa, User $usuario): array
+    {
+        $visibles = $this->trabajos->visiblesPara($usuario)
+            ->where('iniciativa_id', $iniciativa->id)
+            ->with(['asignaciones' => fn (HasMany $asignaciones) => $asignaciones
+                ->activas()->principales()->with('usuario:id,name')])
+            ->get();
+
+        return [
+            'trabajosAccesibles' => $visibles->modelKeys(),
+            'seguimientoTrabajos' => $visibles->map(fn (TrabajoComunicacional $trabajo): array => [
+                'id' => $trabajo->id,
+                'responsable' => $trabajo->asignaciones->first()?->usuario?->name,
+                'fecha_limite' => $trabajo->fechaLimite()->format('Y-m-d\TH:i'),
+            ])->all(),
+        ];
+    }
 
     /** @return array<string, mixed> */
     public function encabezado(IniciativaComunicacional $iniciativa, User $usuario): array

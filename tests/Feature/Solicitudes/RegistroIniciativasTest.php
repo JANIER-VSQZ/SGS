@@ -866,7 +866,9 @@ test('registra una solicitud a nombre de la cuenta autenticada y muestra sus est
     $this->get($url)->assertInertia(fn (Assert $page) => $page
         ->component('Solicitudes/MisSolicitudes/show')
         ->where('iniciativa.trabajos.0.estado_aprobacion', 'pendiente')
-        ->where('iniciativa.trabajos.0.estado_ejecucion', 'sin_iniciar'));
+        ->where('iniciativa.trabajos.0.estado_ejecucion', 'sin_iniciar')
+        ->where('trabajosAccesibles', [])
+        ->where('seguimientoTrabajos', []));
 });
 
 test('el listado personal y la ficha excluyen solicitudes de otra cuenta', function () {

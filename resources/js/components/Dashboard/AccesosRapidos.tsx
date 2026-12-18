@@ -38,7 +38,7 @@ const opciones: Record<AccesoRapido, OpcionesAcceso> = {
     },
 
     nueva_planificacion: {
-        etiqueta: 'Nueva planificación',
+        etiqueta: 'Nueva campaña',
         icono: CalendarPlus,
         destino: nuevaPlanificacion,
     },

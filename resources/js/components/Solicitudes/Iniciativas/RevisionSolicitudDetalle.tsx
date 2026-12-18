@@ -5,6 +5,7 @@ import type {
     Catalogos,
     Formulario,
     IniciativaDetalle,
+    SeguimientoTrabajo,
 } from '@/types/Solicitudes/iniciativa';
 import type { BorradorObservacion } from '@/types/Solicitudes/revision';
 import { accionesArchivo } from './AvisoObservaciones';
@@ -12,9 +13,8 @@ import { etiquetaCampo } from './campos-revision';
 import type { DestinoRevision } from './campos-revision';
 import EditarObservacion from './EditarObservacion';
 import type { Borrador } from './EditarObservacion';
-import HistorialRevisiones from './HistorialRevisiones';
+import DetalleIniciativa from './DetalleIniciativa';
 import ResolverSolicitudForm from './ResolverSolicitudForm';
-import ResumenIniciativa from './ResumenIniciativa';
 
 function etiquetaBorrador(destino: DestinoRevision, catalogos: Catalogos) {
     return [
@@ -34,11 +34,13 @@ export default function RevisionSolicitudDetalle({
     formulario,
     evaluacion,
     trabajosAccesibles,
+    seguimientoTrabajos,
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
     formulario: Formulario;
     trabajosAccesibles?: number[];
+    seguimientoTrabajos?: SeguimientoTrabajo[];
     evaluacion: {
         version: number;
         cantidad: number;
@@ -88,23 +90,16 @@ export default function RevisionSolicitudDetalle({
 
     return (
         <>
-            <ResumenIniciativa
+            <DetalleIniciativa
+                iniciativa={iniciativa}
                 formulario={formulario}
                 catalogos={catalogos}
-                persona={{
-                    nombre: iniciativa.persona,
-                    empleado: iniciativa.empleado,
-                }}
-                registro={iniciativa}
                 observar={puedeObservar ? agregar : undefined}
                 trabajosAccesibles={trabajosAccesibles}
-            />
-            <HistorialRevisiones
-                revisiones={iniciativa.revisiones}
-                trabajos={iniciativa.trabajos}
-                catalogos={catalogos}
+                seguimientoTrabajos={seguimientoTrabajos}
+                mostrarAprobacion
                 confirmadas={confirmadas}
-                alternar={
+                alternarConfirmacion={
                     puedeDecidir
                         ? (id, valor) =>
                               setConfirmadas((ids) =>
@@ -116,7 +111,7 @@ export default function RevisionSolicitudDetalle({
                 }
             />
             {puedeObservar && borradores.length > 0 && (
-                <section className="grid gap-2 rounded-lg border bg-card p-3 sm:px-4">
+                <section className="grid gap-2 rounded-xl border bg-card p-4 sm:px-5">
                     <h2 className="font-semibold">Observaciones para enviar</h2>
                     <ul className="divide-y">
                         {borradores.map((borrador) => (

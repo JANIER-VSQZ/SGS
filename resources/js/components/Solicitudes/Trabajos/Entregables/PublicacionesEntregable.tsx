@@ -1,6 +1,6 @@
 import { ExternalLink, Plus } from 'lucide-react';
 import { estadosPublicacion } from '@/components/Solicitudes/opciones-trabajo';
-import { Badge } from '@/components/ui/badge';
+import BadgeEstado from '@/components/badge-estado';
 import { Button } from '@/components/ui/button';
 import { fechaVisible } from '@/lib/formato';
 import type { EntregableTrabajo } from '@/types/Solicitudes/entregable';
@@ -70,7 +70,8 @@ export default function PublicacionesEntregable({
                                 <p className="text-sm font-medium wrap-anywhere">
                                     {publicacion.plataforma}
                                 </p>
-                                <Badge
+                                <BadgeEstado
+                                    estado={publicacion.estado}
                                     variant={
                                         publicacion.estado === 'publicada'
                                             ? 'default'
@@ -80,7 +81,7 @@ export default function PublicacionesEntregable({
                                     {publicacion.estado
                                         ? estadosPublicacion[publicacion.estado]
                                         : 'Sin estado'}
-                                </Badge>
+                                </BadgeEstado>
                             </div>
                             {(publicacion.fecha_programada ||
                                 publicacion.fecha_publicacion ||

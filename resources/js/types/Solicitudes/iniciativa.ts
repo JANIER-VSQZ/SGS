@@ -163,6 +163,11 @@ export type EventoIniciativa = {
     persona: string;
     fecha: string | null;
 };
+export type SeguimientoTrabajo = {
+    id: number;
+    responsable: string | null;
+    fecha_limite: string;
+};
 export type IniciativaDetalle = Encabezado & {
     resumen_ejecucion: ResumenEjecucion;
     puede_corregir: boolean;

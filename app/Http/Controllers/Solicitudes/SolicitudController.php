@@ -120,8 +120,9 @@ class SolicitudController extends Controller
         Gate::authorize('view', $iniciativa);
 
         return Inertia::render('Solicitudes/MisSolicitudes/show', [
-            'iniciativa' => $datos->detalle($iniciativa, $request->user()),
+            'iniciativa' => $datos->detalle($iniciativa, $usuario),
             'catalogos' => $datos->catalogos(false),
+            ...$datos->seguimientoTrabajos($iniciativa, $usuario),
             'entregablesPorTrabajo' => $entregables->paraSolicitud($iniciativa, $usuario),
         ]);
     }

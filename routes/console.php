@@ -1,7 +1,8 @@
 <?php
 
-use App\Console\Commands\NotificarTrabajosVencidos;
 use App\Console\Commands\NotificarCumpleanosEmpleados;
+use App\Console\Commands\NotificarPublicacionesDelDia;
+use App\Console\Commands\NotificarTrabajosVencidos;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,5 +20,9 @@ Schedule::command(NotificarTrabajosVencidos::class, ['--proximos'])
     ->withoutOverlapping();
 
 Schedule::command(NotificarCumpleanosEmpleados::class)
+    ->dailyAt('08:00')
+    ->withoutOverlapping();
+
+Schedule::command(NotificarPublicacionesDelDia::class)
     ->dailyAt('08:00')
     ->withoutOverlapping();

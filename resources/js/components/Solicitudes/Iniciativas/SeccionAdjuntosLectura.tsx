@@ -17,24 +17,48 @@ type AdjuntosLecturaProps = {
 };
 
 export default function SeccionAdjuntosLectura(
-    props: AdjuntosLecturaProps & { lecturaTrabajo?: boolean },
+    props: AdjuntosLecturaProps & { lecturaTrabajo?: boolean; panel?: boolean },
 ) {
-    const { compacto, observar, trabajo, lecturaTrabajo = false } = props;
-    const Encabezado = lecturaTrabajo ? 'h5' : 'h4';
+    const {
+        adjuntos,
+        compacto,
+        observar,
+        trabajo,
+        lecturaTrabajo = false,
+        panel,
+    } = props;
+    const Encabezado = panel ? 'h2' : lecturaTrabajo ? 'h5' : 'h4';
+    const panelVacio =
+        panel &&
+        adjuntos.nuevos.length === 0 &&
+        adjuntos.existentes.every((adjunto) =>
+            adjuntos.eliminados.includes(adjunto.id),
+        );
 
     return (
         <div
             className={cn(
-                'grid border-t',
-                compacto ? 'gap-1 pt-2' : 'gap-2 pt-3',
+                panel
+                    ? 'grid gap-2 rounded-xl border bg-card px-4 py-3.5 sm:px-5'
+                    : cn(
+                          'grid border-t',
+                          compacto ? 'gap-1 pt-2' : 'gap-2 pt-3',
+                      ),
             )}
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <Encabezado className="text-sm font-medium">
+                <Encabezado
+                    className={panel ? 'font-semibold' : 'text-sm font-medium'}
+                >
                     {lecturaTrabajo
                         ? 'Adjuntos del trabajo'
                         : 'Adjuntos generales'}
                 </Encabezado>
+                {panelVacio && (
+                    <p className="text-sm text-muted-foreground">
+                        Sin adjuntos
+                    </p>
+                )}
                 {observar && (
                     <Button
                         type="button"
@@ -61,7 +85,7 @@ export default function SeccionAdjuntosLectura(
                     </Button>
                 )}
             </div>
-            <AdjuntosLectura {...props} />
+            {!panelVacio && <AdjuntosLectura {...props} />}
         </div>
     );
 }

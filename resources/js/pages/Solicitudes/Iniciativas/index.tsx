@@ -6,7 +6,6 @@ import FiltrosIniciativas from '@/components/Solicitudes/Iniciativas/FiltrosInic
 import TarjetasCampanas from '@/components/Solicitudes/Iniciativas/TarjetasCampanas';
 import TarjetasSolicitudes from '@/components/Solicitudes/Iniciativas/TarjetasSolicitudes';
 import { Button } from '@/components/ui/button';
-import { useFlashToast } from '@/hooks/use-flash-toast';
 import {
     create as crearPlanificacion,
     index as planificaciones,
@@ -29,7 +28,6 @@ export default function Index(props: ListadoProps) {
         navegacionSolicitudes,
     } = props;
     const [cancelacion, setCancelacion] = useState<Encabezado | null>(null);
-    useFlashToast();
     const listado = soloPlanificaciones ? planificaciones : todas;
     const alta = soloPlanificaciones ? crearPlanificacion : crearSolicitud;
     const titulo = soloPlanificaciones ? 'Campañas' : 'Todas las solicitudes';

@@ -2,7 +2,7 @@ import {
     aprobaciones,
     ejecuciones,
 } from '@/components/Solicitudes/opciones-trabajo';
-import { Badge } from '@/components/ui/badge';
+import BadgeEstado from '@/components/badge-estado';
 import type { TrabajoResumen } from '@/types/Solicitudes/iniciativa';
 
 export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
@@ -16,28 +16,20 @@ export function EstadosTrabajo({ trabajo }: { trabajo: TrabajoResumen }) {
 
 export function EstadoEjecucion({ estado }: { estado: string | null }) {
     return (
-        <Badge
-            variant={estado === 'cancelado' ? 'destructive' : 'outline'}
-            aria-label="Estado de ejecución"
-            className={estado === 'cancelado' ? 'dark:text-destructive' : undefined}
-        >
+        <BadgeEstado estado={estado} aria-label="Estado de ejecución">
             {ejecuciones.find((opcion) => opcion.id === estado)?.nombre ?? '—'}
-        </Badge>
+        </BadgeEstado>
     );
 }
 
 export function EstadoAprobacion({ estado }: { estado: string | null }) {
     return (
-        <Badge
+        <BadgeEstado
+            estado={estado}
             variant="secondary"
             aria-label="Estado de aprobación"
-            className={
-                estado === 'requiere_cambios'
-                    ? 'border-amber-200 text-amber-950 dark:border-amber-800 dark:text-amber-100'
-                    : 'dark:text-foreground'
-            }
         >
             {aprobaciones.find((opcion) => opcion.id === estado)?.nombre ?? '—'}
-        </Badge>
+        </BadgeEstado>
     );
 }

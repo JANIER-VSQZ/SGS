@@ -101,9 +101,11 @@ export default function ResolverSolicitudForm({
     }
 
     return (
-        <section className="grid gap-2 rounded-lg border bg-card p-3 sm:px-4">
+        <section className="grid gap-3 rounded-xl border bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-semibold">Decisión de Comunicaciones</h2>
+                <h2 className="text-lg leading-snug font-semibold">
+                    Decisión de Comunicaciones
+                </h2>
                 <p className="text-xs text-muted-foreground">
                     Versión actual {version}
                 </p>

@@ -15,7 +15,7 @@ import DetallesYAdjuntos from './DetallesYAdjuntos';
 import InformacionGeneral from './InformacionGeneral';
 import { ContextoCorreccion } from './observaciones-contexto';
 import RespuestasObservaciones from './RespuestasObservaciones';
-import ResumenIniciativa from './ResumenIniciativa';
+import DetalleIniciativa from './DetalleIniciativa';
 import SelectorServicios from './SelectorServicios';
 
 export function NavegacionPasosIniciativa({
@@ -137,10 +137,11 @@ export function ContenidoPasoIniciativa({
                 )}
                 {paso === 3 && (
                     <>
-                        <ResumenIniciativa
+                        <DetalleIniciativa
                             formulario={datos}
                             catalogos={catalogos}
                             persona={persona}
+                            idIniciativa={iniciativa}
                         />
                         {correccion && (
                             <RespuestasObservaciones

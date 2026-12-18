@@ -11,7 +11,7 @@ import {
     UserRoundPlus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import BadgeEstado from '@/components/badge-estado';
 import { fechaVisible } from '@/lib/formato';
 import type { AtencionDashboard, MotivoAtencion } from '@/types/dashboard';
 
@@ -20,11 +20,13 @@ type PresentacionMotivo = {
     icono: LucideIcon;
     etiquetaFecha?: string;
     vencido?: boolean;
+    estado?: 'requiere_cambios' | 'pendiente';
 };
 
 const presentacion: Record<MotivoAtencion, PresentacionMotivo> = {
     solicitud_requiere_cambios: {
         etiqueta: 'Requiere cambios',
+        estado: 'requiere_cambios',
         icono: FilePenLine,
         etiquetaFecha: 'Enviada',
     },
@@ -35,6 +37,7 @@ const presentacion: Record<MotivoAtencion, PresentacionMotivo> = {
     },
     solicitud_pendiente_revision: {
         etiqueta: 'Pendiente de revisión',
+        estado: 'pendiente',
         icono: ClipboardCheck,
         etiquetaFecha: 'Enviada',
     },
@@ -62,10 +65,12 @@ const presentacion: Record<MotivoAtencion, PresentacionMotivo> = {
     },
     impresion_pendiente: {
         etiqueta: 'Impresión pendiente',
+        estado: 'pendiente',
         icono: Printer,
     },
     entrega_pendiente: {
         etiqueta: 'Entrega pendiente',
+        estado: 'pendiente',
         icono: PackageCheck,
     },
 };
@@ -96,7 +101,10 @@ export default function RequiereAtencion({
                             presentacion[fila.motivos[0]];
 
                         return (
-                            <li key={fila.id} className="flex gap-3 py-3 border-1 p-2 rounded">
+                            <li
+                                key={fila.id}
+                                className="flex gap-3 rounded border-1 p-2 py-3"
+                            >
                                 <Icono
                                     aria-hidden="true"
                                     className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -113,9 +121,12 @@ export default function RequiereAtencion({
 
                                     <div className="flex flex-wrap gap-1.5">
                                         {fila.motivos.map((motivo) => (
-                                            <Badge
+                                            <BadgeEstado
                                                 key={motivo}
-                                                variant="outline"
+                                                estado={
+                                                    presentacion[motivo]
+                                                        .estado ?? null
+                                                }
                                                 className={
                                                     presentacion[motivo].vencido
                                                         ? 'border-destructive/40 text-destructive'
@@ -123,7 +134,7 @@ export default function RequiereAtencion({
                                                 }
                                             >
                                                 {presentacion[motivo].etiqueta}
-                                            </Badge>
+                                            </BadgeEstado>
                                         ))}
                                     </div>
 

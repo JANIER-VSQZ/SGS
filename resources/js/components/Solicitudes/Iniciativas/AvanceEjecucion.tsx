@@ -1,13 +1,16 @@
 import { Badge } from '@/components/ui/badge';
+import BadgeEstado from '@/components/badge-estado';
 import type { ResumenEjecucion } from '@/types/Solicitudes/iniciativa';
 import { EstadoEjecucion } from '../EstadosTrabajo';
 
 export default function AvanceEjecucion({
     resumen,
     desglose = false,
+    enDetalle = false,
 }: {
     resumen: ResumenEjecucion;
     desglose?: boolean;
+    enDetalle?: boolean;
 }) {
     const { estado, porcentaje, operativos, terminados, cancelados, vencidos } =
         resumen;
@@ -19,33 +22,45 @@ export default function AvanceEjecucion({
 
     return (
         <div className="grid gap-2">
-            <div className="flex flex-wrap gap-1.5">
-                {estado === 'sin_trabajos' ? (
-                    <Badge variant="secondary">Sin trabajos</Badge>
-                ) : estado === 'sin_trabajos_operativos' ? (
-                    <Badge variant="secondary">
-                        Sin trabajos para ejecutar
-                    </Badge>
-                ) : (
-                    <EstadoEjecucion estado={estado} />
-                )}
-                {vencidos > 0 && (
-                    <Badge variant="destructive">
-                        {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'}
-                    </Badge>
-                )}
-                {cancelados > 0 && (
-                    <Badge variant="secondary">
-                        {cancelados}{' '}
-                        {cancelados === 1 ? 'cancelado' : 'cancelados'}
-                    </Badge>
-                )}
-            </div>
+            {(!enDetalle ||
+                porcentaje === null ||
+                vencidos > 0 ||
+                cancelados > 0) && (
+                <div className="flex flex-wrap gap-1.5">
+                    {estado === 'sin_trabajos' ? (
+                        <Badge variant="secondary">Sin trabajos</Badge>
+                    ) : estado === 'sin_trabajos_operativos' ? (
+                        <Badge variant="secondary">
+                            Sin trabajos para ejecutar
+                        </Badge>
+                    ) : (
+                        !enDetalle && <EstadoEjecucion estado={estado} />
+                    )}
+                    {vencidos > 0 && (
+                        <Badge variant="destructive">
+                            {vencidos} {vencidos === 1 ? 'vencido' : 'vencidos'}
+                        </Badge>
+                    )}
+                    {cancelados > 0 && (
+                        <BadgeEstado estado="cancelado">
+                            {cancelados}{' '}
+                            {cancelados === 1 ? 'cancelado' : 'cancelados'}
+                        </BadgeEstado>
+                    )}
+                </div>
+            )}
             {porcentaje !== null && (
                 <div className="grid gap-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+                    <div
+                        className={`flex flex-wrap items-baseline justify-between gap-x-2 ${enDetalle ? 'text-sm' : 'text-xs'}`}
+                    >
                         <span className="text-muted-foreground">
-                            {terminados} de {operativos} terminados
+                            {terminados} de {operativos}{' '}
+                            {enDetalle
+                                ? operativos === 1
+                                    ? 'trabajo terminado'
+                                    : 'trabajos terminados'
+                                : 'terminados'}
                         </span>
                         <span className="font-medium tabular-nums">
                             {porcentaje}%
@@ -53,7 +68,7 @@ export default function AvanceEjecucion({
                     </div>
                     <progress
                         aria-label="Avance de ejecución"
-                        className="h-1.5 w-full overflow-hidden rounded-full accent-primary"
+                        className={`w-full overflow-hidden rounded-full ${enDetalle ? 'h-2 bg-muted [&::-moz-progress-bar]:rounded-full [&::-moz-progress-bar]:bg-green-dark [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-green-dark' : 'h-1.5 accent-primary'}`}
                         max={100}
                         value={porcentaje}
                     />

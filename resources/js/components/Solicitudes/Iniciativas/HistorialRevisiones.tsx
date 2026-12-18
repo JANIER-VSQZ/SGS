@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { fechaVisible } from '@/lib/formato';
 import type { Catalogos } from '@/types/Solicitudes/iniciativa';
@@ -196,77 +197,97 @@ export default function HistorialRevisiones({
         return null;
     }
     return (
-        <section className="grid gap-1.5 rounded-lg border bg-card p-3 sm:px-4">
-            <h2 className="font-semibold">Historial de revisiones</h2>
-            {revisiones.map((revision, indice) => (
-                <details
-                    key={revision.id}
-                    open={
-                        indice === 0 ||
-                        (alternar &&
-                            revision.observaciones.some(
-                                (observacion) =>
-                                    observacion.estado !== 'resuelta',
-                            ))
-                    }
-                    className="rounded-md border px-2.5 py-1.5"
-                >
-                    <summary className="cursor-pointer text-sm">
-                        <span className="mr-2 font-medium">
-                            Ronda {revision.ronda}
-                        </span>
-                        <EstadoAprobacion estado={revision.decision} />
-                        <span className="ml-2 text-muted-foreground">
-                            {revision.revisor} · {fechaVisible(revision.fecha)}{' '}
-                            · versión revisada {revision.version}
-                        </span>
-                    </summary>
-                    <div className="mt-2 grid gap-2">
-                        {revision.motivo && (
-                            <p className="text-sm wrap-break-word whitespace-pre-wrap">
-                                {revision.motivo}
-                            </p>
-                        )}
-                        <ul className="divide-y">
-                            {revision.observaciones.map((observacion) => (
-                                <ObservacionRegistrada
-                                    key={observacion.id}
-                                    observacion={observacion}
-                                    catalogos={catalogos}
-                                    confirmar={
-                                        alternar &&
-                                        revision.reenvio &&
-                                        observacion.estado !== 'resuelta' && (
-                                            <label className="flex w-fit items-center gap-2 pt-1">
-                                                <Checkbox
-                                                    checked={confirmadas?.includes(
-                                                        observacion.id,
-                                                    )}
-                                                    onCheckedChange={(valor) =>
-                                                        alternar(
+        <details
+            className="group rounded-xl border bg-card"
+            open={alternar ? true : undefined}
+        >
+            <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3.5 hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+                <ChevronDown
+                    aria-hidden="true"
+                    className="size-4 shrink-0 -rotate-90 text-muted-foreground group-open:rotate-0"
+                />
+                <span className="font-semibold">
+                    Historial de revisiones{' '}
+                    <span className="text-sm font-normal text-muted-foreground">
+                        ({revisiones.length})
+                    </span>
+                </span>
+            </summary>
+            <div className="grid gap-2 border-t p-4 sm:px-5">
+                {revisiones.map((revision, indice) => (
+                    <details
+                        key={revision.id}
+                        open={
+                            indice === 0 ||
+                            (alternar &&
+                                revision.observaciones.some(
+                                    (observacion) =>
+                                        observacion.estado !== 'resuelta',
+                                ))
+                        }
+                        className="rounded-md border px-2.5 py-1.5"
+                    >
+                        <summary className="cursor-pointer text-sm">
+                            <span className="mr-2 font-medium">
+                                Ronda {revision.ronda}
+                            </span>
+                            <EstadoAprobacion estado={revision.decision} />
+                            <span className="ml-2 text-muted-foreground">
+                                {revision.revisor} ·{' '}
+                                {fechaVisible(revision.fecha)} · versión
+                                revisada {revision.version}
+                            </span>
+                        </summary>
+                        <div className="mt-2 grid gap-2">
+                            {revision.motivo && (
+                                <p className="text-sm wrap-break-word whitespace-pre-wrap">
+                                    {revision.motivo}
+                                </p>
+                            )}
+                            <ul className="divide-y">
+                                {revision.observaciones.map((observacion) => (
+                                    <ObservacionRegistrada
+                                        key={observacion.id}
+                                        observacion={observacion}
+                                        catalogos={catalogos}
+                                        confirmar={
+                                            alternar &&
+                                            revision.reenvio &&
+                                            observacion.estado !==
+                                                'resuelta' && (
+                                                <label className="flex w-fit items-center gap-2 pt-1">
+                                                    <Checkbox
+                                                        checked={confirmadas?.includes(
                                                             observacion.id,
-                                                            valor === true,
-                                                        )
-                                                    }
-                                                />
-                                                Confirmar que esta observación
-                                                está resuelta
-                                            </label>
-                                        )
-                                    }
+                                                        )}
+                                                        onCheckedChange={(
+                                                            valor,
+                                                        ) =>
+                                                            alternar(
+                                                                observacion.id,
+                                                                valor === true,
+                                                            )
+                                                        }
+                                                    />
+                                                    Confirmar que esta
+                                                    observación está resuelta
+                                                </label>
+                                            )
+                                        }
+                                    />
+                                ))}
+                            </ul>
+                            {revision.reenvio && (
+                                <CambiosReenvio
+                                    reenvio={revision.reenvio}
+                                    catalogos={catalogos}
+                                    trabajos={trabajos}
                                 />
-                            ))}
-                        </ul>
-                        {revision.reenvio && (
-                            <CambiosReenvio
-                                reenvio={revision.reenvio}
-                                catalogos={catalogos}
-                                trabajos={trabajos}
-                            />
-                        )}
-                    </div>
-                </details>
-            ))}
-        </section>
+                            )}
+                        </div>
+                    </details>
+                ))}
+            </div>
+        </details>
     );
 }

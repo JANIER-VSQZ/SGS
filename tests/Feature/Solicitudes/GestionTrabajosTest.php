@@ -183,16 +183,24 @@ test('el detalle de una solicitud ofrece acceso a sus trabajos operativos visibl
     $usuario->roles()->sole()->permissions()->detach($permisoGlobal->id);
     $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create();
     $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa');
-    $asignado = $fabrica->aceptado()->create();
+    $asignado = $fabrica->aceptado()->create([
+        'fecha_entrega_solicitada' => '2027-02-01 16:30:00',
+        'fecha_entrega_acordada' => '2027-02-03 14:30:00',
+    ]);
     $fabrica->aceptado()->create();
     $pendiente = $fabrica->pendiente()->create();
-    AsignacionTrabajo::factory()->for($usuario, 'usuario')->for($asignado, 'trabajo')->create();
+    AsignacionTrabajo::factory()->for($usuario, 'usuario')->for($asignado, 'trabajo')->principal()->create();
     AsignacionTrabajo::factory()->for($usuario, 'usuario')->for($pendiente, 'trabajo')->create();
 
     $this->actingAs($usuario)->get(route($ruta, ['iniciativa' => $iniciativa->codigo]))
         ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Iniciativas/show')
             ->has('iniciativa.trabajos', 3)
-            ->where('trabajosAccesibles', [$asignado->id]));
+            ->where('trabajosAccesibles', [$asignado->id])
+            ->where('seguimientoTrabajos', [[
+                'id' => $asignado->id,
+                'responsable' => $usuario->name,
+                'fecha_limite' => '2027-02-03T14:30',
+            ]]));
 
     $this->get(route('trabajos.show', ['trabajo' => $asignado->codigo]))
         ->assertInertia(fn (Assert $page) => $page->component('Solicitudes/Trabajos/show')

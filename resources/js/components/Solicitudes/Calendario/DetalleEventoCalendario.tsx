@@ -1,8 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight } from 'lucide-react';
+import BadgeEstado from '@/components/badge-estado';
 import AlertaPlazo from '@/components/Solicitudes/Trabajos/AlertaPlazo';
 import { anclaEntregable } from '@/components/Solicitudes/Trabajos/Entregables/anclas';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -104,7 +104,9 @@ export default function DetalleEventoCalendario({
                     {(estado || evento.vencido) && (
                         <div className="flex flex-wrap gap-2">
                             {estado && (
-                                <Badge variant="outline">{estado.nombre}</Badge>
+                                <BadgeEstado estado={estado.id}>
+                                    {estado.nombre}
+                                </BadgeEstado>
                             )}
                             <AlertaPlazo
                                 vencido={evento.vencido}

@@ -16,7 +16,6 @@ import {
 } from '@/components/Solicitudes/Trabajos/SeguimientoTrabajo';
 import { Button } from '@/components/ui/button';
 import { useDialogoConFoco } from '@/hooks/use-dialogo-con-foco';
-import { useFlashToast } from '@/hooks/use-flash-toast';
 import { show as mostrarIniciativa } from '@/routes/iniciativas';
 import { index, mis, show } from '@/routes/trabajos';
 import type {
@@ -60,7 +59,6 @@ export default function Show({
     const origen = origenes.find(
         ({ id }) => id === trabajo.iniciativa.origen,
     )?.nombre;
-    useFlashToast();
 
     setLayoutProps({
         breadcrumbs: [

@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { Pencil, Plus, Printer, Trash2 } from 'lucide-react';
 import { useId } from 'react';
-import { Badge } from '@/components/ui/badge';
+import BadgeEstado from '@/components/badge-estado';
 import { Button } from '@/components/ui/button';
 import { useDialogoConFoco } from '@/hooks/use-dialogo-con-foco';
 import { fechaVisible } from '@/lib/formato';
@@ -157,17 +157,16 @@ function FichaEntregable({
                                         {destino.etiqueta}
                                     </dt>
                                     <dd>
-                                        <Badge
+                                        <BadgeEstado
+                                            estado={estado}
                                             variant={
                                                 estado === 'realizado'
                                                     ? 'default'
-                                                    : estado === 'pendiente'
-                                                      ? 'secondary'
-                                                      : 'outline'
+                                                    : 'outline'
                                             }
                                         >
                                             {destino.estados[estado]}
-                                        </Badge>
+                                        </BadgeEstado>
                                     </dd>
                                 </div>
                             );

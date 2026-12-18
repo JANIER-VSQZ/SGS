@@ -1,21 +1,19 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
-import { Pencil, XCircle } from 'lucide-react';
 import { useState } from 'react';
-import HistorialEventos from '@/components/Solicitudes/HistorialEventos';
 import CancelarIniciativaDialog from '@/components/Solicitudes/Iniciativas/CancelarIniciativaDialog';
 import CorregirSolicitudAviso from '@/components/Solicitudes/Iniciativas/CorregirSolicitudAviso';
+import DetalleIniciativa from '@/components/Solicitudes/Iniciativas/DetalleIniciativa';
+import EncabezadoDetalleIniciativa from '@/components/Solicitudes/Iniciativas/EncabezadoDetalleIniciativa';
 import { formularioInicial } from '@/components/Solicitudes/Iniciativas/formulario-iniciativa';
-import HistorialRevisiones from '@/components/Solicitudes/Iniciativas/HistorialRevisiones';
-import ResumenIniciativa from '@/components/Solicitudes/Iniciativas/ResumenIniciativa';
 import RevisionSolicitudDetalle from '@/components/Solicitudes/Iniciativas/RevisionSolicitudDetalle';
 import { Button } from '@/components/ui/button';
-import { useFlashToast } from '@/hooks/use-flash-toast';
 import { edit, show } from '@/routes/iniciativas';
 import { show as mostrarAprobacion } from '@/routes/solicitudes/aprobaciones';
 import type { BreadcrumbItem } from '@/types';
 import type {
     Catalogos,
     IniciativaDetalle,
+    SeguimientoTrabajo,
 } from '@/types/Solicitudes/iniciativa';
 
 export default function Show({
@@ -23,12 +21,14 @@ export default function Show({
     catalogos,
     listado,
     evaluacion,
-    trabajosAccesibles,
+    trabajosAccesibles = [],
+    seguimientoTrabajos = [],
 }: {
     iniciativa: IniciativaDetalle;
     catalogos: Catalogos;
     listado: BreadcrumbItem;
     trabajosAccesibles?: number[];
+    seguimientoTrabajos?: SeguimientoTrabajo[];
     evaluacion?: {
         version: number;
         cantidad: number;
@@ -37,7 +37,6 @@ export default function Show({
 }) {
     const [confirmar, setConfirmar] = useState(false);
     const esPlanificacion = iniciativa.origen === 'planificacion';
-    useFlashToast();
     setLayoutProps({
         breadcrumbs: [
             listado,
@@ -51,37 +50,37 @@ export default function Show({
     });
 
     return (
-        <main className="grid min-w-0 gap-3 p-3 sm:px-5 sm:py-4">
+        <main className="mx-auto grid w-full max-w-[100rem] min-w-0 gap-4 p-3 sm:px-5 sm:py-5">
             <Head title={iniciativa.nombre_actividad} />
-            <header className="flex flex-wrap items-center justify-between gap-2 pb-1">
-                <div className="min-w-0">
-                    <h1 className="text-xl font-semibold tracking-tight wrap-anywhere sm:text-2xl">
-                        {iniciativa.nombre_actividad}
-                    </h1>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    {!evaluacion && iniciativa.puede_editar && (
-                        <Button size="sm" variant="outline" asChild>
-                            <Link href={edit(iniciativa.id)}>
-                                <Pencil /> Editar
-                            </Link>
-                        </Button>
-                    )}
-                    {!evaluacion && iniciativa.puede_cancelar && (
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setConfirmar(true)}
-                        >
-                            <XCircle />{' '}
-                            {esPlanificacion
-                                ? 'Cancelar campaña'
-                                : 'Cancelar iniciativa'}
-                        </Button>
-                    )}
-                </div>
-            </header>
+            <EncabezadoDetalleIniciativa
+                iniciativa={iniciativa}
+                listado={listado}
+                acciones={
+                    !evaluacion && (
+                        <>
+                            {iniciativa.puede_editar && (
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link href={edit(iniciativa.id)}>
+                                        Editar
+                                    </Link>
+                                </Button>
+                            )}
+                            {iniciativa.puede_cancelar && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setConfirmar(true)}
+                                >
+                                    {esPlanificacion
+                                        ? 'Cancelar campaña'
+                                        : 'Cancelar iniciativa'}
+                                </Button>
+                            )}
+                        </>
+                    )
+                }
+            />
             {evaluacion ? (
                 <RevisionSolicitudDetalle
                     key={iniciativa.codigo}
@@ -90,40 +89,19 @@ export default function Show({
                     catalogos={catalogos}
                     evaluacion={evaluacion}
                     trabajosAccesibles={trabajosAccesibles}
+                    seguimientoTrabajos={seguimientoTrabajos}
                 />
             ) : (
                 <>
                     <CorregirSolicitudAviso iniciativa={iniciativa} />
-                    <ResumenIniciativa
+                    <DetalleIniciativa
                         formulario={formularioInicial(catalogos, iniciativa)}
+                        iniciativa={iniciativa}
                         catalogos={catalogos}
-                        persona={{
-                            nombre: iniciativa.persona,
-                            empleado: iniciativa.empleado,
-                        }}
-                        registro={iniciativa}
-                        ejecucion={iniciativa.resumen_ejecucion}
                         trabajosAccesibles={trabajosAccesibles}
-                    />
-                    <HistorialRevisiones
-                        revisiones={iniciativa.revisiones}
-                        trabajos={iniciativa.trabajos}
-                        catalogos={catalogos}
+                        seguimientoTrabajos={seguimientoTrabajos}
                     />
                 </>
-            )}
-            {(iniciativa.comentarios.length > 0 ||
-                iniciativa.historial.length > 0) && (
-                <div className="grid items-start gap-2 lg:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
-                    <HistorialEventos
-                        titulo="Observaciones registradas"
-                        eventos={iniciativa.comentarios}
-                    />
-                    <HistorialEventos
-                        titulo="Historial"
-                        eventos={iniciativa.historial}
-                    />
-                </div>
             )}
             {!evaluacion && confirmar && (
                 <CancelarIniciativaDialog

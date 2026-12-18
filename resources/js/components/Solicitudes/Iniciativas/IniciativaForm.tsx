@@ -11,7 +11,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { useFlashToast } from '@/hooks/use-flash-toast';
 import { fechaVisible } from '@/lib/formato';
 import { show, update } from '@/routes/iniciativas';
 import { reenviar, show as mostrarSolicitud } from '@/routes/solicitudes';
@@ -106,8 +105,6 @@ export default function IniciativaForm({
             : update.url(iniciativa.id)
         : navegacionRegistro.destino;
     const hayCambios = form.isDirty || Object.keys(respuestas).length > 0;
-
-    useFlashToast();
 
     useEffect(() => {
         if (!hayCambios) {
