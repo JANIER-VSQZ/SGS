@@ -38,7 +38,7 @@ export function opcionesTrabajo(
     const grupo = servicio === 'producto_grafico' ? 'graficos' : servicio;
 
     return [
-        ...camposTrabajo(catalogos),
+        ...camposTrabajo(catalogos, servicio),
         ...(grupo
             ? detalle[grupo].map((campo) => ({
                   ...campo,

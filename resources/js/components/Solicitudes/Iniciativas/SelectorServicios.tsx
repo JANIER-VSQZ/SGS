@@ -82,24 +82,24 @@ export default function SelectorServicios({
             <InputError message={errores.trabajos} />
             {trabajos.map((trabajo, indice) => {
                 const prefijo = 'trabajos.' + indice + '.';
+                const servicio = catalogos.servicios.find(
+                    ({ id }) => id === trabajo.servicio,
+                );
                 return (
                     <fieldset
                         key={trabajo.clave}
                         className="min-w-0 rounded-lg border p-4"
                     >
                         <legend className="px-1 font-medium">
-                            {indice + 1}.{' '}
-                            {
-                                catalogos.servicios.find(
-                                    (servicio) =>
-                                        servicio.id === trabajo.servicio,
-                                )?.nombre
-                            }
+                            {indice + 1}. {servicio?.nombre}
                         </legend>
                         <div className="grid gap-3">
                             <AvisoTrabajo id={trabajo.id} />
                             <Campos
-                                campos={camposTrabajo(catalogos)}
+                                campos={camposTrabajo(
+                                    catalogos,
+                                    servicio?.codigo,
+                                )}
                                 valores={trabajo.valores}
                                 prefijo={prefijo}
                                 errores={errores}

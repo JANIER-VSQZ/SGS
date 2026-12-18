@@ -7,10 +7,12 @@ namespace App\Actions\Solicitudes\Trabajos;
 use App\Actions\Solicitudes\Iniciativas\GuardarAdjuntosIniciativa;
 use App\Enums\Solicitudes\CodigoEstadoAprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion;
+use App\Enums\Solicitudes\CodigoTipoServicio;
 use App\Models\Solicitudes\Catalogos\TipoServicio;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use App\Services\Solicitudes\HistorialService;
+use App\Services\Solicitudes\Iniciativas\RevisionesSolicitud;
 use App\Services\Solicitudes\Trabajos\AvisosTrabajo;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -59,9 +61,17 @@ class GuardarTrabajosIniciativa
             if ($tipo === null) {
                 throw ValidationException::withMessages(["$campo.tipo_servicio_id" => 'Selecciona un servicio disponible.']);
             }
+            $esCobertura = $tipo === CodigoTipoServicio::COBERTURA;
+            $fechaOperativa = $esCobertura ? $trabajo->fecha_inicio_programada : $trabajo->fecha_entrega_acordada;
+            if (! $iniciativa->admiteFechaEnPeriodo($fechaOperativa)) {
+                $concepto = $esCobertura ? 'el inicio previsto' : 'la entrega acordada';
+                throw ValidationException::withMessages([
+                    'fecha_finalizacion' => "El periodo debe incluir {$concepto} del trabajo «{$trabajo->titulo}».",
+                ]);
+            }
 
             $fechaAnterior = $id === 0 ? null : $trabajo->fechaLimite()->toDateTimeString();
-            $trabajo->fill(Arr::only($fila, ['tipo_servicio_id', 'prioridad_id', 'titulo', 'fecha_entrega_solicitada', 'indicaciones_adicionales']));
+            $trabajo->fill(Arr::only($fila, ['tipo_servicio_id', ...RevisionesSolicitud::CAMPOS_TRABAJO]));
             if ($id === 0) {
                 $trabajo->codigo = 'TRA-'.Str::uuid();
                 $trabajo->estado_aprobacion = $iniciativa->esSolicitud() ? CodigoEstadoAprobacion::PENDIENTE : CodigoEstadoAprobacion::ACEPTADA;

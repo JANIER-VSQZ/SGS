@@ -90,7 +90,7 @@ export default function TrabajoIniciativaLectura({
             )}
             {!ficha && botonObservar}
             <CamposLectura
-                campos={camposTrabajo(catalogos).filter(
+                campos={camposTrabajo(catalogos, servicio?.codigo).filter(
                     (campo) =>
                         campo.nombre !== 'titulo' &&
                         (!ficha ||

@@ -40,11 +40,14 @@ export function trabajoFormulario(
     clave: string,
     trabajo?: TrabajoDetalle,
 ): TrabajoFormulario {
+    const codigo = catalogos.servicios.find(
+        ({ id }) => id === servicio,
+    )?.codigo;
     return {
         clave,
         ...(trabajo ? { id: trabajo.id } : {}),
         servicio,
-        valores: extraerCampos(camposTrabajo(catalogos), trabajo),
+        valores: extraerCampos(camposTrabajo(catalogos, codigo), trabajo),
         cobertura: {
             valores: {
                 ...extraerCampos(

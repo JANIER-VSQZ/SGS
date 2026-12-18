@@ -43,7 +43,7 @@ export function validarPaso(
     catalogos: Catalogos,
 ): Errores {
     if (paso === 0) {
-        return {
+        const errores = {
             ...validarCampos(camposGenerales(catalogos), datos.general),
             ...(datos.origen === 'planificacion'
                 ? validarCampos(
@@ -58,21 +58,51 @@ export function validarPaso(
                   )
                 : {}),
         };
+        rango(
+            errores,
+            'fecha_finalizacion',
+            datos.general.fecha_inicio,
+            datos.general.fecha_finalizacion,
+        );
+        return errores;
     }
     if (paso === 1) {
         if (datos.trabajos.length === 0) {
             return { trabajos: 'Agrega al menos un trabajo comunicacional.' };
         }
-        return Object.assign(
-            {},
-            ...datos.trabajos.map((trabajo, indice) =>
+        const errores: Errores = {};
+        const { fecha_inicio, fecha_finalizacion } = datos.general;
+        for (const [indice, trabajo] of datos.trabajos.entries()) {
+            const prefijo = 'trabajos.' + indice + '.';
+            const codigo = catalogos.servicios.find(
+                ({ id }) => id === trabajo.servicio,
+            )?.codigo;
+            Object.assign(
+                errores,
                 validarCampos(
-                    camposTrabajo(catalogos),
+                    camposTrabajo(catalogos, codigo),
                     trabajo.valores,
-                    'trabajos.' + indice + '.',
+                    prefijo,
                 ),
-            ),
-        );
+            );
+            const esCobertura = codigo === 'cobertura';
+            const campo = esCobertura
+                ? 'fecha_inicio_solicitada'
+                : 'fecha_entrega_solicitada';
+            const fecha = trabajo.valores[campo];
+            if (
+                typeof fecha === 'string' &&
+                fecha &&
+                ((typeof fecha_inicio === 'string' && fecha < fecha_inicio) ||
+                    (typeof fecha_finalizacion === 'string' &&
+                        fecha > fecha_finalizacion))
+            ) {
+                errores[prefijo + campo] = esCobertura
+                    ? 'El inicio debe estar dentro del periodo de la iniciativa.'
+                    : 'La entrega debe estar dentro del periodo de la iniciativa.';
+            }
+        }
+        return errores;
     }
 
     const errores = validarAdjuntos(

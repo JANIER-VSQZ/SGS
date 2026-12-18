@@ -7,6 +7,7 @@ use App\Models\Solicitudes\Archivos\IniciativaArchivo;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Database\Factories\Solicitudes\Iniciativas\IniciativaComunicacionalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,10 +20,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** @property OrigenIniciativa|null $origen */
+/**
+ * @property OrigenIniciativa|null $origen
+ * @property CarbonInterface|null $fecha_inicio
+ * @property CarbonInterface|null $fecha_finalizacion
+ */
 #[Fillable([
     'proyecto_id',
     'nombre_actividad',
+    'fecha_inicio',
+    'fecha_finalizacion',
     'descripcion',
     'objetivo_comunicacional',
     'publico_objetivo',
@@ -45,6 +52,8 @@ class IniciativaComunicacional extends Model
     {
         return [
             'origen' => OrigenIniciativa::class,
+            'fecha_inicio' => 'datetime',
+            'fecha_finalizacion' => 'datetime',
         ];
     }
 
@@ -128,5 +137,13 @@ class IniciativaComunicacional extends Model
     public function esPlanificacion(): bool
     {
         return $this->origen === OrigenIniciativa::PLANIFICACION;
+    }
+
+    public function admiteFechaEnPeriodo(?CarbonInterface $fecha): bool
+    {
+        return $fecha === null || (
+            ($this->fecha_inicio === null || $fecha->greaterThanOrEqualTo($this->fecha_inicio))
+            && ($this->fecha_finalizacion === null || $fecha->lessThanOrEqualTo($this->fecha_finalizacion))
+        );
     }
 }

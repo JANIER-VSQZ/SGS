@@ -141,6 +141,7 @@ export type SolicitudListado = Encabezado & {
 export type TrabajoDetalle = TrabajoResumen & {
     tipo_servicio_id: number;
     prioridad_id: number;
+    fecha_inicio_solicitada: string | null;
     fecha_entrega_solicitada: string;
     indicaciones_adicionales: string | null;
     cobertura:
@@ -173,6 +174,8 @@ export type IniciativaDetalle = Encabezado & {
     puede_corregir: boolean;
     revisiones: Revision[];
     proyecto_id: number | null;
+    fecha_inicio: string | null;
+    fecha_finalizacion: string | null;
     objetivo_comunicacional: string;
     descripcion: string | null;
     publico_objetivo: string | null;

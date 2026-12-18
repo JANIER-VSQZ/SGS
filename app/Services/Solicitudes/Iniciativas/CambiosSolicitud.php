@@ -29,7 +29,7 @@ class CambiosSolicitud
         foreach ($contenido['trabajos'] as $trabajo) {
             $grupo = 'trabajo.'.$trabajo['id'];
             $valores[$grupo] = ['titulo' => $trabajo['titulo'], 'codigo' => $trabajo['codigo'], 'servicio' => $trabajo['servicio']];
-            foreach (Arr::only($trabajo, ['titulo', 'prioridad_id', 'fecha_entrega_solicitada', 'indicaciones_adicionales', 'cobertura', 'video', 'graficos']) as $campo => $valor) {
+            foreach (Arr::only($trabajo, [...RevisionesSolicitud::CAMPOS_TRABAJO, 'cobertura', 'video', 'graficos']) as $campo => $valor) {
                 if ($valor !== null && $valor !== []) {
                     $valores[$grupo.'.'.$campo] = $valor;
                 }

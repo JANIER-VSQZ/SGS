@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Solicitudes\Trabajos;
 
+use App\Enums\Solicitudes\CodigoTipoServicio;
 use App\Models\Solicitudes\Catalogos\Prioridad;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
@@ -59,6 +60,15 @@ class GuardarProgramacionTrabajo
                 ]);
             }
 
+            $inicio = $inicioProgramado === null ? null : Date::parse($inicioProgramado);
+            $entrega = $entregaAcordada === null ? null : Date::parse($entregaAcordada);
+            $esCobertura = $trabajo->tipoServicio->codigo === CodigoTipoServicio::COBERTURA;
+            if (! $iniciativa->admiteFechaEnPeriodo($esCobertura ? $inicio : $entrega)) {
+                throw ValidationException::withMessages($esCobertura
+                    ? ['fecha_inicio_programada' => 'El inicio previsto debe estar dentro del periodo de la solicitud o campaña.']
+                    : ['fecha_entrega_acordada' => 'La entrega acordada debe estar dentro del periodo de la solicitud o campaña.']);
+            }
+
             $prioridad = null;
 
             if ($prioridadId !== null) {
@@ -85,8 +95,8 @@ class GuardarProgramacionTrabajo
             $fechaAnterior = $trabajo->fechaLimite()->toDateTimeString();
 
             $trabajo->prioridadOperativa()->associate($prioridad);
-            $trabajo->fecha_inicio_programada = $inicioProgramado === null ? null : Date::parse($inicioProgramado);
-            $trabajo->fecha_entrega_acordada = $entregaAcordada === null ? null : Date::parse($entregaAcordada);
+            $trabajo->fecha_inicio_programada = $inicio;
+            $trabajo->fecha_entrega_acordada = $entrega;
             $trabajo->indicaciones_internas = $indicacionesInternas;
 
             $cambios = Arr::only($trabajo->getDirty(), $campos);

@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property CodigoEstadoAprobacion|null $estado_aprobacion
  * @property CodigoEstadoEjecucion|null $estado_ejecucion
+ * @property CarbonInterface|null $fecha_inicio_solicitada
  * @property CarbonInterface $fecha_entrega_solicitada
  * @property CarbonInterface|null $fecha_entrega_acordada
  * @property CarbonInterface|null $fecha_cancelacion
@@ -39,6 +40,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'tipo_servicio_id',
     'prioridad_id',
     'indicaciones_adicionales',
+    'fecha_inicio_solicitada',
     'fecha_entrega_solicitada',
     'titulo',
 ])]
@@ -58,6 +60,7 @@ class TrabajoComunicacional extends Model
         return [
             'estado_aprobacion' => CodigoEstadoAprobacion::class,
             'estado_ejecucion' => CodigoEstadoEjecucion::class,
+            'fecha_inicio_solicitada' => 'datetime',
             'fecha_entrega_solicitada' => 'datetime',
             'fecha_entrega_acordada' => 'datetime',
             'fecha_inicio_programada' => 'datetime',

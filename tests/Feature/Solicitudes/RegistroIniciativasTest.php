@@ -56,7 +56,7 @@ function trabajoParaIniciativa(string $servicio = 'video'): array
 
     return $trabajo + match ($servicio) {
         'video' => ['video' => ['tipo_produccion' => 'produccion', 'orientacion' => 'vertical', 'requiere_subtitulos' => true]],
-        'cobertura' => ['cobertura' => [
+        'cobertura' => ['fecha_inicio_solicitada' => '2027-03-18T09:00', 'cobertura' => [
             'modalidad_id' => ModalidadCobertura::query()->firstOrFail()->id,
             'publico_participante' => 20,
             'fecha_inicio_evento' => '2027-03-18T09:00',
@@ -79,6 +79,8 @@ function datosIniciativa(array $trabajos = []): array
         'origen' => 'solicitud',
         'nombre_actividad' => 'Feria comunitaria',
         'objetivo_comunicacional' => 'Convocar a la comunidad',
+        'fecha_inicio' => '2027-03-18T08:00',
+        'fecha_finalizacion' => '2027-03-20T18:00',
         'trabajos' => $trabajos ?: [trabajoParaIniciativa()],
     ];
 }
@@ -103,6 +105,79 @@ function datosEdicionIniciativa(array $registro, IniciativaComunicacional $inici
 
     return $datos;
 }
+
+test('admite el inicio de cobertura y la entrega de videos y gráficos en los límites del periodo', function (string $origen, string $rol, string $ruta, string $detalle): void {
+    $datos = ['origen' => $origen] + datosIniciativa([
+        ['fecha_inicio_solicitada' => '2027-03-18T08:00', 'fecha_entrega_solicitada' => '2027-03-21T08:00'] + trabajoParaIniciativa('cobertura'),
+        ['fecha_entrega_solicitada' => '2027-03-18T08:00'] + trabajoParaIniciativa(),
+        ['fecha_entrega_solicitada' => '2027-03-20T18:00', 'fecha_inicio_solicitada' => '2027-03-18T07:59'] + trabajoParaIniciativa('producto_grafico'),
+    ]);
+
+    $respuesta = $this->actingAs(usuarioIniciativas($rol))->post(route($ruta), ['datos' => json_encode($datos, JSON_THROW_ON_ERROR)]);
+
+    $respuesta->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $urlDetalle = route($detalle, $iniciativa->codigo);
+    $respuesta->assertRedirect($urlDetalle);
+    $this->assertDatabaseHas($iniciativa, [
+        'fecha_inicio' => '2027-03-18 08:00:00',
+        'fecha_finalizacion' => '2027-03-20 18:00:00',
+    ]);
+    $this->get($urlDetalle)->assertOk()->assertInertia(fn (Assert $pagina) => $pagina
+        ->where('iniciativa.fecha_inicio', '2027-03-18T08:00')
+        ->where('iniciativa.fecha_finalizacion', '2027-03-20T18:00')
+        ->where('iniciativa.trabajos.0.fecha_inicio_solicitada', '2027-03-18T08:00')
+        ->where('iniciativa.trabajos.1.fecha_inicio_solicitada', null)
+        ->where('iniciativa.trabajos.1.fecha_entrega_solicitada', '2027-03-18T08:00')
+        ->where('iniciativa.trabajos.2.fecha_inicio_solicitada', null)
+        ->where('iniciativa.trabajos.2.fecha_entrega_solicitada', '2027-03-20T18:00'));
+})->with([
+    'solicitud' => ['solicitud', Role::SOLICITANTE, 'solicitudes.store', 'solicitudes.show'],
+    'campaña' => ['planificacion', Role::COMUNICACIONES, 'iniciativas.store', 'iniciativas.show'],
+]);
+
+test('devuelve 422 si las fechas de la iniciativa o del trabajo son inválidas', function (string $origen, string $rol, string $ruta, string $servicio, string $campo, ?string $valor, string $mensaje): void {
+    $datos = ['origen' => $origen] + datosIniciativa([trabajoParaIniciativa($servicio)]);
+    data_set($datos, $campo, $valor);
+
+    $this->actingAs(usuarioIniciativas($rol))->postJson(route($ruta), $datos)
+        ->assertUnprocessable()->assertJsonValidationErrors([$campo => $mensaje]);
+
+    $this->assertDatabaseCount('iniciativas_comunicacionales', 0);
+    $this->assertDatabaseCount('trabajos_comunicacionales', 0);
+})->with([
+    'solicitud' => ['solicitud', Role::SOLICITANTE, 'solicitudes.store'],
+    'campaña' => ['planificacion', Role::COMUNICACIONES, 'iniciativas.store'],
+])->with([
+    'inicio de iniciativa obligatorio' => ['video', 'fecha_inicio', null, 'Este campo es obligatorio.'],
+    'finalización obligatoria' => ['video', 'fecha_finalizacion', null, 'Este campo es obligatorio.'],
+    'finalización anterior al inicio' => ['video', 'fecha_finalizacion', '2027-03-18T07:59', 'La finalización debe ser igual o posterior al inicio de la iniciativa.'],
+    'inicio de cobertura obligatorio' => ['cobertura', 'trabajos.0.fecha_inicio_solicitada', null, 'Este campo es obligatorio.'],
+    'cobertura anterior al inicio' => ['cobertura', 'trabajos.0.fecha_inicio_solicitada', '2027-03-18T07:59', 'El trabajo debe comenzar en la fecha de inicio de la iniciativa o después.'],
+    'cobertura posterior al fin' => ['cobertura', 'trabajos.0.fecha_inicio_solicitada', '2027-03-20T18:01', 'El trabajo debe comenzar en la fecha de finalización de la iniciativa o antes.'],
+    'entrega de video anterior al inicio' => ['video', 'trabajos.0.fecha_entrega_solicitada', '2027-03-18T07:59', 'La entrega debe ser igual o posterior al inicio de la iniciativa.'],
+    'entrega de gráfico posterior al fin' => ['producto_grafico', 'trabajos.0.fecha_entrega_solicitada', '2027-03-20T18:01', 'La entrega debe ser igual o anterior a la finalización de la iniciativa.'],
+]);
+
+test('devuelve 422 si al editar una campaña se excluye la fecha operativa de un trabajo conservado', function (string $servicio, string $campo, string $concepto): void {
+    $datos = ['origen' => 'planificacion'] + datosIniciativa([trabajoParaIniciativa($servicio)]);
+    $this->actingAs(usuarioIniciativas(Role::COMUNICACIONES))->post(route('iniciativas.store'), $datos)->assertSessionHasNoErrors();
+    $iniciativa = IniciativaComunicacional::query()->sole();
+    $trabajo = $iniciativa->trabajos()->sole();
+    $trabajo->forceFill([$campo => '2027-03-20 15:00:00'])->save();
+    $edicion = datosEdicionIniciativa($datos, $iniciativa);
+    $edicion['fecha_finalizacion'] = '2027-03-20T14:00';
+
+    $this->putJson(route('iniciativas.update', $iniciativa), $edicion)->assertUnprocessable()
+        ->assertJsonValidationErrors(['fecha_finalizacion' => "El periodo debe incluir {$concepto} del trabajo «{$trabajo->titulo}»."]);
+
+    $this->assertDatabaseHas($iniciativa, ['fecha_finalizacion' => '2027-03-20 18:00:00']);
+    $this->assertDatabaseHas($trabajo, [$campo => '2027-03-20 15:00:00']);
+    expect($iniciativa->historial()->count())->toBe(1);
+})->with([
+    'inicio de cobertura' => ['cobertura', 'fecha_inicio_programada', 'el inicio previsto'],
+    'entrega de video' => ['video', 'fecha_entrega_acordada', 'la entrega acordada'],
+]);
 
 test('registra una solicitud completa con todos los servicios y repeticiones del mismo tipo', function () {
     $usuario = usuarioIniciativas();

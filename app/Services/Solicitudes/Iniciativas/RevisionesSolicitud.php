@@ -18,12 +18,12 @@ use RuntimeException;
 class RevisionesSolicitud
 {
     public const array CAMPOS_GENERALES = [
-        'proyecto_id', 'nombre_actividad', 'objetivo_comunicacional', 'descripcion',
+        'proyecto_id', 'nombre_actividad', 'fecha_inicio', 'fecha_finalizacion', 'objetivo_comunicacional', 'descripcion',
         'publico_objetivo', 'mensaje_principal', 'observaciones',
     ];
 
-    private const array CAMPOS_TRABAJO = [
-        'titulo', 'prioridad_id', 'fecha_entrega_solicitada', 'indicaciones_adicionales',
+    public const array CAMPOS_TRABAJO = [
+        'titulo', 'prioridad_id', 'fecha_inicio_solicitada', 'fecha_entrega_solicitada', 'indicaciones_adicionales',
     ];
 
     private const array CAMPOS_COBERTURA = [
@@ -149,8 +149,12 @@ class RevisionesSolicitud
             null => null,
         };
 
-        return $detalles === null ? self::CAMPOS_TRABAJO : [
-            ...self::CAMPOS_TRABAJO,
+        $campos = $servicio === CodigoTipoServicio::COBERTURA
+            ? self::CAMPOS_TRABAJO
+            : array_values(array_diff(self::CAMPOS_TRABAJO, ['fecha_inicio_solicitada']));
+
+        return $detalles === null ? $campos : [
+            ...$campos,
             ...array_map(fn (string $campo): string => $detalles[0].'.'.$campo, $detalles[1]),
         ];
     }

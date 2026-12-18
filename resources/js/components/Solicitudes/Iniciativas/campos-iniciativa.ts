@@ -1,5 +1,5 @@
 import type { Campo } from '@/types/Solicitudes/campo';
-import type { Catalogos } from '@/types/Solicitudes/iniciativa';
+import type { Catalogos, ServicioCodigo } from '@/types/Solicitudes/iniciativa';
 import { fecha, opcion, parrafo, texto } from './campos-formulario';
 
 export { esEnlace, extraerCampos, validarCampos } from './campos-formulario';
@@ -34,6 +34,8 @@ export const camposGenerales = (catalogos: Catalogos): Campo[] => [
         catalogos.proyectos,
         'Selecciona el proyecto asociado',
     ),
+    fecha('fecha_inicio', 'Fecha y hora de inicio', true),
+    fecha('fecha_finalizacion', 'Fecha y hora de finalización', true),
     {
         ...parrafo(
             'objetivo_comunicacional',
@@ -74,7 +76,10 @@ export const camposPlanificacion = (catalogos: Catalogos): Campo[] => [
     ),
 ];
 
-export const camposTrabajo = (catalogos: Catalogos): Campo[] => [
+export const camposTrabajo = (
+    catalogos: Catalogos,
+    servicio: ServicioCodigo | undefined,
+): Campo[] => [
     {
         ...texto(
             'titulo',
@@ -90,11 +95,30 @@ export const camposTrabajo = (catalogos: Catalogos): Campo[] => [
         'Selecciona la prioridad del trabajo',
         true,
     ),
-    fecha(
-        'fecha_entrega_solicitada',
-        'Fecha y hora de entrega solicitada',
-        true,
-    ),
+    ...(servicio === 'cobertura'
+        ? [
+              {
+                  ...fecha(
+                      'fecha_inicio_solicitada',
+                      'Fecha y hora de inicio solicitada',
+                      true,
+                  ),
+                  placeholder:
+                      'El inicio debe estar dentro del periodo de la iniciativa.',
+              },
+          ]
+        : []),
+    {
+        ...fecha(
+            'fecha_entrega_solicitada',
+            'Fecha y hora de entrega solicitada',
+            true,
+        ),
+        ...(servicio !== 'cobertura' && {
+            placeholder:
+                'La entrega debe estar dentro del periodo de la iniciativa.',
+        }),
+    },
     parrafo(
         'indicaciones_adicionales',
         'Indicaciones adicionales',

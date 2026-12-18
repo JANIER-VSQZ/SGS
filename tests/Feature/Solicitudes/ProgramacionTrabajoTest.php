@@ -125,6 +125,62 @@ test('rechaza un rango de programación cuya entrega es anterior al inicio', fun
     expect($trabajo->historial()->exists())->toBeFalse();
 });
 
+test('devuelve 422 al programar un trabajo fuera del periodo de su iniciativa', function (string $inicioProgramado): void {
+    $gestor = cuentaParaProgramacion();
+    $trabajo = TrabajoComunicacional::factory()->aceptado()
+        ->for(IniciativaComunicacional::factory()->conSolicitud()->state([
+            'fecha_inicio' => '2027-03-18 08:00:00',
+            'fecha_finalizacion' => '2027-03-20 18:00:00',
+        ]), 'iniciativa')->create(['fecha_inicio_programada' => '2027-03-19 10:00:00']);
+
+    $this->actingAs($gestor)->putJson(urlProgramacionTrabajo($trabajo), [
+        'fecha_inicio_programada' => $inicioProgramado,
+    ] + datosProgramacionTrabajo($trabajo))->assertUnprocessable()
+        ->assertJsonValidationErrors(['fecha_inicio_programada' => 'El inicio previsto debe estar dentro del periodo de la solicitud o campaña.']);
+
+    $this->assertDatabaseHas($trabajo, ['fecha_inicio_programada' => '2027-03-19 10:00:00']);
+    expect($trabajo->historial()->exists())->toBeFalse();
+})->with([
+    'antes del inicio' => '2027-03-18T07:59',
+    'después de la finalización' => '2027-03-20T18:01',
+]);
+
+test('permite iniciar un video antes del periodo si su entrega acordada está dentro', function (): void {
+    $gestor = cuentaParaProgramacion();
+    $trabajo = TrabajoComunicacional::factory()->deVideo()->aceptado()
+        ->for(IniciativaComunicacional::factory()->conSolicitud()->state([
+            'fecha_inicio' => '2027-03-18 08:00:00',
+            'fecha_finalizacion' => '2027-03-20 18:00:00',
+        ]), 'iniciativa')->create();
+
+    $this->actingAs($gestor)->put(urlProgramacionTrabajo($trabajo), [
+        'fecha_inicio_programada' => '2027-03-18T07:59',
+        'fecha_entrega_acordada' => '2027-03-20T18:00',
+    ] + datosProgramacionTrabajo($trabajo))->assertSessionHasNoErrors()->assertRedirect();
+
+    $this->assertDatabaseHas($trabajo, [
+        'fecha_inicio_programada' => '2027-03-18 07:59:00',
+        'fecha_entrega_acordada' => '2027-03-20 18:00:00',
+    ]);
+});
+
+test('devuelve 422 al acordar la entrega de un gráfico fuera del periodo de su iniciativa', function (): void {
+    $gestor = cuentaParaProgramacion();
+    $trabajo = TrabajoComunicacional::factory()->deProductoGrafico()->aceptado()
+        ->for(IniciativaComunicacional::factory()->conPlanificacion()->state([
+            'fecha_inicio' => '2027-03-18 08:00:00',
+            'fecha_finalizacion' => '2027-03-20 18:00:00',
+        ]), 'iniciativa')->create(['fecha_entrega_acordada' => '2027-03-20 14:00:00']);
+
+    $this->actingAs($gestor)->putJson(urlProgramacionTrabajo($trabajo), [
+        'fecha_entrega_acordada' => '2027-03-20T18:01',
+    ] + datosProgramacionTrabajo($trabajo))->assertUnprocessable()
+        ->assertJsonValidationErrors(['fecha_entrega_acordada' => 'La entrega acordada debe estar dentro del periodo de la solicitud o campaña.']);
+
+    $this->assertDatabaseHas($trabajo, ['fecha_entrega_acordada' => '2027-03-20 14:00:00']);
+    expect($trabajo->historial()->exists())->toBeFalse();
+});
+
 test('rechaza una prioridad operativa que está inactiva o no existe', function (bool $existe): void {
     $gestor = cuentaParaProgramacion();
     $trabajo = trabajoParaProgramacion();

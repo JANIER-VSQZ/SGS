@@ -45,7 +45,7 @@ class ReglasTrabajosIniciativa
             $modalidadId = data_get($datos, 'cobertura.modalidad_id');
             $modalidad = is_scalar($modalidadId) ? $modalidades->get((int) $modalidadId) : null;
 
-            $reglas += $this->reglasTrabajo($campo, $actual, $creando, $permiteReemplazos)
+            $reglas += $this->reglasTrabajo($campo, $actual, $codigo, $creando, $permiteReemplazos)
                 + $this->reglasDetalleTrabajo($campo, $datos['graficos'] ?? [], $actual, $codigo, $modalidad, $creando);
         }
 
@@ -67,19 +67,26 @@ class ReglasTrabajosIniciativa
     private function reglasTrabajo(
         string $campo,
         ?TrabajoComunicacional $actual,
+        ?CodigoTipoServicio $codigo,
         bool $creando,
         bool $permiteReemplazos,
     ): array {
+        $esCobertura = $codigo === CodigoTipoServicio::COBERTURA;
+        $fechaEnPeriodo = [
+            'bail', ...ReglasCamposIniciativa::fecha(true), 'after_or_equal:fecha_inicio', 'before_or_equal:fecha_finalizacion',
+        ];
+
         return [
             $campo => ['required', Rule::array([
-                'id', 'tipo_servicio_id', 'prioridad_id', 'titulo', 'fecha_entrega_solicitada',
+                'id', 'tipo_servicio_id', 'prioridad_id', 'titulo', 'fecha_inicio_solicitada', 'fecha_entrega_solicitada',
                 'indicaciones_adicionales', 'cobertura', 'video', 'graficos', 'archivos', 'archivos_eliminados',
             ])],
             "$campo.id" => $creando ? ['missing'] : ['sometimes', 'required', 'integer', 'min:1', 'distinct'],
             "$campo.tipo_servicio_id" => ['required', 'integer', ReglasCamposIniciativa::activo('tipos_servicio', $actual?->tipo_servicio_id)],
             "$campo.prioridad_id" => ['required', 'integer', ReglasCamposIniciativa::activo('prioridades', $actual?->prioridad_id)],
             "$campo.titulo" => ['required', 'string', 'max:255'],
-            "$campo.fecha_entrega_solicitada" => ReglasCamposIniciativa::fecha(true),
+            "$campo.fecha_inicio_solicitada" => $esCobertura ? $fechaEnPeriodo : ['exclude'],
+            "$campo.fecha_entrega_solicitada" => $esCobertura ? ReglasCamposIniciativa::fecha(true) : $fechaEnPeriodo,
             "$campo.indicaciones_adicionales" => ReglasCamposIniciativa::texto(),
             ...ReglasAdjuntosIniciativa::para("$campo.", $creando || $actual === null, $permiteReemplazos),
         ];

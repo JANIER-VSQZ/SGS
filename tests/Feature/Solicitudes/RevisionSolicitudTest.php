@@ -55,6 +55,8 @@ function registrarSolicitudParaRevision(User $solicitante, bool $conArchivos = f
         'envio' => (string) Str::uuid(),
         'nombre_actividad' => 'Feria comunitaria',
         'objetivo_comunicacional' => 'Convocar a la comunidad',
+        'fecha_inicio' => '2027-03-18T08:00',
+        'fecha_finalizacion' => '2027-03-20T18:00',
         'trabajos' => [$video, ['titulo' => 'Segundo video'] + $video],
     ];
     if ($conArchivos) {
