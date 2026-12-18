@@ -88,6 +88,14 @@ class ModuloSeeder extends Seeder
                 'orden' => 32,
             ],
             [
+                'nombre' => 'Plataformas',
+                'ruta' => 'catalogos.plataformas.index',
+                'grupo' => 'Catálogos',
+                'icono' => 'ScrollText',
+                'permiso' => 'plataformas.ver',
+                'orden' => 33,
+            ],
+            [
                 'nombre' => 'Solicitudes',
                 'ruta' => 'solicitudes.index',
                 'grupo' => 'Solicitudes',

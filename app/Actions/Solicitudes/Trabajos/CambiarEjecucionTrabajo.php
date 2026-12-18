@@ -88,6 +88,13 @@ class CambiarEjecucionTrabajo
                         'estado_ejecucion' => 'El trabajo necesita una fecha de inicio real válida para finalizar.',
                     ]);
                 }
+
+                if (! $trabajo->entregables()->exists()) {
+                    throw ValidationException::withMessages([
+                        'estado_ejecucion' => 'Registra al menos un entregable antes de finalizar el trabajo.',
+                    ]);
+                }
+
                 $trabajo->fecha_finalizacion = $fecha;
             }
 

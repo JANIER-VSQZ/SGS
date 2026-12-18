@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Role;
 use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\Patrocinador;
+use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
@@ -13,6 +14,7 @@ use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\Catalogos\EfemeridePolicy;
 use App\Policies\Solicitudes\Catalogos\PatrocinadorPolicy;
+use App\Policies\Solicitudes\Catalogos\PlataformaPolicy;
 use App\Policies\Solicitudes\Catalogos\ProyectoPolicy;
 use App\Policies\Solicitudes\Catalogos\TipoCoberturaPolicy;
 use App\Policies\Solicitudes\EntregableTrabajoPolicy;
@@ -65,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(TipoCobertura::class, TipoCoberturaPolicy::class);
         Gate::policy(IniciativaComunicacional::class, IniciativaPolicy::class);
         Gate::policy(TrabajoComunicacional::class, TrabajoPolicy::class);
+        Gate::policy(Plataforma::class, PlataformaPolicy::class);
     }
 
     /**

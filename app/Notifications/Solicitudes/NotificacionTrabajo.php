@@ -18,16 +18,18 @@ abstract class NotificacionTrabajo extends NotificacionCorreo
 
     protected readonly string $fechaLimite;
 
-    private readonly string $actividad;
+    protected ?string $actividad = null;
 
-    private readonly string $titulo;
+    protected ?string $titulo = null;
+
+    protected ?bool $paraSolicitante = null;
 
     protected readonly string $url;
 
     public function __construct(
         TrabajoComunicacional $trabajo,
         IniciativaComunicacional $iniciativa,
-        private readonly bool $paraSolicitante = false,
+        bool $paraSolicitante = false,
     ) {
         parent::__construct();
 
@@ -35,6 +37,7 @@ abstract class NotificacionTrabajo extends NotificacionCorreo
         $this->fechaLimite = $trabajo->fechaLimite()->toDateTimeString();
         $this->actividad = $iniciativa->nombre_actividad;
         $this->titulo = $trabajo->titulo;
+        $this->paraSolicitante = $paraSolicitante;
         $this->url = $paraSolicitante
             ? route('solicitudes.show', ['codigo' => $iniciativa->codigo])
             : route('trabajos.show', ['trabajo' => $trabajo->codigo]);
@@ -48,7 +51,7 @@ abstract class NotificacionTrabajo extends NotificacionCorreo
 
         $trabajo = TrabajoComunicacional::query()->find($this->trabajoId);
 
-        if ($trabajo === null || ! $this->sigueVigente($trabajo)) {
+        if ($trabajo === null || ! $this->sigueVigente($trabajo) || ! $this->recuperarDatosDelAviso($trabajo)) {
             return false;
         }
 
@@ -64,6 +67,29 @@ abstract class NotificacionTrabajo extends NotificacionCorreo
         }
 
         return $this->puedeRecibirComoResponsable($trabajo, $notifiable);
+    }
+
+    /** Recupera los datos omitidos en los avisos encolados antes del cambio de visibilidad. */
+    private function recuperarDatosDelAviso(TrabajoComunicacional $trabajo): bool
+    {
+        if ($this->actividad !== null && $this->titulo !== null && $this->paraSolicitante !== null) {
+            return true;
+        }
+
+        $iniciativa = $trabajo->iniciativa;
+
+        if ($iniciativa === null) {
+            return false;
+        }
+
+        $this->actividad ??= $iniciativa->nombre_actividad;
+        $this->titulo ??= $trabajo->titulo;
+        $this->paraSolicitante ??= $iniciativa->esSolicitud() && str_ends_with(
+            (string) parse_url($this->url, PHP_URL_PATH),
+            route('solicitudes.show', ['codigo' => $iniciativa->codigo], absolute: false),
+        );
+
+        return true;
     }
 
     protected function puedeRecibirComoResponsable(TrabajoComunicacional $trabajo, User $usuario): bool

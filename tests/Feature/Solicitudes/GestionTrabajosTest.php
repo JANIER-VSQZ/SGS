@@ -67,6 +67,38 @@ test('filtra trabajos operativos por origen, búsqueda, servicio, responsable, e
         ->where('trabajos.data.0.prioridad_operativa', $prioridad->nombre));
 });
 
+test('ordena los trabajos por estado operativo antes de paginar', function (string $ruta): void {
+    $usuario = usuarioParaGestionTrabajos();
+    $iniciativa = IniciativaComunicacional::factory()->conSolicitud()->create(['nombre_actividad' => 'Jornada comunitaria']);
+    $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->aceptado()
+        ->has(AsignacionTrabajo::factory()->for($usuario, 'usuario'), 'asignaciones');
+    $sinIniciar = $fabrica->create();
+    $enPausa = $fabrica->enPausa()->create();
+    $enCurso = $fabrica->enCurso()->count(11)->create();
+    $cancelado = $fabrica->cancelado()->create();
+    $sinIniciarReciente = $fabrica->create();
+    $terminado = $fabrica->terminado()->create();
+    $filtros = ['buscar' => 'Jornada'];
+    $paginaSiguiente = route($ruta, [...$filtros, 'page' => 2]);
+
+    $primeraPagina = $this->actingAs($usuario)->get(route($ruta, $filtros));
+
+    $primeraPagina->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('trabajos.total', 16)
+        ->where('trabajos.next_page_url', $paginaSiguiente));
+    expect(array_column($primeraPagina->inertiaProps('trabajos.data'), 'codigo'))->toBe([
+        $sinIniciarReciente->codigo,
+        $sinIniciar->codigo,
+        ...$enCurso->reverse()->pluck('codigo')->all(),
+        $enPausa->codigo,
+        $cancelado->codigo,
+    ]);
+
+    $this->get($paginaSiguiente)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('trabajos.data', 1)
+        ->where('trabajos.data.0.codigo', $terminado->codigo));
+})->with(['trabajos.index', 'trabajos.mis']);
+
 test('usa la entrega solicitada hasta que Comunicaciones acuerda otra fecha', function (): void {
     $this->travelTo(Date::parse('2027-03-21 10:00:00'));
     $usuario = usuarioParaGestionTrabajos();

@@ -14,6 +14,7 @@ use Database\Seeders\Solicitudes\PrioridadSeeder;
 use Database\Seeders\Solicitudes\TipoServicioSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
@@ -263,4 +264,36 @@ test('avisa al nuevo responsable y al retirado una sola vez', function (): void 
     Notification::assertSentTo($nuevo, TrabajoAsignado::class);
     Notification::assertSentTo($retirado, TrabajoDesasignado::class, fn (TrabajoDesasignado $aviso): bool => $aviso->toMail($retirado)->actionUrl === null);
     Notification::assertCount(2);
+});
+
+test('el worker entrega el correo de asignación después de restaurar la notificación', function (): void {
+    config([
+        'mail.default' => 'array',
+        'queue.default' => 'database',
+        'queue.connections.database.connection' => null,
+    ]);
+
+    $gestor = cuentaParaAsignaciones();
+    $responsable = cuentaParaAsignaciones();
+    $trabajo = trabajoParaAsignaciones();
+    $transporte = Mail::mailer('array')->getSymfonyTransport();
+
+    $this->actingAs($gestor)
+        ->put(urlAsignacionesTrabajo($trabajo), datosAsignacionesTrabajo($trabajo, $responsable))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $this->assertDatabaseCount('jobs', 1);
+
+    $this->artisan('queue:work', [
+        'connection' => 'database',
+        '--queue' => 'default',
+        '--once' => true,
+    ])->assertSuccessful();
+
+    $correo = $transporte->messages()->sole()->getOriginalMessage();
+
+    expect($correo->getSubject())->toBe('Te asignaron un trabajo | SGS ASONOG');
+    expect($correo->getTo()[0]->getAddress())->toBe($responsable->email);
+    $this->assertDatabaseCount('jobs', 0);
 });

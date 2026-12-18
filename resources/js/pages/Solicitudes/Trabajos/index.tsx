@@ -1,6 +1,6 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import FiltrosTrabajos from '@/components/Solicitudes/Trabajos/FiltrosTrabajos';
-import TablaTrabajos from '@/components/Solicitudes/Trabajos/TablaTrabajos';
+import TarjetasTrabajos from '@/components/Solicitudes/Trabajos/TarjetasTrabajos';
 import { cn } from '@/lib/utils';
 import { index, mis } from '@/routes/trabajos';
 import type { TrabajosListadoProps } from '@/types/Solicitudes/trabajo';
@@ -61,9 +61,8 @@ export default function Index({
                     key={JSON.stringify([misTrabajos, filtros])}
                     {...opciones}
                 />
-                <TablaTrabajos
+                <TarjetasTrabajos
                     trabajos={trabajos}
-                    titulo={titulo}
                     misTrabajos={misTrabajos}
                     hayFiltros={Object.values(filtros).some(Boolean)}
                 />

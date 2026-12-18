@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import CancelarIniciativaDialog from '@/components/Solicitudes/Iniciativas/CancelarIniciativaDialog';
 import FiltrosIniciativas from '@/components/Solicitudes/Iniciativas/FiltrosIniciativas';
-import TablaIniciativas from '@/components/Solicitudes/Iniciativas/TablaIniciativas';
+import TarjetasCampanas from '@/components/Solicitudes/Iniciativas/TarjetasCampanas';
 import TarjetasSolicitudes from '@/components/Solicitudes/Iniciativas/TarjetasSolicitudes';
 import { Button } from '@/components/ui/button';
 import { useFlashToast } from '@/hooks/use-flash-toast';
@@ -96,8 +96,8 @@ export default function Index(props: ListadoProps) {
                         onCancelar={setCancelacion}
                     />
                 ) : (
-                    <TablaIniciativas
-                        iniciativas={props.iniciativas}
+                    <TarjetasCampanas
+                        campanas={props.iniciativas}
                         filtrado={filtrado}
                         onCancelar={setCancelacion}
                     />

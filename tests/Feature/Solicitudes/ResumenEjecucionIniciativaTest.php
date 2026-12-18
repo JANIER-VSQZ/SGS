@@ -2,6 +2,7 @@
 
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Models\Role;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
@@ -89,6 +90,7 @@ test('mis solicitudes refleja el nuevo avance después de finalizar un trabajo',
     $iniciativa = IniciativaComunicacional::factory()->for($solicitante, 'creador')
         ->conSolicitud(Solicitud::factory()->for($solicitante, 'solicitante'))->create();
     $trabajo = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->enCurso()->create();
+    EntregableTrabajo::factory()->for($trabajo, 'trabajo')->paraPublicacion()->create();
     AsignacionTrabajo::factory()->for($responsable, 'usuario')->for($trabajo, 'trabajo')->principal()->create();
     $urlDetalle = route('solicitudes.show', ['codigo' => $iniciativa->codigo]);
 

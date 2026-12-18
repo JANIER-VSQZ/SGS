@@ -4,6 +4,7 @@ use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
+use App\Http\Controllers\Catalogos\PlataformaController;
 use App\Http\Controllers\Solicitudes\AprobacionSolicitudController;
 use App\Http\Controllers\Solicitudes\CalendarioController;
 use App\Http\Controllers\Solicitudes\EntregableTrabajoController;
@@ -77,6 +78,16 @@ Route::prefix('catalogos/tipos-cobertura')
         Route::post('/', 'store')->name('store');
         Route::put('{tipoCobertura}', 'update')->name('update');
         Route::patch('{tipoCobertura}/estado', 'updateEstado')->name('estado');
+    });
+
+Route::prefix('catalogos/plataformas')
+    ->name('catalogos.plataformas.')
+    ->controller(PlataformaController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{plataforma}', 'update')->name('update');
+        Route::patch('{plataforma}/estado', 'updateEstado')->name('estado');
     });
 
 Route::prefix('solicitudes/aprobaciones')

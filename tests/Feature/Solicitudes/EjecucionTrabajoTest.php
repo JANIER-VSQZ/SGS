@@ -6,6 +6,7 @@ use App\Enums\Solicitudes\CodigoEstadoAprobacion as Aprobacion;
 use App\Enums\Solicitudes\CodigoEstadoEjecucion as Ejecucion;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Iniciativas\HistorialIniciativa;
 use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\Solicitud;
@@ -82,6 +83,7 @@ test('pausa, reanuda y finaliza un trabajo conservando el inicio real', function
         'fecha_inicio_real' => '2027-03-18 09:00:00',
         'fecha_entrega_acordada' => '2027-03-18 09:30:00',
     ]);
+    EntregableTrabajo::factory()->for($trabajo, 'trabajo')->paraPublicacion()->create();
     asignarParaEjecucion($trabajo, $responsable);
     $url = route('trabajos.ejecucion.update', ['trabajo' => $trabajo->codigo]);
 
@@ -108,6 +110,30 @@ test('pausa, reanuda y finaliza un trabajo conservando el inicio real', function
     expect($trabajo->refresh()->estaVencido())->toBeFalse();
     expect($trabajo->historial()->orderBy('id')->pluck('accion')->all())
         ->toBe(['trabajo_pausado', 'trabajo_reanudado', 'trabajo_finalizado']);
+});
+
+test('rechaza finalizar sin entregables registrados en el trabajo', function (): void {
+    $this->freezeSecond();
+    $responsable = cuentaParaEjecucion();
+    $trabajo = fabricaTrabajoParaEjecucion()->enCurso()->create();
+    asignarParaEjecucion($trabajo, $responsable);
+
+    $otroTrabajo = TrabajoComunicacional::factory()->for($trabajo->iniciativa, 'iniciativa')->enCurso()->create();
+    EntregableTrabajo::factory()->paraPublicacion()->for($otroTrabajo, 'trabajo')->create();
+    EntregableTrabajo::factory()->paraPublicacion()->for($trabajo, 'trabajo')->create()->delete();
+    Notification::fake();
+
+    $this->actingAs($responsable)
+        ->patch(route('trabajos.ejecucion.update', ['trabajo' => $trabajo->codigo]), datosEjecucionTrabajo($trabajo, Ejecucion::TERMINADO))
+        ->assertRedirect()
+        ->assertSessionHasErrors(['estado_ejecucion' => 'Registra al menos un entregable antes de finalizar el trabajo.']);
+
+    $this->assertDatabaseHas($trabajo, [
+        'estado_ejecucion' => Ejecucion::EN_CURSO->value,
+        'fecha_finalizacion' => null,
+    ]);
+    $this->assertDatabaseMissing(new HistorialIniciativa, ['trabajo_id' => $trabajo->id]);
+    Notification::assertNothingSent();
 });
 
 test('rechaza una transición inválida sin cambiar el estado ni escribir historial', function (string $estado, Ejecucion $destino): void {
@@ -313,6 +339,7 @@ test('avisa del trabajo finalizado al solicitante y al responsable con enlaces a
     $fabrica = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa');
     $trabajo = $fabrica->enCurso()->create();
     $fabrica->aceptado()->create();
+    EntregableTrabajo::factory()->for($trabajo, 'trabajo')->paraPublicacion()->create();
     asignarParaEjecucion($trabajo, $responsable);
 
     Notification::fake();
@@ -364,4 +391,28 @@ test('la cancelación colectiva de una planificación avisa al equipo y no al cr
         ),
     );
     Notification::assertCount(1);
+});
+
+test('recupera el contenido y el enlace del solicitante en un aviso guardado antes del cambio', function (): void {
+    $solicitante = cuentaParaEjecucion(Role::SOLICITANTE);
+    $iniciativa = IniciativaComunicacional::factory()
+        ->conSolicitud(Solicitud::factory()->for($solicitante, 'solicitante'))->create([
+            'nombre_actividad' => 'Feria comunitaria',
+        ]);
+    $trabajo = TrabajoComunicacional::factory()->for($iniciativa, 'iniciativa')->terminado()->create([
+        'titulo' => 'Video de la feria',
+    ]);
+    $aviso = new TrabajoFinalizado($trabajo, $iniciativa, paraSolicitante: true);
+    $datosAnteriores = $aviso->__serialize();
+    unset($datosAnteriores["\0*\0actividad"], $datosAnteriores["\0*\0titulo"], $datosAnteriores["\0*\0paraSolicitante"]);
+
+    $restaurado = (new ReflectionClass(TrabajoFinalizado::class))->newInstanceWithoutConstructor();
+    $restaurado->__unserialize($datosAnteriores);
+
+    expect($restaurado->shouldSend($solicitante, 'mail'))->toBeTrue();
+
+    $correo = $restaurado->toMail($solicitante);
+    expect($correo->introLines)->toContain('Actividad: Feria comunitaria', 'Trabajo: Video de la feria');
+    expect($correo->actionText)->toBe('Consultar solicitud');
+    expect($correo->actionUrl)->toBe(route('solicitudes.show', ['codigo' => $iniciativa->codigo]));
 });

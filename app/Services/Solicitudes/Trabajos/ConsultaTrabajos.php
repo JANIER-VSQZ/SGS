@@ -63,7 +63,16 @@ class ConsultaTrabajos
                 ->whereDoesntHave('asignaciones', fn (Builder $asignaciones) => $asignaciones->activas()));
 
         return [
-            'trabajos' => $query->latest('id')->paginate(15)->withQueryString()->through($this->fila(...)),
+            'trabajos' => $query->orderByRaw(
+                'CASE estado_ejecucion WHEN ? THEN 0 WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 5 ELSE 4 END',
+                [
+                    Ejecucion::SIN_INICIAR->value,
+                    Ejecucion::EN_CURSO->value,
+                    Ejecucion::EN_PAUSA->value,
+                    Ejecucion::CANCELADO->value,
+                    Ejecucion::TERMINADO->value,
+                ],
+            )->latest('id')->paginate(15)->withQueryString()->through($this->fila(...)),
             'filtros' => $filtros,
             'servicios' => TipoServicio::query()->orderBy('nombre')->get(['id', 'nombre']),
             'prioridades' => Prioridad::query()->orderBy('nombre')->get(['id', 'nombre']),

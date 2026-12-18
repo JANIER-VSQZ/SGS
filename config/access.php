@@ -36,6 +36,10 @@ $permisosCatalogos = [
     'efemerides.crear',
     'efemerides.editar',
     'efemerides.cambiar_estado',
+    'plataformas.ver',
+    'plataformas.crear',
+    'plataformas.editar',
+    'plataformas.cambiar_estado',
 ];
 
 return [
