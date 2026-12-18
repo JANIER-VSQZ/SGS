@@ -2,9 +2,9 @@
 
 use App\Http\Controllers\Catalogos\EfemerideController;
 use App\Http\Controllers\Catalogos\PatrocinadorController;
+use App\Http\Controllers\Catalogos\PlataformaController;
 use App\Http\Controllers\Catalogos\ProyectoController;
 use App\Http\Controllers\Catalogos\TipoCoberturaController;
-use App\Http\Controllers\Catalogos\PlataformaController;
 use App\Http\Controllers\Solicitudes\AprobacionSolicitudController;
 use App\Http\Controllers\Solicitudes\CalendarioController;
 use App\Http\Controllers\Solicitudes\EntregableTrabajoController;

@@ -72,7 +72,7 @@ const opciones: Record<AccesoRapido, OpcionesAcceso> = {
         icono: Users,
         destino: administrarUsuarios,
     },
-    
+
     administrar_roles: {
         etiqueta: 'Administrar roles',
         icono: ShieldCheck,
@@ -82,23 +82,23 @@ const opciones: Record<AccesoRapido, OpcionesAcceso> = {
 
 export default function AccesosRapidos({
     accesosRapidos,
-}: Pick<DashboardProps, 'accesosRapidos'>){
+}: Pick<DashboardProps, 'accesosRapidos'>) {
     if (accesosRapidos.length === 0) {
         return null;
     }
 
     return (
         <nav
-            aria-labelledby='titulo-accesos-rapidos'
-            className='@container grid gap-3' 
+            aria-labelledby="titulo-accesos-rapidos"
+            className="@container grid gap-3"
         >
-            <h2 id = 'titulo-accesos-rapidos' className='text-base font-semibold'>
+            <h2 id="titulo-accesos-rapidos" className="text-base font-semibold">
                 Accesos rápidos
             </h2>
 
-            <ul className='grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4'>
-                {accesosRapidos.map((clave)=>{
-                    const { etiqueta, icono: Icono, destino} = opciones[clave];
+            <ul className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4">
+                {accesosRapidos.map((clave) => {
+                    const { etiqueta, icono: Icono, destino } = opciones[clave];
 
                     return (
                         <li key={clave}>
@@ -107,22 +107,19 @@ export default function AccesosRapidos({
                                 variant={
                                     clave === 'nueva_solicitud'
                                         ? 'default'
-                                        : 'outline'   
+                                        : 'outline'
                                 }
-                                className='h-full min-h-11 w-full justify-start whitespace-normal text-left shadow-none'
+                                className="h-full min-h-11 w-full justify-start text-left whitespace-normal shadow-none"
                             >
                                 <Link href={destino()}>
-                                    <Icono aria-hidden='true'/>
+                                    <Icono aria-hidden="true" />
                                     {etiqueta}
                                 </Link>
-
                             </Button>
                         </li>
                     );
                 })}
-
             </ul>
-
         </nav>
     );
 }

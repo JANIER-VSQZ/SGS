@@ -30,7 +30,9 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Direccion de Correo Electronico</Label>
+                                <Label htmlFor="email">
+                                    Direccion de Correo Electronico
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"

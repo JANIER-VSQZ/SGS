@@ -15,8 +15,8 @@ use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\IniciativaPolicy;
 use App\Policies\Solicitudes\TrabajoPolicy;
-use App\Services\Solicitudes\Trabajos\ConsultaAtencionTrabajos;
 use App\Services\Solicitudes\Calendario\ConsultaCalendario;
+use App\Services\Solicitudes\Trabajos\ConsultaAtencionTrabajos;
 use Carbon\CarbonInterface;
 use DatosDashboard;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,13 +80,11 @@ use Illuminate\Support\Facades\Gate;
  *     elementos: list<FilaAtencion>,
  *     enlaces: list<EnlaceListado>
  * }
- * 
  * @phpstan-type AgendaDashboard array{
  *     periodo: Periodo,
  *     eventos: list<EventoAgenda>,
  *     url_calendario: string|null
  * }
- * 
  * @phpstan-type DatosDashboard array{
  *     fechaActual: string,
  *     zonaHoraria: string,
@@ -125,8 +123,7 @@ class ConsultaDashboard
         private readonly ConsultaAtencionTrabajos $atencionTrabajos,
         private readonly ConsultaCalendario $calendario,
         private readonly ConsultaActividadDashboard $actividad,
-    ) {
-    }
+    ) {}
 
     /** @return DatosDashboard */
     public function datos(User $usuario): array
@@ -173,7 +170,7 @@ class ConsultaDashboard
 
         usort(
             $elementos,
-            static fn(array $primero, array $segundo): int => self::PRIORIDAD_ATENCION[$primero['motivos'][0]]
+            static fn (array $primero, array $segundo): int => self::PRIORIDAD_ATENCION[$primero['motivos'][0]]
                 <=> self::PRIORIDAD_ATENCION[$segundo['motivos'][0]],
         );
 
@@ -247,7 +244,7 @@ class ConsultaDashboard
         bool $verCalendario,
         bool $verPropias,
     ): ?array {
-        if (!$verCalendario && !$verPropias) {
+        if (! $verCalendario && ! $verPropias) {
             return null;
         }
 
@@ -264,12 +261,12 @@ class ConsultaDashboard
                 'fin' => $periodo['fin_exclusivo'],
             ])['eventos']
             : $this->calendario->eventosDeSolicitudesPropias($usuario, $inicio, $fin);
-        
+
         $eventos = array_slice($eventos, 0, self::LIMITE_AGENDA);
 
         return [
             'periodo' => $periodo,
-            'eventos' => array_map(static fn(array $evento): array => [
+            'eventos' => array_map(static fn (array $evento): array => [
                 'id' => $evento['id'],
                 'tipo' => $evento['tipo'],
                 'titulo' => $evento['titulo'],
@@ -289,11 +286,11 @@ class ConsultaDashboard
     {
         $iniciativas = $this->solicitudesPropias($usuario)
             ->with('solicitud.ultimaRevision:id,solicitud_id,ronda,decision,reenvio_id')
-            ->whereHas('solicitud.ultimaRevision', static fn(Builder $revision): Builder => $revision
+            ->whereHas('solicitud.ultimaRevision', static fn (Builder $revision): Builder => $revision
                 ->where('decision', CodigoEstadoAprobacion::REQUIERE_CAMBIOS)
                 ->whereNull('reenvio_id'))
             ->lazy(32)
-            ->filter(fn(IniciativaComunicacional $iniciativa): bool => $this->iniciativas
+            ->filter(fn (IniciativaComunicacional $iniciativa): bool => $this->iniciativas
                 ->corregirSolicitud($usuario, $iniciativa))
             ->take(self::LIMITE_ATENCION)
             ->all();
@@ -327,7 +324,7 @@ class ConsultaDashboard
     {
         $corregibles = array_slice($corregibles, 0, self::LIMITE_LISTADO);
         $ids = array_map(
-            static fn(IniciativaComunicacional $iniciativa): int => $iniciativa->id,
+            static fn (IniciativaComunicacional $iniciativa): int => $iniciativa->id,
             $corregibles,
         );
         $faltantes = self::LIMITE_LISTADO - count($corregibles);
@@ -344,7 +341,7 @@ class ConsultaDashboard
             $estados = [];
             foreach ($iniciativa->trabajos as $trabajo) {
                 $estado = $trabajo->estado_aprobacion?->value;
-                if ($estado !== null && !in_array($estado, $estados, true)) {
+                if ($estado !== null && ! in_array($estado, $estados, true)) {
                     $estados[] = $estado;
                 }
             }
@@ -367,15 +364,15 @@ class ConsultaDashboard
         $solicitudes = IniciativaComunicacional::query()
             ->select(['id', 'codigo', 'nombre_actividad', 'origen'])
             ->solicitudes()
-            ->whereHas('solicitud', static fn(Builder $solicitud): Builder => $solicitud
-                ->where(static fn(Builder $autor): Builder => $autor
+            ->whereHas('solicitud', static fn (Builder $solicitud): Builder => $solicitud
+                ->where(static fn (Builder $autor): Builder => $autor
                     ->where('solicitante_id', '!=', $usuario->id)
                     ->orWhereNull('solicitante_id')))
-            ->whereHas('trabajos', static fn(Builder $trabajos): Builder => $trabajos
+            ->whereHas('trabajos', static fn (Builder $trabajos): Builder => $trabajos
                 ->evaluablesParaAprobacion())
             ->withExists([
-                'solicitud as reenviada' => static fn(Builder $solicitud): Builder => $solicitud
-                    ->whereHas('ultimaRevision', static fn(Builder $revision): Builder => $revision
+                'solicitud as reenviada' => static fn (Builder $solicitud): Builder => $solicitud
+                    ->whereHas('ultimaRevision', static fn (Builder $revision): Builder => $revision
                         ->whereNotNull('reenvio_id')),
             ])
             ->with([
@@ -391,7 +388,7 @@ class ConsultaDashboard
 
         $filas = [];
         foreach ($solicitudes as $iniciativa) {
-            if (!$this->iniciativas->decidirSolicitud($usuario, $iniciativa)) {
+            if (! $this->iniciativas->decidirSolicitud($usuario, $iniciativa)) {
                 continue;
             }
 
@@ -427,7 +424,7 @@ class ConsultaDashboard
         string $ruta,
     ): array {
         return [
-            'id' => 'solicitud:' . $iniciativa->codigo,
+            'id' => 'solicitud:'.$iniciativa->codigo,
             'codigo' => $iniciativa->codigo,
             'titulo' => $iniciativa->nombre_actividad,
             'motivos' => [$motivo],

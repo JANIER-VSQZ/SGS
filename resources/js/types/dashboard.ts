@@ -5,7 +5,7 @@ import type {
     TrabajoResumen,
 } from './Solicitudes/iniciativa';
 
-export type CodigoEstadoAprobacion = 
+export type CodigoEstadoAprobacion =
     | 'pendiente'
     | 'en_revision'
     | 'requiere_cambios'
@@ -13,12 +13,12 @@ export type CodigoEstadoAprobacion =
     | 'rechazada'
     | 'retirada';
 
-export type CodigoEstadoEjecucion = 
+export type CodigoEstadoEjecucion =
     | 'sin_iniciar'
     | 'en_curso'
     | 'en_pausa'
     | 'terminado'
-    | 'cancelado'
+    | 'cancelado';
 
 export type AccesoRapido =
     | 'nueva_solicitud'

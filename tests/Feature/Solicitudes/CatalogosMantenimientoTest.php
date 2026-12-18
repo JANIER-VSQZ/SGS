@@ -3,6 +3,7 @@
 use App\Models\Modulo;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Solicitudes\Catalogos\Plataforma;
 use App\Models\Solicitudes\Catalogos\TipoCobertura;
 use App\Models\Solicitudes\Trabajos\DetalleCobertura;
 use App\Models\User;
@@ -27,7 +28,6 @@ dataset('catalogos retirados', [
     'modalidades-cobertura',
     'dimensiones-producto',
     'tipos-producto',
-    'plataformas',
     'usos-archivo',
 ]);
 
@@ -101,6 +101,28 @@ test('valida los datos obligatorios, las longitudes y los duplicados', function 
     $this->putJson(route('catalogos.tipos-cobertura.update', $otro), $valores)
         ->assertUnprocessable()->assertJsonValidationErrors('nombre');
     $this->assertDatabaseCount(TipoCobertura::class, 2);
+});
+
+test('exige el nombre de la plataforma aunque la solicitud incluya una descripción', function (): void {
+    $this->actingAs(usuarioMantenimiento(Role::COMUNICACIONES))
+        ->postJson(route('catalogos.plataformas.store'), ['descripcion' => 'Descripción sin nombre'])
+        ->assertUnprocessable()->assertJsonValidationErrors('nombre');
+
+    $this->assertDatabaseCount(Plataforma::class, 0);
+});
+
+test('permite conservar el nombre de la plataforma al editar y rechaza los nombres de otras plataformas', function (): void {
+    $plataforma = Plataforma::factory()->create(['nombre' => 'Plataforma original']);
+    $otra = Plataforma::factory()->create(['nombre' => 'Otra plataforma']);
+    $url = route('catalogos.plataformas.update', $plataforma);
+
+    $this->actingAs(usuarioMantenimiento(Role::COMUNICACIONES))
+        ->put($url, ['nombre' => $plataforma->nombre])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    $this->putJson($url, ['nombre' => $otra->nombre])
+        ->assertUnprocessable()->assertJsonValidationErrors('nombre');
+
+    $this->assertDatabaseHas($plataforma, ['nombre' => 'Plataforma original']);
 });
 
 test('protege todas las rutas de mantenimiento y respeta el rol de solo lectura', function () {
@@ -196,7 +218,7 @@ test('permite identificar un servicio de cobertura sin nombre mediante su descri
     $this->assertDatabaseHas(TipoCobertura::class, ['nombre' => null, 'descripcion' => 'Servicio de edición en campo.']);
 });
 
-test('los seeders conservan las asignaciones previas y el menú solo muestra los tres catálogos habilitados', function () {
+test('los seeders conservan las asignaciones previas y el menú muestra los catálogos habilitados', function () {
     $rol = Role::query()->where('nombre', 'comunicaciones')->sole();
     $permiso = Permission::query()->create(['nombre' => 'prioridades.ver']);
     $rol->permissions()->attach($permiso);
@@ -219,5 +241,5 @@ test('los seeders conservan las asignaciones previas y el menú solo muestra los
     $this->actingAs(usuarioMantenimiento('comunicaciones'))
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $vista) => $vista->where('modulos', fn ($modulos) => collect($modulos)
-            ->where('grupo', 'Catálogos')->pluck('nombre')->all() === ['Proyectos', 'Efemérides', 'Servicios de cobertura'])->etc());
+            ->where('grupo', 'Catálogos')->pluck('nombre')->all() === ['Proyectos', 'Efemérides', 'Servicios de cobertura', 'Plataformas'])->etc());
 });

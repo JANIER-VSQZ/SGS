@@ -1,14 +1,8 @@
-import { Head, Link, usePage } from '@inertiajs/react';
-import { EstadoAprobacion } from '@/components/Solicitudes/EstadosTrabajo';
-import { Button } from '@/components/ui/button';
-import { fechaVisible } from '@/lib/formato';
+import { Head, usePage } from '@inertiajs/react';
 import { dashboard } from '@/routes';
-import { index, show } from '@/routes/solicitudes';
 import AccesosRapidos from '@/components/Dashboard/AccesosRapidos';
-import ActividadReciente from '@/components/Dashboard/ActividadReciente';
 import Bienvenida from '@/components/Dashboard/Bienvenida';
 import EstadoTrabajos from '@/components/Dashboard/EstadoTrabajos';
-import MisSolicitudes from '@/components/Dashboard/MisSolicitudes';
 import MisTrabajos from '@/components/Dashboard/MisTrabajos';
 import ProximasActividades from '@/components/Dashboard/ProximasActividades';
 import RequiereAtencion from '@/components/Dashboard/RequiereAtencion';
@@ -36,9 +30,9 @@ export default function Dashboard({
     const hayPanelSecundario =
         estadoTrabajos !== null || actividadReciente !== null;
     return (
-        <main className='grid gap-5 p-4 sm:p-6'>
-            <Head title='Inicio' />
-            <h1 className='text-2xl font-semibold'>Inicio</h1>
+        <main className="grid gap-5 p-4 sm:p-6">
+            <Head title="Inicio" />
+            <h1 className="text-2xl font-semibold">Inicio</h1>
             <Bienvenida nombre={auth.user.name} fechaActual={fechaActual} />
             <AccesosRapidos accesosRapidos={accesosRapidos} />
 
@@ -48,11 +42,11 @@ export default function Dashboard({
                         'grid min-w-0 items-start gap-5',
                         hayPanelPrincipal &&
                             hayPanelSecundario &&
-                            'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+                            'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
                     )}
                 >
                     {hayPanelPrincipal && (
-                        <div className='grid min-w-0 gap-5'>
+                        <div className="grid min-w-0 gap-5">
                             {requiereAtencion !== null && (
                                 <RequiereAtencion
                                     atencion={requiereAtencion}
@@ -70,20 +64,23 @@ export default function Dashboard({
                     )}
 
                     {hayPanelSecundario && (
-                        <aside aria-label='Resumen y actividad' className='grid min-w-0 gap-5'>
+                        <aside
+                            aria-label="Resumen y actividad"
+                            className="grid min-w-0 gap-5"
+                        >
                             {estadoTrabajos !== null && (
                                 <EstadoTrabajos estadisticas={estadoTrabajos} />
                             )}
                             {misTrabajos !== null && (
-                                <MisTrabajos trabajos={misTrabajos} zonaHoraria={zonaHoraria} />
+                                <MisTrabajos
+                                    trabajos={misTrabajos}
+                                    zonaHoraria={zonaHoraria}
+                                />
                             )}
                         </aside>
                     )}
-
                 </div>
             )}
-
-
         </main>
     );
 }

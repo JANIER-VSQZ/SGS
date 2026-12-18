@@ -10,12 +10,15 @@ import type { AgendaDashboard } from '@/types/dashboard';
 
 export default function proximasActividades({
     agenda,
-    zonaHoraria
+    zonaHoraria,
 }: {
     agenda: AgendaDashboard;
     zonaHoraria: string;
 }) {
-    const etiquetaPlazo = agenda.url_calendario === null ? 'Plazo solicitado' : 'Plazo de trabajo';
+    const etiquetaPlazo =
+        agenda.url_calendario === null
+            ? 'Plazo solicitado'
+            : 'Plazo de trabajo';
 
     const mostrarFecha = (fecha: string, diaCompleto: boolean) =>
         fechaVisible(
@@ -23,16 +26,16 @@ export default function proximasActividades({
             diaCompleto
                 ? { dateStyle: 'medium', timeZone: 'UTC' }
                 : {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                    timeZone: zonaHoraria,
-                },
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: zonaHoraria,
+                  },
         );
 
     return (
         <section
-            aria-labelledby='titulo-proximas-actividades'
-            className='grid min-w-0 gap-3 rounded-xl border bg-card p-4 text-card-foreground'
+            aria-labelledby="titulo-proximas-actividades"
+            className="grid min-w-0 gap-3 rounded-xl border bg-card p-4 text-card-foreground"
         >
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
@@ -55,13 +58,11 @@ export default function proximasActividades({
             </header>
 
             {agenda.eventos.length === 0 ? (
-                <p className='text-sm text-muted-foreground'>
+                <p className="text-sm text-muted-foreground">
                     No hay actividades previstas en este periodo
                 </p>
             ) : (
-                <ul
-                    className='grid grid-cols-1 gap-3 sm:grid-cols-3'
-                >
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {agenda.eventos.map((evento) => {
                         const estado = estadosCalendario.find(
                             ({ id }) => id === evento.estado,
@@ -71,17 +72,20 @@ export default function proximasActividades({
                                 ? etiquetaPlazo
                                 : tiposCalendario[evento.tipo].nombre;
                         return (
-                            <li key={evento.id} className='grid gap-2 py-3 border-1 p-2 rounded'>
-                                <h3 className='text-sm font-medum wrap-anywhere'>
+                            <li
+                                key={evento.id}
+                                className="grid gap-2 rounded border-1 p-2 py-3"
+                            >
+                                <h3 className="font-medum text-sm wrap-anywhere">
                                     <Link
                                         href={evento.url_origen}
-                                        className='rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+                                        className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                     >
                                         {evento.titulo}
                                     </Link>
                                 </h3>
 
-                                <p className='text-sm text-muted-foreground'>
+                                <p className="text-sm text-muted-foreground">
                                     <time dateTime={evento.inicio}>
                                         {mostrarFecha(
                                             evento.inicio,
@@ -103,12 +107,10 @@ export default function proximasActividades({
                                     {evento.dia_completo && ' · Todo el día'}
                                 </p>
 
-                                <div className='flex flex-wrap gap-1.5'>
-                                    <Badge variant='outline'>
-                                        {tipo}
-                                    </Badge>
+                                <div className="flex flex-wrap gap-1.5">
+                                    <Badge variant="outline">{tipo}</Badge>
                                     {estado && (
-                                        <Badge variant='outline'>
+                                        <Badge variant="outline">
                                             {estado.nombre}
                                         </Badge>
                                     )}
@@ -126,7 +128,6 @@ export default function proximasActividades({
                     })}
                 </ul>
             )}
-
         </section>
-    )
+    );
 }

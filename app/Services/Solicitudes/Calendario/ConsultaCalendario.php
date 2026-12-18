@@ -11,10 +11,10 @@ use App\Models\Solicitudes\Catalogos\Efemeride;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\Solicitudes\Entregables\EntregableTrabajo;
 use App\Models\Solicitudes\Entregables\Publicacion;
+use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\Solicitudes\Iniciativas\PlanificacionComunicacional;
 use App\Models\Solicitudes\Trabajos\AsignacionTrabajo;
 use App\Models\Solicitudes\Trabajos\TrabajoComunicacional;
-use App\Models\Solicitudes\Iniciativas\IniciativaComunicacional;
 use App\Models\User;
 use App\Policies\Solicitudes\EntregableTrabajoPolicy;
 use App\Policies\Solicitudes\IniciativaPolicy;
@@ -63,8 +63,7 @@ class ConsultaCalendario
         private readonly TrabajoPolicy $trabajos,
         private readonly EntregableTrabajoPolicy $entregables,
         private readonly IniciativaPolicy $iniciativas,
-    ) {
-    }
+    ) {}
 
     /**
      * @param  FiltrosCalendario  $filtros
@@ -131,7 +130,7 @@ class ConsultaCalendario
                 ($tipo !== null && $evento['tipo'] !== $tipo)
                 || ($estado !== null && $evento['estado'] !== $estado)
                 || ($proyectoId !== null && ($proyecto['id'] ?? null) !== $proyectoId)
-                || ($responsableId !== null && !in_array(
+                || ($responsableId !== null && ! in_array(
                     $responsableId,
                     array_column($evento['responsables'], 'id'),
                     true,
@@ -145,9 +144,9 @@ class ConsultaCalendario
 
         $coincidencias = $this->ordenarPorInicio($coincidencias);
 
-        uasort($proyectos, fn(array $primero, array $segundo): int => strnatcasecmp($primero['nombre'], $segundo['nombre']));
+        uasort($proyectos, fn (array $primero, array $segundo): int => strnatcasecmp($primero['nombre'], $segundo['nombre']));
 
-        uasort($responsables, fn(array $primero, array $segundo): int => strnatcasecmp($primero['nombre'], $segundo['nombre']));
+        uasort($responsables, fn (array $primero, array $segundo): int => strnatcasecmp($primero['nombre'], $segundo['nombre']));
 
         return [
             'eventos' => $coincidencias,
@@ -174,7 +173,7 @@ class ConsultaCalendario
 
         $trabajos = TrabajoComunicacional::query()
             ->aceptados()
-            ->whereHas('iniciativa', static fn(Builder $iniciativa): Builder => $iniciativa
+            ->whereHas('iniciativa', static fn (Builder $iniciativa): Builder => $iniciativa
                 ->solicitudes()
                 ->whereRelation('solicitud', 'solicitante_id', $usuario->id));
 
@@ -198,8 +197,7 @@ class ConsultaCalendario
     {
         usort(
             $eventos,
-            static fn(array $primero, array $segundo): int =>
-                [$primero['inicio'], $primero['id']] <=> [$segundo['inicio'], $segundo['id']],
+            static fn (array $primero, array $segundo): int => [$primero['inicio'], $primero['id']] <=> [$segundo['inicio'], $segundo['id']],
         );
 
         return $eventos;
@@ -239,7 +237,7 @@ class ConsultaCalendario
             ])
             ->with($deSolicitudesPropias ? ['iniciativa:id,codigo'] : [
                 ...($verProyectos ? self::RELACIONES_PROYECTO : []),
-                'asignaciones' => fn($asignaciones) => $asignaciones
+                'asignaciones' => fn ($asignaciones) => $asignaciones
                     ->activas()
                     ->select(['id', 'trabajo_id', 'usuario_id', 'es_responsable_principal'])
                     ->orderByDesc('es_responsable_principal')
@@ -253,14 +251,14 @@ class ConsultaCalendario
             $this->enRango($plazos, 'fecha_entrega_solicitada', $inicio, $fin);
         } else {
             $plazos->where(
-                fn(Builder $query): Builder => $query
-                    ->where(fn(Builder $acordada): Builder => $this->enRango(
+                fn (Builder $query): Builder => $query
+                    ->where(fn (Builder $acordada): Builder => $this->enRango(
                         $acordada,
                         'fecha_entrega_acordada',
                         $inicio,
                         $fin,
                     ))
-                    ->orWhere(fn(Builder $solicitada): Builder => $this->enRango(
+                    ->orWhere(fn (Builder $solicitada): Builder => $this->enRango(
                         $solicitada->whereNull('fecha_entrega_acordada'),
                         'fecha_entrega_solicitada',
                         $inicio,
@@ -284,7 +282,7 @@ class ConsultaCalendario
                 $usuario,
                 $verProyectos,
                 estado: $trabajo->estado_ejecucion?->value,
-                vencido: !$deSolicitudesPropias && $trabajo->estaVencido(),
+                vencido: ! $deSolicitudesPropias && $trabajo->estaVencido(),
                 responsables: $deSolicitudesPropias ? [] : $this->responsablesTrabajo($trabajo),
                 descripcion: $deSolicitudesPropias || $trabajo->fecha_entrega_acordada === null
                 ? 'Plazo solicitado'
@@ -294,9 +292,9 @@ class ConsultaCalendario
         }
 
         $trabajosConCobertura = (clone $trabajos)
-            ->whereHas('detalleCobertura', fn(Builder $cobertura): Builder => $cobertura
+            ->whereHas('detalleCobertura', fn (Builder $cobertura): Builder => $cobertura
                 ->where('fecha_inicio_evento', '<', $fin)
-                ->where(fn(Builder $solapamiento): Builder => $solapamiento
+                ->where(fn (Builder $solapamiento): Builder => $solapamiento
                     ->where('fecha_inicio_evento', '>=', $inicio)
                     ->orWhere('fecha_fin_actividad', '>', $inicio)))
             ->with('detalleCobertura:id,trabajo_id,fecha_inicio_evento,fecha_fin_actividad')
@@ -353,9 +351,9 @@ class ConsultaCalendario
                 EstadoPublicacion::PUBLICADA->value,
                 EstadoPublicacion::CANCELADA->value,
             ])
-            ->where(fn(Builder $query): Builder => $query
-                ->where(fn(Builder $programada): Builder => $this->enRango($programada, 'fecha_programada', $inicio, $fin))
-                ->orWhere(fn(Builder $confirmada): Builder => $this->enRango(
+            ->where(fn (Builder $query): Builder => $query
+                ->where(fn (Builder $programada): Builder => $this->enRango($programada, 'fecha_programada', $inicio, $fin))
+                ->orWhere(fn (Builder $confirmada): Builder => $this->enRango(
                     $confirmada->publicadas()->whereNull('fecha_programada'),
                     'fecha_publicacion',
                     $inicio,
@@ -389,7 +387,7 @@ class ConsultaCalendario
 
             if (
                 $entregable === null || $trabajo === null || $fecha === null
-                || ($estado === EstadoPublicacion::PUBLICADA && !$publicacion->estaConfirmada())
+                || ($estado === EstadoPublicacion::PUBLICADA && ! $publicacion->estaConfirmada())
             ) {
                 continue;
             }
@@ -398,16 +396,16 @@ class ConsultaCalendario
             $plataforma = $publicacion->plataforma;
 
             if ($plataforma !== null) {
-                $contexto[] = 'Plataforma: ' . $plataforma->nombre;
+                $contexto[] = 'Plataforma: '.$plataforma->nombre;
             }
 
             if (
                 $estado === EstadoPublicacion::PUBLICADA
                 && $publicacion->fecha_programada !== null
                 && $fechaReal !== null
-                && !$fechaReal->equalTo($publicacion->fecha_programada)
+                && ! $fechaReal->equalTo($publicacion->fecha_programada)
             ) {
-                $contexto[] = 'Publicada el ' . $fechaReal->format('d/m/Y H:i');
+                $contexto[] = 'Publicada el '.$fechaReal->format('d/m/Y H:i');
             }
 
             if ($trabajo->estado_ejecucion === CodigoEstadoEjecucion::CANCELADO) {
@@ -417,7 +415,7 @@ class ConsultaCalendario
             yield $this->evento(
                 TipoEventoCalendario::PUBLICACION,
                 $publicacion->id,
-                'Publicación · ' . $entregable->nombre,
+                'Publicación · '.$entregable->nombre,
                 $fecha,
                 $trabajo,
                 $usuario,
@@ -456,34 +454,34 @@ class ConsultaCalendario
                 $inicio,
                 $fin,
             )->with([
-                        ...$this->relacionesConTrabajo('trabajo', $verProyectos),
-                        $relacionPersona . ':id,name',
-                    ])->get([
-                        'id',
-                        'trabajo_id',
-                        'nombre',
-                        'se_imprime',
-                        'se_entrega',
-                        'fecha_impresion',
-                        'impreso_por',
-                        'cantidad_impresiones',
-                        'fecha_entrega',
-                        'entregado_por',
-                    ]);
+                ...$this->relacionesConTrabajo('trabajo', $verProyectos),
+                $relacionPersona.':id,name',
+            ])->get([
+                'id',
+                'trabajo_id',
+                'nombre',
+                'se_imprime',
+                'se_entrega',
+                'fecha_impresion',
+                'impreso_por',
+                'cantidad_impresiones',
+                'fecha_entrega',
+                'entregado_por',
+            ]);
 
             foreach ($operaciones as $entregable) {
                 $trabajo = $entregable->trabajo;
                 $fecha = $esImpresion ? $entregable->fecha_impresion : $entregable->fecha_entrega;
                 $realizada = $esImpresion ? $entregable->impresionRealizada() : $entregable->entregaRealizada();
 
-                if ($trabajo === null || $fecha === null || !$realizada) {
+                if ($trabajo === null || $fecha === null || ! $realizada) {
                     continue;
                 }
 
                 yield $this->evento(
                     $tipo,
                     $entregable->id,
-                    $titulo . ' · ' . $entregable->nombre,
+                    $titulo.' · '.$entregable->nombre,
                     $fecha,
                     $trabajo,
                     $usuario,
@@ -519,12 +517,12 @@ class ConsultaCalendario
 
         $efemerides = Efemeride::query()
             ->activos()
-            ->where(fn(Builder $query): Builder => $query
-                ->where(fn(Builder $unicas): Builder => $unicas
+            ->where(fn (Builder $query): Builder => $query
+                ->where(fn (Builder $unicas): Builder => $unicas
                     ->where('es_recurrente', false)
                     ->where('fecha', '>=', $desde)
                     ->where('fecha', '<', $hasta))
-                ->orWhere(fn(Builder $anuales): Builder => $anuales
+                ->orWhere(fn (Builder $anuales): Builder => $anuales
                     ->where('es_recurrente', true)
                     ->whereIn('mes', $meses)))
             ->with($verProyectos ? ['proyecto:id,nombre'] : [])
@@ -557,7 +555,7 @@ class ConsultaCalendario
         CarbonInterface $inicio,
         CarbonInterface $fin,
     ): iterable {
-        if (!$efemeride->es_recurrente) {
+        if (! $efemeride->es_recurrente) {
             if ($efemeride->fecha !== null) {
                 yield $efemeride->fecha->toDateString();
             }
@@ -577,7 +575,7 @@ class ConsultaCalendario
         $ultimoAnio = $fin->copy()->subDay()->year;
 
         for ($anio = $inicio->year; $anio <= $ultimoAnio; $anio++) {
-            if (!checkdate($mes, $dia, $anio)) {
+            if (! checkdate($mes, $dia, $anio)) {
                 continue;
             }
 
@@ -596,7 +594,7 @@ class ConsultaCalendario
         CarbonInterface $fin,
         bool $verProyectos,
     ): iterable {
-        if (!$this->iniciativas->verPlanificaciones($usuario)) {
+        if (! $this->iniciativas->verPlanificaciones($usuario)) {
             return;
         }
 
@@ -607,14 +605,14 @@ class ConsultaCalendario
                 'planificaciones_comunicacionales.iniciativa_id',
             )
             ->where('trabajos_comunicacionales.estado_ejecucion', '!=', CodigoEstadoEjecucion::CANCELADO->value)
-            ->whereHas('detalleCobertura', fn(Builder $cobertura): Builder => $cobertura
+            ->whereHas('detalleCobertura', fn (Builder $cobertura): Builder => $cobertura
                 ->whereColumn(
                     'detalles_cobertura.fecha_inicio_evento',
                     'planificaciones_comunicacionales.fecha_ocurrencia',
                 ));
 
         $campanas = $this->enRango(PlanificacionComunicacional::query(), 'fecha_ocurrencia', $inicio, $fin)
-            ->whereHas('iniciativa', fn(Builder $iniciativa): Builder => $iniciativa->planificaciones())
+            ->whereHas('iniciativa', fn (Builder $iniciativa): Builder => $iniciativa->planificaciones())
             ->whereNotExists($coberturaCoincidente->toBase())
             ->with([
                 'iniciativa:id,codigo,nombre_actividad,proyecto_id',
@@ -661,9 +659,9 @@ class ConsultaCalendario
     private function relacionesConTrabajo(string $rutaTrabajo, bool $verProyectos): array
     {
         return [
-            $rutaTrabajo . ':id,codigo,iniciativa_id,estado_ejecucion',
+            $rutaTrabajo.':id,codigo,iniciativa_id,estado_ejecucion',
             ...($verProyectos ? array_map(
-                fn(string $relacion): string => $rutaTrabajo . '.' . $relacion,
+                fn (string $relacion): string => $rutaTrabajo.'.'.$relacion,
                 self::RELACIONES_PROYECTO,
             ) : []),
         ];
@@ -673,7 +671,7 @@ class ConsultaCalendario
     private function responsablesTrabajo(TrabajoComunicacional $trabajo): array
     {
         return array_values($trabajo->asignaciones
-            ->map(fn(AsignacionTrabajo $asignacion): array => [
+            ->map(fn (AsignacionTrabajo $asignacion): array => [
                 'id' => $asignacion->usuario->id,
                 'nombre' => $asignacion->usuario->name,
             ])
@@ -721,6 +719,7 @@ class ConsultaCalendario
         if ($urlOrigen === null && $tipo === TipoEventoCalendario::COBERTURA) {
             $url .= '#informacion-original-trabajo';
         }
+
         return [
             ...$this->datosEvento(
                 $tipo,
@@ -750,10 +749,10 @@ class ConsultaCalendario
         ?string $descripcion = null,
         ?string $ocurrencia = null,
     ): array {
-        $id = $tipo->value . ':' . $origenId;
+        $id = $tipo->value.':'.$origenId;
 
         return [
-            'id' => $ocurrencia === null ? $id : $id . ':' . $ocurrencia,
+            'id' => $ocurrencia === null ? $id : $id.':'.$ocurrencia,
             'tipo' => $tipo->value,
             'titulo' => $titulo,
             'inicio' => $inicio,

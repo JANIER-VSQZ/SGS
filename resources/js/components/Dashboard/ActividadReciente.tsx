@@ -44,7 +44,10 @@ export default function ActividadReciente({
             aria-labelledby="titulo-actividad-reciente"
             className="grid min-w-0 gap-3 rounded-xl border bg-card p-4 text-card-foreground"
         >
-            <h2 id="titulo-actividad-reciente" className="text-lg font-semibold">
+            <h2
+                id="titulo-actividad-reciente"
+                className="text-lg font-semibold"
+            >
                 Actividad reciente
             </h2>
 
@@ -78,7 +81,7 @@ export default function ActividadReciente({
                                         )}
                                     </p>
 
-                                    <p className="text-xs text-muted-foreground wrap-anywhere">
+                                    <p className="text-xs wrap-anywhere text-muted-foreground">
                                         <time dateTime={evento.fecha}>
                                             {fechaVisible(evento.fecha, {
                                                 dateStyle: 'medium',
@@ -86,7 +89,8 @@ export default function ActividadReciente({
                                                 timeZone: zonaHoraria,
                                             })}
                                         </time>
-                                        {evento.persona && ` · ${evento.persona}`}
+                                        {evento.persona &&
+                                            ` · ${evento.persona}`}
                                     </p>
                                 </div>
                             </li>

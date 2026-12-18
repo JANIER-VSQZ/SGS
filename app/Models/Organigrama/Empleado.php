@@ -21,7 +21,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\Notifiable;
 
-
 /**
  * @property EstadoRegistro $estado
  * @property CarbonImmutable|null $fecha_nacimiento

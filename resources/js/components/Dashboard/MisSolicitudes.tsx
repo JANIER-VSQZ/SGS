@@ -18,7 +18,10 @@ export default function MisSolicitudes({
             className="grid min-w-0 gap-3 rounded-xl border bg-card p-4 text-card-foreground"
         >
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="titulo-mis-solicitudes" className="text-lg font-semibold">
+                <h2
+                    id="titulo-mis-solicitudes"
+                    className="text-lg font-semibold"
+                >
                     Mis solicitudes
                 </h2>
                 <Button asChild size="sm" variant="outline">
@@ -76,7 +79,8 @@ export default function MisSolicitudes({
                                     <Link
                                         href={corregir(solicitud.codigo)}
                                         aria-label={
-                                            'Corregir ' + solicitud.nombre_actividad
+                                            'Corregir ' +
+                                            solicitud.nombre_actividad
                                         }
                                     >
                                         Corregir

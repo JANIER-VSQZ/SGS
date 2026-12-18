@@ -56,13 +56,15 @@ class DatosIniciativa
                 ->activas()->principales()->with('usuario:id,name')])
             ->get();
 
+        $seguimiento = array_values($visibles->map(fn (TrabajoComunicacional $trabajo): array => [
+            'id' => $trabajo->id,
+            'responsable' => $trabajo->asignaciones->first()?->usuario?->name,
+            'fecha_limite' => $trabajo->fechaLimite()->format('Y-m-d\TH:i'),
+        ])->all());
+
         return [
-            'trabajosAccesibles' => $visibles->modelKeys(),
-            'seguimientoTrabajos' => $visibles->map(fn (TrabajoComunicacional $trabajo): array => [
-                'id' => $trabajo->id,
-                'responsable' => $trabajo->asignaciones->first()?->usuario?->name,
-                'fecha_limite' => $trabajo->fechaLimite()->format('Y-m-d\TH:i'),
-            ])->all(),
+            'trabajosAccesibles' => array_column($seguimiento, 'id'),
+            'seguimientoTrabajos' => $seguimiento,
         ];
     }
 

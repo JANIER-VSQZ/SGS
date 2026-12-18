@@ -2,9 +2,6 @@
 
 namespace App\Http\Requests\Solicitudes\Catalogos\Plataformas;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
-
 class UpdatePlataformaRequest extends PlataformaRequest
 {
     public function authorize(): bool

@@ -1,11 +1,6 @@
 import CatalogoForm from '@/components/Solicitudes/Catalogos/CatalogoForm';
 import CatalogoPage from '@/components/Solicitudes/Catalogos/CatalogoPage';
-import {
-    estado,
-    index,
-    store,
-    update,
-} from '@/routes/catalogos/plataformas';
+import { estado, index, store, update } from '@/routes/catalogos/plataformas';
 import type {
     CampoCatalogo,
     CatalogoProps,
@@ -16,29 +11,29 @@ const titulo = 'Plataformas';
 const rutas = { index, store, update, estado };
 
 const campos: CampoCatalogo<RegistroCatalogo>[] = [
-    {nombre: 'nombre', etiqueta: 'Nombre', maxLength:100},
+    { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 100 },
 ];
 
-export default function Index(props: CatalogoProps<RegistroCatalogo>){
+export default function Index(props: CatalogoProps<RegistroCatalogo>) {
     return (
         <CatalogoPage
             {...props}
             titulo={titulo}
-            descripcion='Administra las plataformas disponiles para publicaciones'
-            crear= 'Nueva Plataforma'
+            descripcion="Administra las plataformas disponiles para publicaciones"
+            crear="Nueva Plataforma"
             rutas={rutas}
             columnas={[]}
-            formulario={(dialogo)=>(
+            formulario={(dialogo) => (
                 <CatalogoForm
                     {...dialogo}
-                    titulo = {
+                    titulo={
                         dialogo.registro
                             ? 'Editar Plataforma'
                             : 'Nueva Plataforma'
                     }
                     campos={campos}
                     rutas={rutas}
-                    ayuda='Escribe el nombre de la plataforma'
+                    ayuda="Escribe el nombre de la plataforma"
                 />
             )}
         />
@@ -46,6 +41,5 @@ export default function Index(props: CatalogoProps<RegistroCatalogo>){
 }
 
 Index.layout = {
-    breadcrumbs: [{title: titulo, href: index()}]
-}
-
+    breadcrumbs: [{ title: titulo, href: index() }],
+};

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('empleado_id')->constrained('empleados')->cascadeOnDelete();
             $table->date('fecha');
             $table->dateTime('encolado_en');
-            
+
             $table->unique(['empleado_id', 'fecha'], 'avisos_cumpleanoss_empleado_fecha_unique');
         });
     }

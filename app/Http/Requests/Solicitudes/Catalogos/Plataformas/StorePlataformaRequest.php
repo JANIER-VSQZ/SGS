@@ -3,8 +3,6 @@
 namespace App\Http\Requests\Solicitudes\Catalogos\Plataformas;
 
 use App\Models\Solicitudes\Catalogos\Plataforma;
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
 
 class StorePlataformaRequest extends PlataformaRequest
 {

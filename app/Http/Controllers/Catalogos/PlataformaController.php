@@ -28,7 +28,6 @@ class PlataformaController extends Controller
             ->select(['id', 'nombre', 'activo'])
             ->orderByDesc('id');
 
-
         return Inertia::render('Catalogos/Plataformas/index', [
             'registros' => $listado->paginar($query, $filtros),
             'filtros' => $filtros,
