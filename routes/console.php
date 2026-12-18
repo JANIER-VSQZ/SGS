@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\NotificarTrabajosVencidos;
+use App\Console\Commands\NotificarCumpleanosEmpleados;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -15,4 +16,8 @@ Schedule::command(NotificarTrabajosVencidos::class)
 
 Schedule::command(NotificarTrabajosVencidos::class, ['--proximos'])
     ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::command(NotificarCumpleanosEmpleados::class)
+    ->dailyAt('08:00')
     ->withoutOverlapping();

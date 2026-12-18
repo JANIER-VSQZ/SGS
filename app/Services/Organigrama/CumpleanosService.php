@@ -57,6 +57,34 @@ class CumpleanosService
         return $this->proximosDesde($this->personas($departamentoId, $hoy), $hoy);
     }
 
+    /** @return list<string> */
+    public function nombresCumpleanosEn(CarbonImmutable $fecha): array
+    {
+        return array_values(Empleado::query()->activos()
+            ->whereMonth('fecha_nacimiento', $fecha->month)
+            ->orderBy('apellidos')
+            ->orderBy('nombres')
+            ->get(['id', 'nombres', 'apellidos', 'fecha_nacimiento'])
+            ->filter(fn (Empleado $empleado): bool => $this->esCumpleanosEn($empleado, $fecha))
+            ->map(fn (Empleado $empleado): string => $empleado->nombre_completo)
+            ->all());
+    }
+
+    public function esCumpleanosEn(Empleado $empleado, CarbonImmutable $fecha): bool
+    {
+        $nacimiento = $empleado->fecha_nacimiento;
+
+        return $nacimiento !== null
+            && $this->fechaCelebracion($nacimiento, $fecha->year)->isSameDay($fecha);
+    }
+
+    private function fechaCelebracion(CarbonImmutable $origen, int $anio): CarbonImmutable
+    {
+        $primerDia = CarbonImmutable::create($anio, $origen->month, 1)->startOfDay();
+
+        return $primerDia->addDays(min($origen->day, $primerDia->daysInMonth) - 1);
+    }
+
     /** @return Collection<int, Empleado> */
     private function personas(?int $departamentoId, CarbonImmutable $hoy): Collection
     {
@@ -87,8 +115,8 @@ class CumpleanosService
      */
     private function evento(Empleado $empleado, CarbonImmutable $origen, int $anio, string $tipo): array
     {
-        $ajustado = $origen->month === 2 && $origen->day === 29 && ! CarbonImmutable::create($anio, 1, 1)->isLeapYear();
-        $fecha = CarbonImmutable::create($anio, $origen->month, $ajustado ? 28 : $origen->day)->startOfDay();
+        $fecha = $this->fechaCelebracion($origen, $anio);
+        $ajustado = $fecha->day !== $origen->day;
         $anios = $tipo === 'aniversario' ? $anio - $origen->year : null;
         $foto = $empleado->fotografia;
         $fotografia = $foto && str_starts_with($foto, 'empleados/') && ! str_contains($foto, '..') && Storage::disk('local')->exists($foto)

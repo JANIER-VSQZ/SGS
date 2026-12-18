@@ -7,6 +7,7 @@ use App\Enums\EstadoRegistro;
 use App\Models\Organigrama\Concerns\FiltraPorEstado;
 use App\Models\Solicitudes\Catalogos\Proyecto;
 use App\Models\User;
+use App\Services\Organigrama\CorreoEmpleadoService;
 use Carbon\CarbonImmutable;
 use Database\Factories\EmpleadoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Notifications\Notifiable;
+
 
 /**
  * @property EstadoRegistro $estado
@@ -29,7 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Empleado extends Model
 {
     /** @use HasFactory<EmpleadoFactory> */
-    use FiltraPorEstado, HasFactory;
+    use FiltraPorEstado, HasFactory, Notifiable;
 
     public const EDAD_MINIMA = 15;
 
@@ -93,6 +96,11 @@ class Empleado extends Model
     public function correos(): HasMany
     {
         return $this->hasMany(CorreoEmpleado::class);
+    }
+
+    public function routeNotificationForMail(): ?string
+    {
+        return app(CorreoEmpleadoService::class)->principalValido($this);
     }
 
     /** @return HasMany<TelefonoEmpleado, $this> */

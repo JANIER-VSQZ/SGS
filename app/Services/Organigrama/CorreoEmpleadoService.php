@@ -24,6 +24,19 @@ class CorreoEmpleadoService
             ->first();
     }
 
+    public function principalValido(Empleado $empleado): ?string
+    {
+        $empleado->loadMissing('correos');
+        $principal = $empleado->correos
+            ->where('es_principal', true)
+            ->sortBy('id')
+            ->first();
+
+        return $principal !== null && $this->esValido($principal)
+            ? $this->normalizar($principal->correo)
+            : null;
+    }
+
     public function normalizar(string $correo): string
     {
         return Str::lower(trim($correo));
